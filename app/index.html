@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.8">
+<meta name="app-version" content="4.9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -577,6 +577,8 @@ html.sheet-open, html.sheet-open body { overflow: hidden; overscroll-behavior: n
 .tab.on .badge { background: #171717; color: var(--lime); }
 
 /* ===== misc ===== */
+.adm-break { font-size: .85rem; color: var(--muted, #666); margin: 4px 0 10px; }
+.adm-break p { margin: 2px 0; }
 .install { background: var(--surface); border-radius: var(--r-md); padding: 12px 14px; display: flex; gap: 10px; align-items: center; font-size: 0.92rem; }
 .install p { margin: 0; flex: 1; min-width: 0; }
 .note { color: var(--muted); font-size: 0.8rem; text-align: center; margin: 0; }
@@ -2871,7 +2873,8 @@ let branch = loadJSON("branch", null);
 if (!branch && (read(LS_KEY) != null || read("history") != null || read("favs") != null)) { branch = LEGACY_BRANCH; saveJSON("branch", branch); }
 let storesIdx = null, loadSeq = 0, baseCodes = new Map();   // baseCodes: מזהה מוצר -> ברקוד (גם למוצר שלא נמכר בסניף הנוכחי)
 const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(url + " " + r.status); return r.json(); });
-const loadStores = () => storesIdx ? Promise.resolve(storesIdx) : getJSON("data/stores.json").then(d => storesIdx = d);
+let placeSynced = false;
+const loadStores = () => storesIdx ? Promise.resolve(storesIdx) : getJSON("data/stores.json").then(d => { storesIdx = d; if (!placeSynced) { placeSynced = true; syncPlace(); } return d; });
 
 // מחבר את שלושת הקבצים: שמות ותמונות (משותף) + המחיר הנפוץ ברשת + מה ששונה בסניף
 function buildCatalog(base, chain, br, sel) {
@@ -3012,7 +3015,7 @@ function renderBranches(c) {
 function chooseBranch(c, id, name) {
   const prev = branch;
   branch = { chain: c.key, id, name, chainName: c.name };
-  saveJSON("branch", branch);
+  saveJSON("branch", branch); syncPlace();
   $("sheetBack").onclick = openMenu; $("sheetX").hidden = false; pickerFirst = false;
   closeSheet(); renderStoreBtn();
   if (!prev || prev.chain !== branch.chain || prev.id !== branch.id) {
@@ -3280,14 +3283,45 @@ async function recordVisit(u, email) {
   const snap = await ref.get().catch(() => null);
   const d = snap && snap.exists ? snap.data() : null;
   if (d && d.blocked) return false;
-  const now = Date.now();
-  if (!d || !d.last || now - d.last > 3600e3 || d.version !== APP_VERSION || d.email !== email) {
-    const doc = { email, last: now, version: APP_VERSION, standalone: !!standalone };
-    if (!d) doc.first = now;
-    ref.set(doc, { merge: true }).catch(e => console.warn("visit", e));
+  const now = Date.now(), info = clientInfo(), place = branchPlace();
+  const newVisit = !d || !d.last || now - d.last > 3600e3;            // כניסה חדשה = שעה בלי שימוש
+  const changed = d && (d.version !== APP_VERSION || d.email !== email || (standalone && !d.installed)
+    || d.device !== info.device || d.browser !== info.browser || (place && (d.chain !== place.chain || d.city !== place.city)));
+  if (newVisit || changed) {
+    const inc = firebase.firestore.FieldValue.increment(1);
+    const doc = { email, last: now, version: APP_VERSION, standalone: !!standalone, ...info };
+    if (standalone) doc.installed = true;                               // נשאר "מותקן" גם אם נכנס אחר כך מהדפדפן
+    if (place) Object.assign(doc, place);
+    if (!d) { doc.first = now; doc.visits = 1; doc.days = 1; }
+    else if (newVisit) { doc.visits = inc; if (new Date(d.last).toDateString() !== new Date(now).toDateString()) doc.days = inc; }
+    await ref.set(doc, { merge: true }).catch(e => console.warn("visit", e));
   }
+  visitDone = true;
+  if (branch && !storesIdx) setTimeout(() => loadStores().catch(() => {}), 3000);   // קובץ קטן – בשביל שם העיר
   return true;
 }
+// סוג המכשיר והדפדפן (בלי לשמור את כל ה-User-Agent)
+function clientInfo() {
+  const ua = navigator.userAgent;
+  const device = /iphone|ipod/i.test(ua) ? "אייפון" : /ipad/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1) ? "אייפד"
+    : /android/i.test(ua) ? "אנדרואיד" : /windows/i.test(ua) ? "מחשב Windows" : /macintosh/i.test(ua) ? "מחשב Mac" : "אחר";
+  const ios = device === "אייפון" || device === "אייפד";
+  const browser = standalone ? "מסך הבית"
+    : /Instagram/i.test(ua) ? "אינסטגרם" : /FBAN|FBAV|FB_IAB|FBIOS|FB4A/i.test(ua) ? "פייסבוק"
+    : /WhatsApp/i.test(ua) ? "וואטסאפ" : /musical_ly|TikTok|BytedanceWebview/i.test(ua) ? "טיקטוק" : /Telegram/i.test(ua) ? "טלגרם"
+    : /SamsungBrowser/i.test(ua) ? "סמסונג" : /EdgA?\/|EdgiOS/i.test(ua) ? "אדג'" : /FxiOS|Firefox/i.test(ua) ? "פיירפוקס"
+    : /CriOS|Chrome/i.test(ua) ? (/; wv\)/.test(ua) ? "דפדפן פנימי" : "כרום")
+    : ios && !/Safari/i.test(ua) ? "דפדפן פנימי" : /Safari/i.test(ua) ? "ספארי" : "אחר";
+  return { device, browser };
+}
+// הרשת והעיר של הסניף שנבחר (בלי הסניף עצמו)
+function branchPlace() {
+  if (!branch || !storesIdx) return null;                             // עד שרשימת הסניפים נטענת – לא משנים
+  const r = storeRow(branch.chain, branch.id);
+  return { chain: branch.chainName || branch.chain, city: (r && (r[2] || r[1])) || branch.name || "" };
+}
+let visitDone = false;   // רק אחרי שהכניסה נרשמה, כדי לא לספור אותה פעמיים
+function syncPlace() { if (visitDone && me && myEmail() && db) recordVisit(me, myEmail()).catch(() => {}); }
 async function onUser(u) {
   me = u;
   if (!u) {
@@ -3503,10 +3537,11 @@ function openPrivacy() {
     box.append(c); return c;
   };
   card("מה נשמר עליך",
-    "רק כתובת המייל שכתבת בכניסה, מתי נכנסת לראשונה ולאחרונה, גרסת האפליקציה והאם היא מותקנת במסך הבית.",
+    "כתובת המייל שכתבת בכניסה, מתי נכנסת לראשונה ולאחרונה, כמה פעמים נכנסת, גרסת האפליקציה והאם היא מותקנת במסך הבית.",
+    "סוג המכשיר והדפדפן (למשל אייפון · ספארי), והרשת והעיר שבחרת – בלי הסניף המדויק.",
     "אם משהו נתקע באפליקציה, נשלח דיווח תקלה טכני (הודעת השגיאה, סוג הטלפון והדפדפן) כדי שנוכל לתקן.");
   card("מה לא נשמר",
-    "הרשימות, מה שקנית, הסל הקבוע, התקציב, ההיסטוריה והסניף שבחרת – נשארים רק בטלפון שלך. אף אחד לא רואה אותם.",
+    "הרשימות, מה שקנית, הסל הקבוע, התקציב, ההיסטוריה והסניף המדויק – נשארים רק בטלפון שלך. אף אחד לא רואה אותם.",
     "אין סיסמה, אין מעקב אחרי מיקום, אין פרסומות, והנתונים לא נמכרים ולא מועברים לאף אחד.");
   card("רשימה משותפת",
     "רק אם תפעילו רשימה משותפת עם המשפחה, הפריטים שבה נשמרים גם בענן, כדי שיופיעו אצל כל מי שקיבל את הקוד.");
@@ -3554,15 +3589,22 @@ $("adminBtn").onclick = () => { sheetShow("adminPanel", "ניהול משתמשי
 async function renderAdmin() {
   const panel = $("adminPanel"); panel.textContent = "";
   panel.append(Object.assign(document.createElement("p"), { textContent: "טוען…" }));
-  let users, errors = [], feedback = [];
+  let users, docs = [], errors = [], feedback = [];
   try {
-    const docs = (await db.collection("users").orderBy("last", "desc").get()).docs.map(d => ({ uid: d.id, ...d.data() }));
+    docs = (await db.collection("users").orderBy("last", "desc").get()).docs.map(d => ({ uid: d.id, ...d.data() }));
     // שורה אחת לכל מייל (טלפון ומחשב של אותו אדם)
     const byEmail = new Map();
     for (const u of docs) {
       const k = u.email || u.uid, g = byEmail.get(k);
-      if (!g) byEmail.set(k, { ...u, uids: [u.uid], devices: 1 });
-      else { g.uids.push(u.uid); g.devices++; g.first = Math.min(g.first || u.first, u.first || g.first); g.blocked = g.blocked || u.blocked; g.standalone = g.standalone || u.standalone; }
+      u.installed = u.installed || u.standalone;
+      const kinds = u.device ? [u.device + (u.browser ? " · " + u.browser : "")] : [];
+      if (!g) byEmail.set(k, { ...u, uids: [u.uid], devices: 1, kinds, visits: u.visits || 0, days: u.days || 0 });
+      else {
+        g.uids.push(u.uid); g.devices++; g.first = Math.min(g.first || u.first, u.first || g.first); g.blocked = g.blocked || u.blocked;
+        g.installed = g.installed || u.installed; g.visits += u.visits || 0; g.days = Math.max(g.days, u.days || 0);
+        for (const x of kinds) if (!g.kinds.includes(x)) g.kinds.push(x);
+        if (!g.chain && u.chain) { g.chain = u.chain; g.city = u.city; }
+      }
     }
     users = [...byEmail.values()];
     errors = (await db.collection("errors").orderBy("t", "desc").limit(20).get().catch(() => ({ docs: [] }))).docs.map(d => d.data());
@@ -3574,7 +3616,7 @@ async function renderAdmin() {
   const stats = document.createElement("div"); stats.className = "adm-stats";
   const stat = (n, l) => { const d = document.createElement("div"); d.append(Object.assign(document.createElement("b"), { textContent: n }), Object.assign(document.createElement("span"), { textContent: l })); stats.append(d); };
   stat(users.length, "משתמשים"); stat(users.filter(u => now - u.last < day).length, "נכנסו היום"); stat(users.filter(u => now - u.last < 7 * day).length, "פעילים השבוע");
-  stat(users.filter(u => u.first && now - u.first < 7 * day).length, "חדשים השבוע"); stat(users.filter(u => u.standalone).length, "התקינו במסך הבית"); stat(users.filter(u => u.blocked).length, "חסומים");
+  stat(users.filter(u => u.first && now - u.first < 7 * day).length, "חדשים השבוע"); stat(users.filter(u => u.installed).length, "התקינו במסך הבית"); stat(users.filter(u => u.blocked).length, "חסומים");
   const q = document.createElement("input"); q.className = "field"; q.type = "search"; q.placeholder = "חיפוש לפי מייל"; q.autocomplete = "off";
   const list = document.createElement("div"); list.className = "cmplist";
   const when = t => { if (!t) return ""; const d = Math.floor((now - t) / day); return d <= 0 ? "היום" : d === 1 ? "אתמול" : `לפני ${d} ימים`; };
@@ -3586,7 +3628,9 @@ async function renderAdmin() {
       const av = Object.assign(document.createElement("span"), { className: "av", textContent: (u.email || "?")[0].toUpperCase() });
       const tx = document.createElement("span"); tx.className = "t";
       tx.append(Object.assign(document.createElement("b"), { textContent: u.email, style: "direction:ltr;text-align:end" }),
-        Object.assign(document.createElement("span"), { textContent: [`נכנס ${when(u.last)}`, u.first ? `הצטרף ${new Date(u.first).toLocaleDateString("he-IL")}` : "", u.version ? `גרסה ${u.version}` : "", u.standalone ? "מותקן" : "", u.devices > 1 ? `${u.devices} מכשירים` : ""].filter(Boolean).join(" · ") }));
+        Object.assign(document.createElement("span"), { textContent: [`נכנס ${when(u.last)}`, u.first ? `הצטרף ${new Date(u.first).toLocaleDateString("he-IL")}` : "", u.version ? `גרסה ${u.version}` : "", u.installed ? "מותקן ✓" : "לא מותקן", u.devices > 1 ? `${u.devices} מכשירים` : ""].filter(Boolean).join(" · ") }));
+      const more = [u.kinds.join(" | "), u.chain ? `${u.chain}${u.city ? " " + u.city : ""}` : "", u.visits ? (u.visits === 1 ? "כניסה אחת" : `${u.visits} כניסות ב-${u.days} ${u.days === 1 ? "יום" : "ימים"}`) : ""].filter(Boolean).join(" · ");
+      if (more) tx.append(Object.assign(document.createElement("span"), { textContent: more }));
       r.append(av, tx);
       if (!u.uids.includes(me.uid)) {
         const b = document.createElement("button"); b.type = "button"; b.className = "btn" + (u.blocked ? "" : " ghost"); b.textContent = u.blocked ? "ביטול חסימה" : "חסימה";
@@ -3606,7 +3650,18 @@ async function renderAdmin() {
     }
   };
   q.addEventListener("input", draw); draw();
-  panel.append(stats, q, list);
+  // פילוח: מאיפה נכנסים, איזה מכשיר, איזו רשת (רק מי שנכנס מגרסה 4.9 ומעלה)
+  const breakdown = document.createElement("div"); breakdown.className = "adm-break";
+  const tally = (title, pick) => {
+    const m = new Map();
+    for (const d of docs) for (const v of [].concat(pick(d) || [])) m.set(v, (m.get(v) || 0) + 1);
+    if (!m.size) return;
+    const p = document.createElement("p");
+    p.append(Object.assign(document.createElement("b"), { textContent: title + ": " }), [...m].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(" · "));
+    breakdown.append(p);
+  };
+  tally("מכשירים", d => d.device); tally("נכנסו דרך", d => d.browser); tally("רשתות", d => d.chain); tally("ערים", d => d.city);
+  panel.append(stats, breakdown, q, list);
   if (feedback.length) {
     const KL = { idea: "💡 רעיון", bug: "🐞 תקלה", price: "🏷️ מחיר שגוי", a11y: "♿ נגישות", other: "אחר" };
     panel.append(Object.assign(document.createElement("h4"), { className: "opt-h", textContent: `משוב ממשתמשים (${feedback.length})` }));
