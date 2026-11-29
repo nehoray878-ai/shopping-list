@@ -123,6 +123,15 @@ def fuller(name, other):
     return other if words and all(w in other.lower() for w in words) else name
 
 
+def mark_own(name, maker):
+    """מוצר מותג פרטי שהרשת רשומה כיצרן שלו, אבל שמה לא בשם המוצר – מוסיפים אותו, כדי שיופיע בחיפוש."""
+    maker = " ".join(maker.split())
+    for brand in OWN_BRAND.values():
+        if (maker == brand or maker.startswith(brand + " ")) and brand.split()[0] not in name:
+            return f"{name} {brand}"
+    return name
+
+
 def parse_prices(xml):
     out = {}
     for _, el in ET.iterparse(sources.io.BytesIO(xml)):
@@ -140,6 +149,7 @@ def parse_prices(xml):
                 except ValueError:
                     unit = 0
                 name = fuller(f.get("itemname", ""), f.get("manufactureitemdescription") or f.get("manufacturedescription") or "")
+                name = mark_own(name, f.get("manufacturename") or f.get("manufacturername") or "")
                 out[code] = [name, round(price, 2), round(unit, 2), f.get("unitofmeasure", ""),
                              1 if f.get("bisweighted", "0") == "1" else 0]
             el.clear()
@@ -342,9 +352,9 @@ def shufersal_images():
     path = STATE / "shufersal_images.json"
     names_path = STATE / "shufersal_names.json"      # ברקוד -> שם מלא (מאותה סריקה)
     cached = load(path)
-    if cached and names_path.exists() and time.time() - path.stat().st_mtime < 7 * 86400:
+    if cached and names_path.exists() and (STATE / "shufersal_own.json").exists() and time.time() - path.stat().st_mtime < 7 * 86400:
         return cached
-    out, names, page, pages = {}, {}, 0, 1
+    out, names, own, page, pages = {}, {}, [], 0, 1
     try:
         while page < pages:
             url = f"https://www.shufersal.co.il/online/he/search/results?q=&limit=100&page={page}"
@@ -366,6 +376,8 @@ def shufersal_images():
                     if 1 < len(brand) <= 20 and not any(w in name for w in brand.split()):
                         name = f"{name} {brand}"
                     names["729000" + code if len(code) == 7 else code] = name
+                    if "שופרסל" in brand:
+                        own.append("729000" + code if len(code) == 7 else code)
                 for im in x.get("images") or []:
                     m = SHUF_RE.search(im.get("url") or "")
                     if m:
@@ -378,6 +390,7 @@ def shufersal_images():
         log(f"תמונות שופרסל: {len(out)}")
         dump(path, out)
         dump(names_path, names)
+        dump(STATE / "shufersal_own.json", own)            # מוצרי המותג הפרטי של שופרסל
         return out
     except Exception as e:
         log("תמונות שופרסל לא זמינות, משתמשים במה שנשמר:", e)
@@ -403,7 +416,7 @@ def city_names():
         return {}
 
 
-def build_chain(key, stores, online, rev, today, images=None, longer=None, site=None):
+def build_chain(key, stores, online, rev, today, images=None, longer=None, site=None, own=()):
     """קובץ רשת + קובץ לכל סניף. מחזיר את הסניפים שנבנו."""
     def code_of(c):
         if c in online:
@@ -437,7 +450,10 @@ def build_chain(key, stores, online, rev, today, images=None, longer=None, site=
             count[c] += 1
             prices[c][p] += 1
             if c not in online and c not in names and name:
-                names[c] = [restore_brand(complete_name(name, c, longer, site), key), k]
+                full = restore_brand(complete_name(name, c, longer, site), key)
+                if key == "shufersal" and c in own and "שופרסל" not in full:
+                    full += " שופרסל"
+                names[c] = [full.replace("רמילוי", "רמי לוי"), k]
             if u > 0 and uu and c not in units:
                 units[c] = (round(u / p, 5), uu)
     common = sorted(c for c, k in count.items() if k >= n * COMMON)
@@ -605,6 +621,7 @@ def main():
     images = shufersal_images()
     longer = long_names([c[0] for c in sources.CHAINS])
     site = load(STATE / "shufersal_names.json", {})
+    own = set(load(STATE / "shufersal_own.json", []))
     keep = {k: v for k, v in (old_index.get("stores") or {}).items()}
     for key, name, color, _ in chains:
         stores = found.get(key)
@@ -613,7 +630,7 @@ def main():
             if prev is None:
                 continue
             stores = [{"id": s[0], "name": s[1], "city": s[2], "address": s[3]} for s in prev]
-        built = set(build_chain(key, stores, online, rev, today, images, longer, site))
+        built = set(build_chain(key, stores, online, rev, today, images, longer, site, own))
         if not built:
             log(f"{key}: אין נתונים – משאירים את הקבצים של הפעם הקודמת")
             continue

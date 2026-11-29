@@ -992,13 +992,16 @@ function search(q, dept, limit) {
 }
 
 // המותג של הרשת שנבחרה: עד שניים ממנו עולים למקומות 3–4, כדי שלא ייקברו מתחת לשמות קצרים יותר
-const OWN_BRAND = { ramilevy: "רמי לוי", shufersal: "שופרסל", victory: "ויקטורי", yochananof: "יוחננוף", osherad: "אושר עד", carrefour: "קרפור" };
+const OWN_BRAND = { ramilevy: ["רמי לוי"], shufersal: ["שופרסל"], victory: ["ויקטורי"], yochananof: ["יוחננוף"],
+  osherad: ["אושר עד", "קירקלנד", "kirkland"], carrefour: ["קרפור", "carrefour"] };   // אושר עד מוכרת את קירקלנד (המותג של קוסטקו)
+const isOwn = p => { const s = " " + p._s + " "; return (OWN_BRAND[branch.chain] || []).some(b => s.includes(" " + b + " ")); };
 function brandFirst(list, q) {
-  const brand = branch && OWN_BRAND[branch.chain], toks = norm(q).split(" ").filter(Boolean);
-  if (!brand || !toks.length) return list;
+  const toks = norm(q).split(" ").filter(Boolean);
+  if (!branch || !toks.length) return list;
   const word = p => { const s = " " + p._s; return toks.every(t => s.includes(" " + t)); };
   const kinds = new Set(list.slice(0, 7).map(p => p.g).filter(Boolean));   // רק מאותו סוג כמו התוצאות הראשונות ("חלב" – לא שוקולד חלב)
-  const own = list.filter(p => (" " + p._s + " ").includes(" " + brand + " ") && word(p) && kinds.has(p.g)).slice(0, 2);
+  // למוצרים שאין להם קטגוריה (מקובץ המחירים) – רק אם השם מתחיל במילת החיפוש
+  const own = list.filter(p => isOwn(p) && word(p) && (p.g ? kinds.has(p.g) : p._s.startsWith(toks[0] + " "))).slice(0, 2);
   if (!own.length) return list;
   if (list.indexOf(own[0]) < 2) return list;   // כבר למעלה
   const rest = list.filter(p => !own.includes(p)), at = Math.min(2, rest.length);
@@ -2883,7 +2886,7 @@ function renderSub() {
   if (age >= 2 && typeof isAdmin === "function" && isAdmin()) $("sub").textContent += ` · ⚠️ המחירים לא עודכנו ${age} ימים`;
 }
 function applyCatalog(d) {
-  d.products.forEach(p => p._s = norm(p.n + " " + p.b));
+  d.products.forEach(p => p._s = norm(p.n + " " + p.b).replace(/רמילוי/g, "רמי לוי"));   // במחירון כותבים לפעמים בלי רווח
   catalog = d; byId = new Map(d.products.map(p => [p.id, p])); groupIdx = null; loaded = true; loadFailed = false;
   renderSub();
   const br = d.branch;
