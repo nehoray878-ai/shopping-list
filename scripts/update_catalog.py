@@ -111,6 +111,18 @@ def fetch_online():
 
 
 # ---------- 2. מחירון ומבצעים של סניף ----------
+def fuller(name, other):
+    """השם הארוך מבין השניים, רק אם כל המילים השלמות בשם הקצר (כולל המותג) מופיעות גם בארוך."""
+    name, other = " ".join(name.split()), " ".join((other or "").split())
+    if len(other) < len(name) + 4 or "מבצע" in other:
+        return name
+    words = re.findall(r"[א-תa-z]+", name.lower())
+    if len(name) >= 18 or name[-1:].isdigit():
+        words = words[:-1]                     # המילה האחרונה כנראה נחתכה
+    words = [w for w in words if len(w) >= 2]
+    return other if words and all(w in other.lower() for w in words) else name
+
+
 def parse_prices(xml):
     out = {}
     for _, el in ET.iterparse(sources.io.BytesIO(xml)):
@@ -127,7 +139,8 @@ def parse_prices(xml):
                     unit = float(f.get("unitofmeasureprice") or 0)
                 except ValueError:
                     unit = 0
-                out[code] = [f.get("itemname", ""), round(price, 2), round(unit, 2), f.get("unitofmeasure", ""),
+                name = fuller(f.get("itemname", ""), f.get("manufactureitemdescription") or f.get("manufacturedescription") or "")
+                out[code] = [name, round(price, 2), round(unit, 2), f.get("unitofmeasure", ""),
                              1 if f.get("bisweighted", "0") == "1" else 0]
             el.clear()
     return out
@@ -283,16 +296,14 @@ def full_barcode(c):
     return len(c) >= 11 and c.isdigit() and not c.startswith("729000000") and not (len(c) == 13 and c[0] == "2")
 
 
-def complete_name(name, c, longer):
-    """מחליף שם קטוע בשם מלא מרשת אחרת. בזהירות: כל המילים השלמות בשם הקצר (כולל המותג) חייבות להופיע בארוך."""
-    other = (longer or {}).get(c, "")
-    if len(name) > 20 or len(other) < len(name) + 4:
+def complete_name(name, c, longer, site=None):
+    """שם קטוע (עד 20 תווים) מוחלף בשם מלא: קודם מהאתר של שופרסל לפי ברקוד, ואחרת מקובץ של רשת אחרת."""
+    if len(name) > 20:
         return name
-    words = re.findall(r"[א-תa-z]+", name.lower())
-    if len(name) >= 18 or name[-1:].isdigit():
-        words = words[:-1]                     # המילה האחרונה כנראה נחתכה
-    words = [w for w in words if len(w) >= 2]
-    return other if words and all(w in other.lower() for w in words) else name
+    hit = (site or {}).get(c)
+    if hit and full_barcode(c) and len(hit) > len(name):
+        return hit
+    return fuller(name, (longer or {}).get(c, ""))
 
 
 def norm_index(online):
@@ -313,10 +324,11 @@ def shufersal_images():
     """תמונות מוצרים מאתר שופרסל אונליין (כל הקטלוג, פעם בשבוע) -> {ברקוד: [קידומת, מק"ט]}.
     לרוב המוצרים בלי תמונה ברמי לוי יש תמונה שם."""
     path = STATE / "shufersal_images.json"
+    names_path = STATE / "shufersal_names.json"      # ברקוד -> שם מלא (מאותה סריקה)
     cached = load(path)
-    if cached and time.time() - path.stat().st_mtime < 7 * 86400:
+    if cached and names_path.exists() and time.time() - path.stat().st_mtime < 7 * 86400:
         return cached
-    out, page, pages = {}, 0, 1
+    out, names, page, pages = {}, {}, 0, 1
     try:
         while page < pages:
             url = f"https://www.shufersal.co.il/online/he/search/results?q=&limit=100&page={page}"
@@ -332,6 +344,12 @@ def shufersal_images():
                 raise RuntimeError(f"עמוד {page} נכשל")
             pages = d["pagination"]["numberOfPages"]
             for x in d["results"]:
+                code, name = str(x.get("sku") or ""), " ".join((x.get("name") or "").split())
+                if code.isdigit() and name:
+                    brand = " ".join((x.get("brandName") or "").split())
+                    if 1 < len(brand) <= 20 and not any(w in name for w in brand.split()):
+                        name = f"{name} {brand}"
+                    names["729000" + code if len(code) == 7 else code] = name
                 for im in x.get("images") or []:
                     m = SHUF_RE.search(im.get("url") or "")
                     if m:
@@ -343,6 +361,7 @@ def shufersal_images():
             time.sleep(0.4)
         log(f"תמונות שופרסל: {len(out)}")
         dump(path, out)
+        dump(names_path, names)
         return out
     except Exception as e:
         log("תמונות שופרסל לא זמינות, משתמשים במה שנשמר:", e)
@@ -368,7 +387,7 @@ def city_names():
         return {}
 
 
-def build_chain(key, stores, online, rev, today, images=None, longer=None):
+def build_chain(key, stores, online, rev, today, images=None, longer=None, site=None):
     """קובץ רשת + קובץ לכל סניף. מחזיר את הסניפים שנבנו."""
     def code_of(c):
         if c in online:
@@ -402,7 +421,7 @@ def build_chain(key, stores, online, rev, today, images=None, longer=None):
             count[c] += 1
             prices[c][p] += 1
             if c not in online and c not in names and name:
-                names[c] = [complete_name(name, c, longer), k]
+                names[c] = [complete_name(name, c, longer, site), k]
             if u > 0 and uu and c not in units:
                 units[c] = (round(u / p, 5), uu)
     common = sorted(c for c, k in count.items() if k >= n * COMMON)
@@ -569,6 +588,7 @@ def main():
     cities = city_names()
     images = shufersal_images()
     longer = long_names([c[0] for c in sources.CHAINS])
+    site = load(STATE / "shufersal_names.json", {})
     keep = {k: v for k, v in (old_index.get("stores") or {}).items()}
     for key, name, color, _ in chains:
         stores = found.get(key)
@@ -577,7 +597,7 @@ def main():
             if prev is None:
                 continue
             stores = [{"id": s[0], "name": s[1], "city": s[2], "address": s[3]} for s in prev]
-        built = set(build_chain(key, stores, online, rev, today, images, longer))
+        built = set(build_chain(key, stores, online, rev, today, images, longer, site))
         if not built:
             log(f"{key}: אין נתונים – משאירים את הקבצים של הפעם הקודמת")
             continue
