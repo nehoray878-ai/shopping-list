@@ -11,6 +11,11 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('blocked', false) == true;
     }
 
+    function validProduct() {
+      return request.resource.data.keys().hasOnly(['n', 'c'])
+        && request.resource.data.n is string && request.resource.data.n.size() <= 120 && request.resource.data.c is int;
+    }
+
     // משתמשים: כל אחד רואה ומעדכן רק את עצמו (בלי אפשרות לבטל חסימה), המנהל רואה את כולם וחוסם
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
@@ -39,6 +44,14 @@ service cloud.firestore {
       allow create: if signedIn() && !blocked()
         && request.resource.data.keys().hasOnly(['kind', 'text', 't', 'email', 'version', 'branch', 'ua'])
         && request.resource.data.text is string && request.resource.data.text.size() <= 1000;
+      allow read, delete: if isAdmin();
+    }
+
+    // ספירת מוצרים אנונימית: רק שם המוצר ומונה שעולה (עד 50 בכל פעם). בלי מייל ובלי מזהה. רק המנהל קורא
+    match /productStats/{key} {
+      allow create: if signedIn() && !blocked() && validProduct() && request.resource.data.c >= 1 && request.resource.data.c <= 50;
+      allow update: if signedIn() && !blocked() && validProduct()
+        && request.resource.data.c > resource.data.c && request.resource.data.c <= resource.data.c + 50;
       allow read, delete: if isAdmin();
     }
 

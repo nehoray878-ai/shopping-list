@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.10">
+<meta name="app-version" content="4.11">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -503,11 +503,30 @@ html.sheet-open, html.sheet-open body { overflow: hidden; overscroll-behavior: n
 .gate-small { margin: 0; font-size: 0.9rem; line-height: 1.5; color: var(--on-brand); background: var(--brand-glass); border-radius: var(--r-md); padding: 10px 12px; }
 .gate .linkbtn { color: var(--on-brand); }
 /* admin */
-.adm-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.adm-stats b { font-variant-numeric: tabular-nums; }
-.adm-stats div { background: var(--surface); border-radius: var(--r-md); padding: 10px; display: flex; flex-direction: column; }
-.adm-stats b { font-size: 1.3rem; font-weight: 800; }
-.adm-stats span { font-size: 0.78rem; color: var(--muted); }
+.dash { display: flex; flex-direction: column; gap: 10px; }
+.dash-seg { display: flex; background: var(--sunk); border-radius: var(--r-md); padding: 3px; }
+.dash-seg button { flex: 1; border: 0; background: transparent; color: var(--fg); font: inherit; padding: 8px; border-radius: 10px; }
+.dash-seg button.on { background: var(--brand); color: var(--on-brand); font-weight: 800; }
+.dash-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.dash-card { background: var(--surface); border-radius: var(--r-md); padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.dash-tiles span { font-size: .78rem; color: var(--muted); }
+.dash-tiles b { font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.dash-tiles small { font-size: .7rem; color: var(--brand); font-weight: 700; }
+.dash h4 { margin: 0 0 4px; font-size: .95rem; }
+.dash h4 small { font-weight: 400; color: var(--muted); }
+.dash-empty { margin: 0; font-size: .85rem; color: var(--muted); }
+.dash-bar { display: flex; align-items: center; gap: 8px; font-size: .85rem; }
+.dash-bar .lbl { width: 38%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-bar .track { flex: 1; height: 10px; background: var(--sunk); border-radius: 5px; overflow: hidden; }
+.dash-bar .track i { display: block; height: 100%; background: var(--brand); border-radius: 5px; }
+.dash-bar .num { min-width: 28px; text-align: end; font-variant-numeric: tabular-nums; }
+.dash-cols { display: flex; align-items: flex-end; justify-content: space-between; text-align: center; font-size: .8rem; }
+.dash-cols div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.dash-cols i { width: 60%; background: var(--brand); border-radius: 4px 4px 0 0; }
+.dash-cols small { color: var(--muted); }
+.dash-fold { background: var(--surface); border-radius: var(--r-md); }
+.dash-fold summary { padding: 12px; font-weight: 700; cursor: pointer; }
+.dash-fold .field { margin: 0 12px 8px; width: calc(100% - 24px); }
 .adm-u { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); }
 .adm-u:first-child { border-top: 0; }
 .adm-u img, .adm-u .av { width: 38px; height: 38px; border-radius: 50%; flex: none; background: var(--sunk); display: grid; place-items: center; font-weight: 800; }
@@ -577,8 +596,6 @@ html.sheet-open, html.sheet-open body { overflow: hidden; overscroll-behavior: n
 .tab.on .badge { background: #171717; color: var(--lime); }
 
 /* ===== misc ===== */
-.adm-break { font-size: .85rem; color: var(--muted, #666); margin: 4px 0 10px; }
-.adm-break p { margin: 2px 0; }
 .install { background: var(--surface); border-radius: var(--r-md); padding: 12px 14px; display: flex; gap: 10px; align-items: center; font-size: 0.92rem; }
 .install p { margin: 0; flex: 1; min-width: 0; }
 .note { color: var(--muted); font-size: 0.8rem; text-align: center; margin: 0; }
@@ -884,7 +901,7 @@ const $ = id => document.getElementById(id);
 const LS_KEY = "shopping-list-v2";
 const fmt = n => "₪" + n.toFixed(2);
 const APP_VERSION = document.querySelector('meta[name="app-version"]').content;   // לעדכן ב-<head> בכל גרסה
-const WHATS_NEW_ID = "4.8";   // לשנות רק כשיש כרטיס "מה חדש" חדש להציג
+const WHATS_NEW_ID = "4.11";   // לשנות רק כשיש כרטיס "מה חדש" חדש להציג
 
 /* ---------- icons (one stroke style everywhere, instead of emoji) ---------- */
 const ICON_PATHS = {
@@ -1008,11 +1025,56 @@ function brandFirst(list, q) {
   return [...rest.slice(0, at), ...own, ...rest.slice(at)];
 }
 
+/* ---------- usage counters: numbers per user, and product totals that are not linked to anyone ---------- */
+// נאסף בטלפון ונשלח בקבוצות. מוצרים: רק מהקטלוג (לא טקסט חופשי), לאוסף נפרד בלי מייל ובלי מזהה משתמש
+const STATS_KEY = "stats-q";
+const emptyStats = () => ({ use: {}, added: 0, trips: 0, tripItems: 0, tripChain: {}, tripDay: {}, tripHour: {}, tripDates: [], prod: {} });
+const pending = () => ({ ...emptyStats(), ...loadJSON(STATS_KEY, {}) });
+const bump = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
+let statsTimer = null;
+function keepStats(q) { saveJSON(STATS_KEY, q); clearTimeout(statsTimer); statsTimer = setTimeout(flushStats, 20000); }
+function track(feature) { const q = pending(); bump(q.use, feature); keepStats(q); }
+// מוצר שנוסף לרשימה. p = מוצר מהקטלוג, או null לפריט חופשי (נספר רק כמספר)
+function trackAdd(p, feature) {
+  const q = pending(); q.added++;
+  if (feature) bump(q.use, feature);
+  if (p) {
+    const key = String(baseCodes.get(p.id) || p.id).replace(/[^0-9A-Za-z_-]/g, "");
+    if (key) { q.prod[key] = { n: String(p.n).slice(0, 120), c: (q.prod[key]?.c || 0) + 1 }; }
+  }
+  keepStats(q);
+}
+function trackTrip(count) {
+  const q = pending(), now = new Date();
+  q.trips++; q.tripItems += count;
+  if (branch) bump(q.tripChain, branch.chain);
+  bump(q.tripDay, "d" + now.getDay()); bump(q.tripHour, "h" + now.getHours());
+  const date = new Intl.DateTimeFormat("en-CA").format(now);
+  if (!q.tripDates.includes(date)) q.tripDates.push(date);
+  keepStats(q);
+}
+function flushStats() {
+  if (!db || !me || !visitDone || !navigator.onLine) return;   // בלי כניסה או בלי רשת – נשאר בטלפון לפעם הבאה
+  const raw = read(STATS_KEY); if (!raw) return;
+  const q = pending(); store(STATS_KEY, null);
+  const F = firebase.firestore.FieldValue, inc = n => F.increment(n), up = {};
+  for (const [k, n] of Object.entries(q.use)) up["use." + k] = inc(n);
+  for (const map of ["tripChain", "tripDay", "tripHour"]) for (const [k, n] of Object.entries(q[map])) up[map + "." + k] = inc(n);
+  for (const k of ["added", "trips", "tripItems"]) if (q[k]) up[k] = inc(q[k]);
+  if (q.tripDates.length) up.tripDates = F.arrayUnion(...q.tripDates);
+  if (Object.keys(up).length) db.collection("users").doc(me.uid).update(up).catch(e => console.warn("stats", e.code));
+  if (isAdmin()) return;   // הבדיקות של המנהל לא נכנסות לסיכום המוצרים
+  for (const [key, v] of Object.entries(q.prod))
+    db.collection("productStats").doc(key).set({ n: v.n, c: inc(Math.min(v.c, 50)) }, { merge: true }).catch(e => console.warn("stats", e.code));
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushStats(); });
+
 /* ---------- list actions ---------- */
 function product(it) { return it.pid != null ? byId.get(it.pid) : null; }
 function inList(pid) { return items.find(i => i.pid === pid && !i.done && listOf(i) === currentList); }
 
-function addProduct(p, qty = 1) {
+function addProduct(p, qty = 1, via) {
+  trackAdd(p, via);
   const ex = inList(p.id);
   if (ex) { ex.qty = +(ex.qty + qty).toFixed(2); toast(`${p.n} – כמות ${qtyText(ex.qty, p)}`); }
   else {
@@ -1028,6 +1090,7 @@ function addFree(name) {
   name = name.trim(); if (!name) return;
   if (mineAll().some(i => !i.done && i.pid == null && i.name === name)) { toast(`"${name}" כבר ברשימה`); return; }
   items.push({ id: newId(), list: currentList, pid: null, name, qty: 1, done: false, createdAt: Date.now(), doneAt: null });
+  trackAdd(null);
   save(); renderAll();
 }
 function setQty(id, q) {
@@ -1374,7 +1437,7 @@ function renderList() {
     b.textContent = confirmClear ? "בטוח? לחצו שוב" : "סיימתי קנייה";
     b.onclick = () => {
       if (!confirmClear) { confirmClear = true; renderList(); setTimeout(() => { if (confirmClear) { confirmClear = false; renderList(); } }, 4000); return; }
-      confirmClear = false; const n = done.length; saveTrip(done); items = items.filter(i => !(i.done && listOf(i) === currentList));
+      confirmClear = false; const n = done.length; saveTrip(done); trackTrip(n); items = items.filter(i => !(i.done && listOf(i) === currentList));
       const back = recurAfterTrip(done);
       save(); renderAll(); toast(`הקנייה נשמרה בהיסטוריה (${n} פריטים)` + (back ? (back === 1 ? " · מוצר חוזר אחד כבר ברשימה הבאה" : ` · ${back} מוצרים חוזרים כבר ברשימה הבאה`) : ""));
     };
@@ -1569,7 +1632,7 @@ function renderSuggest() {
     const pr = document.createElement("span"); pr.className = "pr"; pr.textContent = fmt(sgSort ? effPrice(p) : p.p);
     b.append(thumb(p), col, pr);
     b.onmousedown = e => e.preventDefault();
-    b.onclick = () => { addProduct(p, sgQty); afterPick(); };
+    b.onclick = () => { addProduct(p, sgQty, sgFromVoice ? "voice" : "search"); afterPick(); };
     box.append(b);
   });
   if (all.length > sgItems.length) {
@@ -1655,7 +1718,7 @@ function cardFor(p) {
   } else {
     const b = document.createElement("button"); b.type = "button"; b.className = "add";
     b.innerHTML = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
-    b.setAttribute("aria-label", "הוספה לרשימה: " + p.n); b.onclick = () => addProduct(p);
+    b.setAttribute("aria-label", "הוספה לרשימה: " + p.n); b.onclick = () => addProduct(p, 1, "catalog");
     r.append(b);
   }
   c.append(star, im, nm);
@@ -1720,7 +1783,7 @@ function showView(v) {
   renderAll();
   window.scrollTo(0, 0);
 }
-for (const [k, n] of Object.entries(VIEWS)) $("tab" + n).onclick = () => showView(k);
+for (const [k, n] of Object.entries(VIEWS)) $("tab" + n).onclick = () => { if (k === "deals" || k === "history") track(k + "View"); showView(k); };
 function renderAll() {
   renderList(); renderFavs(); renderAlerts(); renderRecSug(); updateWake();
   if (view === "catalog") renderCatalog();
@@ -1920,9 +1983,11 @@ function renderBasket(b, edit) {
     add.onclick = () => {
       for (const [i, st] of chosen) {
         const p = bItemProduct(i);
+        if (!bItemInList(i)) trackAdd(p || null);
         if (p) { const ex = inList(p.id); if (ex) ex.qty = st.qty; else items.push({ id: newId(), list: currentList, pid: p.id, name: p.n, qty: st.qty, done: false, createdAt: Date.now(), doneAt: null }); }
         else if (!bItemInList(i)) items.push({ id: newId(), list: currentList, pid: null, name: i.name, qty: st.qty, done: false, createdAt: Date.now(), doneAt: null });
       }
+      track("basket");
       save(); closeSheet(); renderAll(); toast(`נוספו ${chosen.length} מוצרים מהסל`);
     };
     const edt = document.createElement("button"); edt.type = "button"; edt.className = "linkbtn"; edt.textContent = "עריכת הסל";
@@ -2190,7 +2255,7 @@ function renderHistory() {
       const again = document.createElement("button"); again.type = "button"; again.className = "btn ghost"; again.textContent = "להוסיף שוב לרשימה";
       again.onclick = () => {
         let n = 0;
-        for (const x of t.items) { const p = x.pid != null ? byId.get(x.pid) : null; if (p) { if (!inList(p.id)) { addProduct(p, x.qty); n++; } } else if (!mineAll().some(i => !i.done && i.name === x.name)) { addFree(x.name); n++; } }
+        for (const x of t.items) { const p = x.pid != null ? byId.get(x.pid) : null; if (p) { if (!inList(p.id)) { addProduct(p, x.qty, "history"); n++; } } else if (!mineAll().some(i => !i.done && i.name === x.name)) { addFree(x.name); n++; } }
         toast(n ? `נוספו ${n} מוצרים לרשימה` : "כל המוצרים כבר ברשימה");
       };
       const edit = document.createElement("button"); edit.type = "button"; edit.className = "btn ghost"; edit.innerHTML = ico("pencil") + "עריכה";
@@ -2358,7 +2423,7 @@ function renderAlerts() {
     tx.append(Object.assign(document.createElement("b"), { textContent: a.p.n }), Object.assign(document.createElement("span"), { className: a.kind === "down" ? "down" : "", textContent: a.txt }));
     b.append(tx, Object.assign(document.createElement("span"), { className: "plus", textContent: "+" }));
     b.setAttribute("aria-label", "הוספה לרשימה: " + a.p.n);
-    b.onclick = () => addProduct(a.p);
+    b.onclick = () => addProduct(a.p, 1, "deals");
     rows.append(b);
   }
   box.append(rows);
@@ -2389,7 +2454,7 @@ function dealRow(p) {
   else {
     const add = document.createElement("button"); add.type = "button"; add.className = "add";
     add.innerHTML = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
-    add.setAttribute("aria-label", "הוספה לרשימה: " + p.n); add.onclick = () => addProduct(p);
+    add.setAttribute("aria-label", "הוספה לרשימה: " + p.n); add.onclick = () => addProduct(p, 1, "deals");
     end.append(add);
   }
   r.append(thumb(p), col, end);
@@ -2526,7 +2591,7 @@ function renderAbout() {
       P("מבצעי מועדון לקוחות וקופונים לא כלולים. המחיר בקופה עשוי להיות שונה, והסכום ברשימה הוא הערכה בלבד.")),
     card("פרטיות",
       P(FIREBASE_CONFIG
-        ? "בכניסה נשמרת רק כתובת המייל שכתבת ומתי נכנסת – כדי לדעת מי משתמש באפליקציה. מה שאתם קונים, הרשימות, הסניף, התקציב וההיסטוריה נשמרים רק בטלפון הזה ואף אחד לא רואה אותם. (אם תפעילו רשימה משותפת, היא נשמרת גם בענן כדי שתופיע אצל מי שקיבל את הקוד.) אין פרסומות."
+        ? "נשמרים כתובת המייל שכתבת, פרטי כניסה ומכשיר, הרשת והעיר, ומספרי שימוש (למשל כמה קניות סיימתם) – כדי לשפר את האפליקציה. מוצרים שמוסיפים נספרים בסיכום כללי בלי קשר למשתמש. הרשימות, התקציב, ההיסטוריה והסניף המדויק נשארים בטלפון הזה. (אם תפעילו רשימה משותפת, היא נשמרת גם בענן כדי שתופיע אצל מי שקיבל את הקוד.) אין פרסומות."
         : "הרשימות, הקבועים, התקציב וההיסטוריה נשמרים רק בטלפון הזה. אין הרשמה, אין מעקב ואין פרסומות."),
       P("כדי לא לאבד נתונים כשמחליפים טלפון, כדאי לשמור גיבוי מדי פעם (בתפריט ההגדרות).")),
     card("", P("האפליקציה פרטית ואינה קשורה לאף רשת שיווק. תמונות המוצרים לפי ברקוד מאתרי הרשתות (רמי לוי אונליין ושופרסל אונליין) – ברשת שיש לה תמונות משלה מוצגת התמונה שלה. המחירים מהמחירונים הרשמיים של כל סניף."),
@@ -2597,6 +2662,7 @@ function listText() {
 }
 $("waBtn").onclick = () => {
   if (!mineAll().some(i => !i.done)) { toast("הרשימה ריקה, אין מה לשלוח"); return; }
+  track("whatsapp");
   const a = document.createElement("a"); a.href = "https://wa.me/?text=" + encodeURIComponent(listText()); a.target = "_blank"; a.rel = "noopener";
   document.body.append(a); a.click(); a.remove();
 };
@@ -2663,13 +2729,14 @@ let db = null, unsub = null, last = new Map(), syncState = "off";
 let listCode = read("list-code") || "";
 
 function loadScript(src) {
-  return new Promise((res, rej) => { const el = document.createElement("script"); el.src = src; el.onload = res; el.onerror = rej; document.head.append(el); });
+  return new Promise((res, rej) => { const el = document.createElement("script"); el.crossOrigin = "anonymous"; el.src = src; el.onload = res; el.onerror = rej; document.head.append(el); });
 }
 async function ensureFirebase() {
   if (db) return db;
-  await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-app-compat.js`);
-  await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-firestore-compat.js`);
-  await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-auth-compat.js`);
+  // ?cors=1 + crossOrigin: כדי שתקלה בספרייה תדווח עם פרטים ולא "Script error.". הכתובת שונה מהעותק הישן ששמור בטלפון
+  await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-app-compat.js?cors=1`);
+  await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-firestore-compat.js?cors=1`);
+  await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-auth-compat.js?cors=1`);
   firebase.initializeApp(FIREBASE_CONFIG);
   db = firebase.firestore();
   try { await db.enablePersistence({ synchronizeTabs: true }); } catch {}
@@ -2774,7 +2841,7 @@ function renderSharePanel() {
 
 function startShared() {
   $("miShare").hidden = false;
-  $("miShare").onclick = () => { renderSharePanel(); sheetShow("sharePanel", "רשימה משותפת"); };
+  $("miShare").onclick = () => { track("share"); renderSharePanel(); sheetShow("sharePanel", "רשימה משותפת"); };
   setSync("off");
   const fromLink = new URLSearchParams(location.search).get("list");
   if (fromLink) {
@@ -2849,11 +2916,11 @@ function renderWhatsNew() {
   const veteran = read(LS_KEY) != null || read("history") != null || read("favs") != null;
   if (!veteran) { store("whats-new", WHATS_NEW_ID); return; }
   const box = $("whatsNew");
-  box.innerHTML = `<div class="wn-hd"><span class="wn-badge">חדש</span><h2 id="wnTitle">קוראים לנו עכשיו <span dir="ltr">SmartSal</span> 🛒</h2></div>
+  box.innerHTML = `<div class="wn-hd"><span class="wn-badge">חדש</span><h2 id="wnTitle">עוזרים לנו להשתפר 📊</h2></div>
     <ul>
-      <li>אותה אפליקציה, שם חדש. הרשימות, הסל הקבוע וההיסטוריה שלכם נשארו בדיוק כמו שהיו.</li>
-      <li><b>הדבקת רשימה:</b> קיבלתם רשימה בוואטסאפ? כפתור הלוח בשורת ההוספה – והיא הופכת לרשימה עם מחירים.</li>
-      <li><b>קטגוריות שנפתחות ונסגרות</b> עם חץ בצד שמאל, ו"סגירת כל הקטגוריות" כדי להתמקד.</li>
+      <li>מעכשיו נספרים מספרי שימוש: אילו תכונות עוזרות וכמה קניות מסיימים, כדי שנדע מה לשפר.</li>
+      <li>כך נדע אילו מוצרים <b>הכי פופולריים אצל כולם</b>, בלי לדעת מי הוסיף מה.</li>
+      <li>הפרטים המלאים ב"אודות" ← "מדיניות פרטיות".</li>
     </ul>
     <div class="acts"><button class="btn" type="button" data-a="ok">הבנתי, תודה</button></div>`;
   const done = () => { store("whats-new", WHATS_NEW_ID); box.hidden = true; };
@@ -3133,6 +3200,7 @@ function basketCost(look, chainKey, entries) {
 
 let cmpOpen = null;
 function openCompare() {
+  track("compare");
   sheetShow("cmpPanel", "השוואת סל");
   const panel = $("cmpPanel"); panel.textContent = "";
   panel.append(Object.assign(document.createElement("p"), { textContent: "טוען…" }));
@@ -3325,6 +3393,7 @@ async function recordVisit(u, email) {
     await ref.set(doc, { merge: true }).catch(e => console.warn("visit", e));
   }
   visitDone = true;
+  setTimeout(flushStats, 2000);
   if (branch && !storesIdx) setTimeout(() => loadStores().catch(() => {}), 3000);   // קובץ קטן – בשביל שם העיר
   return true;
 }
@@ -3475,6 +3544,7 @@ function renderScanRows() {
       if (r.pick) { const ex = inList(r.pick.id); if (ex) ex.qty = +(ex.qty + r.qty).toFixed(2); else items.push({ id: newId(), list: currentList, pid: r.pick.id, name: r.pick.n, qty: r.qty, done: false, createdAt: Date.now(), doneAt: null }); }
       else if (!mineAll().some(i => !i.done && i.pid == null && i.name === r.name)) items.push({ id: newId(), list: currentList, pid: null, name: r.name, qty: r.qty, done: false, createdAt: Date.now(), doneAt: null });
     }
+    track("paste"); for (const r of chosen) trackAdd(r.pick);
     save(); closeSheet(); renderAll(); toast(`נוספו ${chosen.length} מוצרים מהרשימה`);
   };
   const foot = document.createElement("div"); foot.className = "bfoot"; foot.append(go);
@@ -3567,14 +3637,17 @@ function openPrivacy() {
   card("מה נשמר עליך",
     "כתובת המייל שכתבת בכניסה, מתי נכנסת לראשונה ולאחרונה, כמה פעמים נכנסת, גרסת האפליקציה והאם היא מותקנת במסך הבית.",
     "סוג המכשיר והדפדפן (למשל אייפון · ספארי), והרשת והעיר שבחרת – בלי הסניף המדויק.",
+    "מספרי שימוש: באילו תכונות השתמשת, כמה מוצרים הוספת, כמה קניות סיימת, באיזו רשת ומתי. רק מספרים ותאריכים, בלי שמות המוצרים.",
     "אם משהו נתקע באפליקציה, נשלח דיווח תקלה טכני (הודעת השגיאה, סוג הטלפון והדפדפן) כדי שנוכל לתקן.");
   card("מה לא נשמר",
-    "הרשימות, מה שקנית, הסל הקבוע, התקציב, ההיסטוריה והסניף המדויק – נשארים רק בטלפון שלך. אף אחד לא רואה אותם.",
+    "הרשימות, מה שקנית, הסל הקבוע, התקציב, ההיסטוריה והסניף המדויק – נשארים בטלפון שלך. לא נשמר אצלנו מה אתם קונים.",
     "אין סיסמה, אין מעקב אחרי מיקום, אין פרסומות, והנתונים לא נמכרים ולא מועברים לאף אחד.");
+  card("ספירת מוצרים אנונימית",
+    "כשמוסיפים מוצר מהקטלוג, מתווסף אחד לסיכום הכללי של אותו מוצר. הסיכום לא שומר מייל או מזהה משתמש, ולכן גם לא נמחק עם מחיקת הנתונים. טקסט שהקלדתם בעצמכם לא נשלח.");
   card("רשימה משותפת",
     "רק אם תפעילו רשימה משותפת עם המשפחה, הפריטים שבה נשמרים גם בענן, כדי שיופיעו אצל כל מי שקיבל את הקוד.");
   card("איפה ומי רואה",
-    "הנתונים שמורים ב-Google Firebase (שרתים באירופה). רק מנהל האפליקציה רואה את רשימת המיילים, ומשתמש בה רק כדי לדעת מי משתמש באפליקציה.",
+    "הנתונים שמורים ב-Google Firebase (שרתים באירופה). רק מנהל האפליקציה רואה את רשימת המיילים, ומשתמש בנתונים רק כדי לדעת מי משתמש באפליקציה ולשפר אותה.",
     "הנתונים נשמרים עד שתמחקו אותם.");
   const del = card("מחיקת הנתונים שלי", "מוחק את המייל ואת פרטי הכניסה שלך מהענן ומוציא אותך מהאפליקציה. הרשימות בטלפון נשארות.");
   if (FIREBASE_CONFIG && me) {
@@ -3585,7 +3658,7 @@ function openPrivacy() {
       b.disabled = true;
       try {
         await db.collection("users").doc(me.uid).delete();
-        store("auth-email", null); store("auth-uid", null);
+        store("auth-email", null); store("auth-uid", null); clearTimeout(statsTimer); store(STATS_KEY, null);
         if (me.isAnonymous) await me.delete().catch(() => {}); else await firebase.auth().signOut();
         closeSheet(); location.reload();
       } catch { b.disabled = false; b.textContent = "המחיקה לא הצליחה. נסו שוב."; }
@@ -3608,16 +3681,118 @@ function logError(msg, where) {
       ua: navigator.userAgent.slice(0, 160), standalone: !!standalone }).catch(() => {});
   } catch {}
 }
-addEventListener("error", e => logError(e.message, `${(e.filename || "").split("/").pop()}:${e.lineno}`));
-addEventListener("unhandledrejection", e => logError(e.reason && (e.reason.message || e.reason), "promise"));
+// איפה זה קרה: קובץ:שורה:עמודה, ואם יש – גם השורה הראשונה במחסנית (Firestore מקבל עד 200 תווים)
+const errFrame = err => String((err && err.stack) || "").split("\n").map(l => l.trim()).find(l => /:\d+:\d+/.test(l))?.replace(/https?:\/\/[^\s)@]*\//, "") || "";
+addEventListener("error", e => logError(e.message, `${(e.filename || "").split("/").pop()}:${e.lineno}:${e.colno} ${errFrame(e.error)}`.trim()));
+addEventListener("unhandledrejection", e => logError(e.reason && (e.reason.message || e.reason), `promise ${errFrame(e.reason)}`.trim()));
 
 /* ---------- admin: who uses the app, block / unblock ---------- */
-menuItem($("adminBtn"), "rows", "ניהול משתמשים");
-$("adminBtn").onclick = () => { sheetShow("adminPanel", "ניהול משתמשים"); renderAdmin(); };
+// לוח הבקרה: המספרים הגדולים כוללים את המנהל (כמו רשימת המשתמשים), הפילוחים – בלעדיו
+let dashRange = "all";
+function drawDash(root, data) {
+  const { docs, users, errors, products, myMail } = data;
+  const day = 864e5, now = Date.now(), midnight = new Date().setHours(0, 0, 0, 0);
+  const since = { today: midnight, week: now - 7 * day, all: 0 }[dashRange];
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  root.textContent = "";
+  const seg = el("div", "dash-seg");
+  for (const [k, label] of [["today", "היום"], ["week", "7 ימים"], ["all", "הכול"]]) {
+    const b = el("button", k === dashRange ? "on" : "", label); b.type = "button"; b.setAttribute("aria-pressed", k === dashRange);
+    b.onclick = () => { dashRange = k; drawDash(root, data); }; seg.append(b);
+  }
+  const mine = u => myMail && (u.email || "").toLowerCase() === myMail;
+  const others = users.filter(u => !mine(u)), active = others.filter(u => u.last >= since);
+  const otherDocs = docs.filter(d => !mine(d) && d.last >= since);
+  // שינוי מאז הפתיחה הקודמת של הלוח (נשמר בטלפון של המנהל)
+  const totals = { users: users.length, installed: users.filter(u => u.installed).length };
+  if (!data.prev) { data.prev = loadJSON("dash-prev", null) || totals; saveJSON("dash-prev", totals); }
+  const tiles = el("div", "dash-tiles");
+  const tile = (n, label, diff) => {
+    const t = el("div", "dash-card"); t.append(el("span", "", label), el("b", "", n));
+    if (diff > 0) t.append(el("small", "", `+${diff} מהביקור הקודם`));
+    tiles.append(t);
+  };
+  tile(totals.users, "משתמשים", totals.users - data.prev.users);
+  tile(totals.installed, "התקנות", totals.installed - data.prev.installed);
+  tile(users.filter(u => u.last >= midnight).length, "פעילים היום");
+  tile(users.filter(u => u.first >= (dashRange === "all" ? now - 7 * day : since)).length, dashRange === "all" ? "הצטרפו השבוע" : "הצטרפו");
+  const sum = (list, k) => list.reduce((s, d) => s + (d[k] || 0), 0);
+  tile(sum(otherDocs, "trips"), "קניות שהושלמו");
+  tile(sum(otherDocs, "added"), "מוצרים נוספו");
+  root.append(seg, tiles);
+
+  const card = (title, note) => {
+    const c = el("div", "dash-card"); const h = el("h4", "", title); if (note) h.append(el("small", "", " " + note));
+    c.append(h); root.append(c); return c;
+  };
+  const bars = (title, rows, note, empty = "עוד אין נתונים") => {
+    const c = card(title, note);
+    if (!rows.some(r => r[1] > 0)) return c.append(el("p", "dash-empty", empty));
+    const max = Math.max(...rows.map(r => r[1]));
+    for (const [label, n] of rows) {
+      const r = el("div", "dash-bar"), track = el("span", "track"), fill = el("i");
+      fill.style.width = Math.round(n / max * 100) + "%"; track.append(fill);
+      r.append(el("span", "lbl", label), track, el("span", "num", n)); c.append(r);
+    }
+  };
+  const count = (list, pick) => {
+    const m = new Map();
+    for (const d of list) for (const v of [].concat(pick(d) || [])) m.set(v, (m.get(v) || 0) + 1);
+    return [...m].sort((a, b) => b[1] - a[1]);
+  };
+  const total = (list, field) => {
+    const m = {};
+    for (const d of list) for (const [k, n] of Object.entries(d[field] || {})) bump(m, k, n);
+    return m;
+  };
+
+  // מצטרפים לפי יום – 7 הימים האחרונים
+  const days = [...Array(7)].map((_, i) => { const d = new Date(midnight); d.setDate(d.getDate() - (6 - i)); return d; });
+  const joined = days.map(d => users.filter(u => u.first && new Date(u.first).toDateString() === d.toDateString()).length);
+  const cols = el("div", "dash-cols"), top = Math.max(1, ...joined);
+  days.forEach((d, i) => {
+    const col = el("div"), bar = el("i"); bar.style.height = Math.round(joined[i] / top * 64) + "px";
+    col.append(el("span", "", joined[i]), bar, el("small", "", `${d.getDate()}.${d.getMonth() + 1}`)); cols.append(col);
+  });
+  card("מצטרפים לפי יום").append(cols);
+
+  bars("הדרך של משתמש", [["נכנסו", active.length], ["בחרו סניף", active.filter(u => u.chain).length],
+    ["הוסיפו מוצר", active.filter(u => u.added).length], ["סיימו קנייה", active.filter(u => u.trips).length], ["התקינו", active.filter(u => u.installed).length]], "(בלעדיך)");
+  const old = others.filter(u => u.first && u.first < now - 7 * day);
+  card("חזרה אחרי שבוע").append(el("p", "dash-empty", old.length
+    ? `${old.filter(u => u.last - u.first >= 7 * day).length} מתוך ${old.length} שהצטרפו לפני יותר משבוע חזרו אחרי שבוע`
+    : "עוד אין משתמשים ותיקים מספיק"));
+
+  bars("מוצרים שנוספו הכי הרבה", products.map(p => [p.n, p.c]), "(אנונימי, כל הזמן)");
+  const NAMES = { search: "חיפוש", catalog: "מסך מוצרים", voice: "הוספה בקול", paste: "הדבקת רשימה", basket: "סל קבוע", deals: "הוספה ממבצעים", dealsView: "צפייה במבצעים",
+    history: "הוספה מהיסטוריה", historyView: "צפייה בהיסטוריה", compare: "השוואת סל", whatsapp: "שליחה בוואטסאפ", share: "רשימה משותפת" };
+  bars("שימוש בתכונות", Object.entries(total(otherDocs, "use")).sort((a, b) => b[1] - a[1]).map(([k, n]) => [NAMES[k] || k, n]), "(מאז גרסה 4.11)");
+
+  bars("רשת שנבחרה", count(otherDocs, d => d.chain), "(בלעדיך)");
+  const chainName = k => storesIdx?.chains.find(c => c.key === k)?.name || k;
+  bars("קניות לפי רשת", Object.entries(total(otherDocs, "tripChain")).sort((a, b) => b[1] - a[1]).map(([k, n]) => [chainName(k), n]));
+  const shoppers = others.filter(u => u.tripDates.length > 1);
+  const gap = shoppers.map(u => { const t = u.tripDates.map(x => Date.parse(x)).sort((a, b) => a - b); return (t[t.length - 1] - t[0]) / day / (t.length - 1); });
+  card("תדירות קנייה").append(el("p", "dash-empty", gap.length
+    ? `בממוצע קנייה כל ${(gap.reduce((s, x) => s + x, 0) / gap.length).toFixed(1)} ימים (${gap.length} משתמשים עם שתי קניות ומעלה)`
+    : "צריך לפחות שתי קניות בימים שונים"));
+  const wd = total(otherDocs, "tripDay"), hr = total(otherDocs, "tripHour");
+  bars("קניות לפי יום בשבוע", ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"].map((n, i) => [n, wd["d" + i] || 0]));
+  bars("קניות לפי שעה", [["בוקר 6–12", 6, 12], ["צהריים 12–17", 12, 17], ["ערב 17–22", 17, 22], ["לילה 22–6", 22, 30]]
+    .map(([label, from, to]) => [label, Object.entries(hr).reduce((s, [k, n]) => { const h = +k.slice(1), x = h < 6 ? h + 24 : h; return s + (x >= from && x < to ? n : 0); }, 0)]));
+
+  bars("מכשירים", count(otherDocs, d => d.device), "(בלעדיך)");
+  bars("נכנסו דרך", count(otherDocs, d => d.browser), "(בלעדיך)");
+  bars("ערים", count(otherDocs, d => d.city).slice(0, 8), "(בלעדיך)");
+  const fresh = errors.filter(e => e.t >= now - day).length;
+  if (fresh) card(`⚠️ תקלות ב-24 השעות האחרונות: ${fresh}`);
+}
+menuItem($("adminBtn"), "rows", "לוח בקרה");
+$("adminBtn").onclick = () => { sheetShow("adminPanel", "לוח בקרה"); renderAdmin(); };
 async function renderAdmin() {
   const panel = $("adminPanel"); panel.textContent = "";
   panel.append(Object.assign(document.createElement("p"), { textContent: "טוען…" }));
-  let users, docs = [], errors = [], feedback = [];
+  let users, docs = [], errors = [], feedback = [], products = [];
   try {
     docs = (await db.collection("users").orderBy("last", "desc").get()).docs.map(d => ({ uid: d.id, ...d.data() }));
     // שורה אחת לכל מייל (טלפון ומחשב של אותו אדם)
@@ -3625,6 +3800,7 @@ async function renderAdmin() {
     for (const u of docs) {
       const k = u.email || u.uid, g = byEmail.get(k);
       u.installed = u.installed || u.standalone;
+      u.tripDates = u.tripDates || [];
       const kinds = u.device ? [u.device + (u.browser ? " · " + u.browser : "")] : [];
       if (!g) byEmail.set(k, { ...u, uids: [u.uid], devices: 1, kinds, visits: u.visits || 0, days: u.days || 0 });
       else {
@@ -3632,22 +3808,29 @@ async function renderAdmin() {
         g.installed = g.installed || u.installed; g.visits += u.visits || 0; g.days = Math.max(g.days, u.days || 0);
         for (const x of kinds) if (!g.kinds.includes(x)) g.kinds.push(x);
         if (!g.chain && u.chain) { g.chain = u.chain; g.city = u.city; }
+        g.added = (g.added || 0) + (u.added || 0); g.trips = (g.trips || 0) + (u.trips || 0); g.last = Math.max(g.last, u.last);
+        g.tripDates = [...new Set([...g.tripDates, ...u.tripDates])];
       }
     }
     users = [...byEmail.values()];
     errors = (await db.collection("errors").orderBy("t", "desc").limit(20).get().catch(() => ({ docs: [] }))).docs.map(d => d.data());
     feedback = (await db.collection("feedback").orderBy("t", "desc").limit(50).get().catch(() => ({ docs: [] }))).docs.map(d => ({ id: d.id, ...d.data() }));
+    products = (await db.collection("productStats").orderBy("c", "desc").limit(10).get().catch(() => ({ docs: [] }))).docs.map(d => d.data());
   }
   catch (e) { panel.querySelector("p").textContent = "אין גישה לרשימת המשתמשים (בדקו את כללי האבטחה)."; return; }
   panel.textContent = "";
   const day = 864e5, now = Date.now();
-  const stats = document.createElement("div"); stats.className = "adm-stats";
-  const stat = (n, l) => { const d = document.createElement("div"); d.append(Object.assign(document.createElement("b"), { textContent: n }), Object.assign(document.createElement("span"), { textContent: l })); stats.append(d); };
-  stat(users.length, "משתמשים"); stat(users.filter(u => now - u.last < day).length, "נכנסו היום"); stat(users.filter(u => now - u.last < 7 * day).length, "פעילים השבוע");
-  stat(users.filter(u => u.first && now - u.first < 7 * day).length, "חדשים השבוע"); stat(users.filter(u => u.installed).length, "התקינו במסך הבית"); stat(users.filter(u => u.blocked).length, "חסומים");
+  const when = t => { if (!t) return ""; const d = Math.floor((now - t) / day); return d <= 0 ? "היום" : d === 1 ? "אתמול" : `לפני ${d} ימים`; };
+  const dash = document.createElement("div"); dash.className = "dash";
+  drawDash(dash, { docs, users, errors, products, myMail: (me.email || "").toLowerCase() });
+  const fold = (title, ...nodes) => {
+    const d = document.createElement("details"); d.className = "dash-fold";
+    d.append(Object.assign(document.createElement("summary"), { textContent: title }), ...nodes);
+    panel.append(d);
+  };
+  panel.append(dash);
   const q = document.createElement("input"); q.className = "field"; q.type = "search"; q.placeholder = "חיפוש לפי מייל"; q.autocomplete = "off";
   const list = document.createElement("div"); list.className = "cmplist";
-  const when = t => { if (!t) return ""; const d = Math.floor((now - t) / day); return d <= 0 ? "היום" : d === 1 ? "אתמול" : `לפני ${d} ימים`; };
   const draw = () => {
     const t = norm(q.value);
     list.textContent = "";
@@ -3678,21 +3861,9 @@ async function renderAdmin() {
     }
   };
   q.addEventListener("input", draw); draw();
-  // פילוח: מאיפה נכנסים, איזה מכשיר, איזו רשת (רק מי שנכנס מגרסה 4.9 ומעלה)
-  const breakdown = document.createElement("div"); breakdown.className = "adm-break";
-  const tally = (title, pick) => {
-    const m = new Map();
-    for (const d of docs) for (const v of [].concat(pick(d) || [])) m.set(v, (m.get(v) || 0) + 1);
-    if (!m.size) return;
-    const p = document.createElement("p");
-    p.append(Object.assign(document.createElement("b"), { textContent: title + ": " }), [...m].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(" · "));
-    breakdown.append(p);
-  };
-  tally("מכשירים", d => d.device); tally("נכנסו דרך", d => d.browser); tally("רשתות", d => d.chain); tally("ערים", d => d.city);
-  panel.append(stats, breakdown, q, list);
+  fold(`רשימת המשתמשים (${users.length})`, q, list);
   if (feedback.length) {
     const KL = { idea: "💡 רעיון", bug: "🐞 תקלה", price: "🏷️ מחיר שגוי", a11y: "♿ נגישות", other: "אחר" };
-    panel.append(Object.assign(document.createElement("h4"), { className: "opt-h", textContent: `משוב ממשתמשים (${feedback.length})` }));
     const fl = document.createElement("div"); fl.className = "cmplist";
     for (const f of feedback) {
       const r = document.createElement("div"); r.className = "adm-u";
@@ -3703,10 +3874,9 @@ async function renderAdmin() {
       del.onclick = async () => { del.disabled = true; try { await db.collection("feedback").doc(f.id).delete(); r.remove(); } catch { del.disabled = false; toast("לא נמחק"); } };
       r.append(tx, del); fl.append(r);
     }
-    panel.append(fl);
+    fold(`משוב ממשתמשים (${feedback.length})`, fl);
   }
   if (errors.length) {
-    const eh = Object.assign(document.createElement("h4"), { className: "opt-h", textContent: `תקלות אחרונות אצל משתמשים (${errors.length})` });
     const el = document.createElement("div"); el.className = "cmplist";
     for (const e of errors) {
       const r = document.createElement("div"); r.className = "adm-u";
@@ -3715,7 +3885,7 @@ async function renderAdmin() {
         Object.assign(document.createElement("span"), { textContent: [new Date(e.t).toLocaleString("he-IL"), e.email, e.where, `גרסה ${e.version}`].filter(Boolean).join(" · ") }));
       r.append(tx); el.append(r);
     }
-    panel.append(eh, el);
+    fold(`תקלות אחרונות (${errors.length})`, el);
   }
 }
 
