@@ -47,6 +47,7 @@ CHANGE_DAYS = 14          # כמה ימים מסמנים מוצר שהמחיר �
 COMMON = 0.5              # מוצר שנמכר בחצי מהסניפים לפחות נכנס לקובץ הרשת
 WORKERS = 4               # הורדות במקביל לכל רשת
 WORKERS_BY_CHAIN = {"shufersal": 8}   # השרת של שופרסל איטי (כ-10 שניות לקובץ), אז מורידים יותר במקביל
+KEEP_DAYS = 14            # סניף שאין לו קובץ חדש נשאר באתר עם המחירים הקודמים, עד כמה ימים
 MIN_ITEMS = 300           # מחירון קטן מזה = כנראה פגום או סניף לא פעיל
 
 log_lock = threading.Lock()
@@ -230,12 +231,18 @@ def refresh_store(src, chain, store, files, state, today):
 def refresh_chain(key, make, state, today, max_stores=None):
     src = make()
     files = src.files()
-    stores = [s for s in src.stores() if s["id"] in files]
+    # סניף בלי קובץ כרגע (הרשת עוד לא פרסמה) לא נמחק: משתמשים במה שירד בפעם הקודמת
+    def recent(sid):
+        path = CACHE / key / f"{sid}.json.gz"
+        return path.exists() and time.time() - path.stat().st_mtime < KEEP_DAYS * 86400
+    stores = [s for s in src.stores() if s["id"] in files or recent(s["id"])]
     if max_stores:
         stores = stores[:max_stores]
     done = failed = 0
 
     def one(s):
+        if s["id"] not in files:
+            return False
         for attempt in range(2):
             try:
                 return refresh_store(src, key, s["id"], files[s["id"]], state, today)
@@ -251,7 +258,8 @@ def refresh_chain(key, make, state, today, max_stores=None):
             failed += r is None
             if i % 25 == 0:
                 log(f"  {key}: {i}/{len(stores)}")
-    log(f"{key}: {len(stores)} סניפים, {done} עודכנו, {failed} נכשלו")
+    old = sum(s["id"] not in files for s in stores)
+    log(f"{key}: {len(stores)} סניפים, {done} עודכנו, {failed} נכשלו" + (f", {old} בלי קובץ חדש (נשארים המחירים הקודמים)" if old else ""))
     return stores
 
 
