@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.11">
+<meta name="app-version" content="4.12">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -2948,8 +2948,10 @@ function priceAgeDays(at) {
 function renderSub() {
   if (!catalog.branch) return;
   const br = catalog.branch;
-  $("sub").textContent = `${br.chainName} ${br.name} · מחירי הסניף מ-${br.at}`;
-  const age = priceAgeDays(catalog.updated);
+  // מה שחשוב למשתמש: מתי בדקנו את המחירים (שעת הקובץ של הרשת מופיעה למטה, בהערה)
+  const age = priceAgeDays(catalog.updated), time = (/\d{1,2}:\d{2}/.exec(catalog.updated || "") || [""])[0];
+  const when = !time ? "" : age === 0 ? `היום ב-${time}` : age === 1 ? `אתמול ב-${time}` : catalog.updated;
+  $("sub").textContent = `${br.chainName} ${br.name}` + (when ? ` · ${age <= 1 ? "✓ המחירים מעודכנים, " : "המחירים "}נבדקו ${when}` : "");
   if (age >= 2 && typeof isAdmin === "function" && isAdmin()) $("sub").textContent += ` · ⚠️ המחירים לא עודכנו ${age} ימים`;
 }
 function applyCatalog(d) {
@@ -2957,7 +2959,7 @@ function applyCatalog(d) {
   catalog = d; byId = new Map(d.products.map(p => [p.id, p])); groupIdx = null; loaded = true; loadFailed = false;
   renderSub();
   const br = d.branch;
-  $("note").textContent = `${d.products.length.toLocaleString("he-IL")} מוצרים · מחירים ומבצעים מהמחירון הרשמי של ${br.chainName} ${br.name}. מבצעי מועדון לא כלולים.`;
+  $("note").textContent = `${d.products.length.toLocaleString("he-IL")} מוצרים · מחירים ומבצעים מהמחירון הרשמי של ${br.chainName} ${br.name}` + (br.at ? ` (פורסם על ידי הרשת ${br.at})` : "") + `. מבצעי מועדון לא כלולים.`;
   renderStoreBtn(); renderDepts(); renderAll(); runRecurring();
 }
 
