@@ -264,6 +264,37 @@ def refresh_chain(key, make, state, today, max_stores=None):
 
 
 # ---------- 3. בנייה ----------
+def long_names(keys):
+    """ברקוד -> השם הארוך ביותר בין כל הרשתות. כמה רשתות חותכות שמות אחרי 20 תווים."""
+    best = {}
+    for key in keys:
+        # השמות זהים בדרך כלל בכל סניפי הרשת, ולכן מספיקים הסניפים הגדולים
+        files = sorted((CACHE / key).glob("*.json.gz"), key=lambda f: -f.stat().st_size)[:8]
+        for f in files:
+            for c, it in (load(f, {}).get("items") or {}).items():
+                name = " ".join(it[0].split())
+                if full_barcode(c) and len(name) > len(best.get(c, "")):
+                    best[c] = name
+    return best
+
+
+def full_barcode(c):
+    """ברקוד אמיתי, זהה בכל הרשתות (לא קוד פנימי, שקיל או ירקות)."""
+    return len(c) >= 11 and c.isdigit() and not c.startswith("729000000") and not (len(c) == 13 and c[0] == "2")
+
+
+def complete_name(name, c, longer):
+    """מחליף שם קטוע בשם מלא מרשת אחרת. בזהירות: כל המילים השלמות בשם הקצר (כולל המותג) חייבות להופיע בארוך."""
+    other = (longer or {}).get(c, "")
+    if len(name) > 20 or len(other) < len(name) + 4:
+        return name
+    words = re.findall(r"[א-תa-z]+", name.lower())
+    if len(name) >= 18 or name[-1:].isdigit():
+        words = words[:-1]                     # המילה האחרונה כנראה נחתכה
+    words = [w for w in words if len(w) >= 2]
+    return other if words and all(w in other.lower() for w in words) else name
+
+
 def norm_index(online):
     """קוד במחירון -> ברקוד באתר. פירות וירקות מופיעים באתר בקוד קצר (100) ובמחירון כ-7290000000100."""
     rev = {}
@@ -337,7 +368,7 @@ def city_names():
         return {}
 
 
-def build_chain(key, stores, online, rev, today, images=None):
+def build_chain(key, stores, online, rev, today, images=None, longer=None):
     """קובץ רשת + קובץ לכל סניף. מחזיר את הסניפים שנבנו."""
     def code_of(c):
         if c in online:
@@ -371,7 +402,7 @@ def build_chain(key, stores, online, rev, today, images=None):
             count[c] += 1
             prices[c][p] += 1
             if c not in online and c not in names and name:
-                names[c] = [name, k]
+                names[c] = [complete_name(name, c, longer), k]
             if u > 0 and uu and c not in units:
                 units[c] = (round(u / p, 5), uu)
     common = sorted(c for c, k in count.items() if k >= n * COMMON)
@@ -537,6 +568,7 @@ def main():
     rev = norm_index(online)
     cities = city_names()
     images = shufersal_images()
+    longer = long_names([c[0] for c in sources.CHAINS])
     keep = {k: v for k, v in (old_index.get("stores") or {}).items()}
     for key, name, color, _ in chains:
         stores = found.get(key)
@@ -545,7 +577,7 @@ def main():
             if prev is None:
                 continue
             stores = [{"id": s[0], "name": s[1], "city": s[2], "address": s[3]} for s in prev]
-        built = set(build_chain(key, stores, online, rev, today, images))
+        built = set(build_chain(key, stores, online, rev, today, images, longer))
         if not built:
             log(f"{key}: אין נתונים – משאירים את הקבצים של הפעם הקודמת")
             continue

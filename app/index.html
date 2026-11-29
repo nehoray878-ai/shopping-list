@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.9">
+<meta name="app-version" content="4.10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -983,10 +983,26 @@ function search(q, dept, limit) {
   }
   if (toks.length) {
     const first = toks[0];
-    // מוצרים שמתחילים במילת החיפוש קודם, ואחר כך הקצרים (בדרך כלל המוצר הבסיסי)
-    out.sort((a, b) => (b._s.startsWith(first) - a._s.startsWith(first)) || ((!a.i) - (!b.i)) || (a.n.length - b.n.length));
+    // מילה שלמה קודם, אחר כך תחילת מילה, ורק בסוף באמצע מילה ("טונה" בתוך "נפוליטנה")
+    const tier = new Map(out.map(p => { const s = " " + p._s + " "; return [p, toks.every(t => s.includes(" " + t + " ")) ? 2 : toks.every(t => s.includes(" " + t)) ? 1 : 0]; }));
+    // ואז מוצרים שמתחילים במילת החיפוש, ואחר כך הקצרים (בדרך כלל המוצר הבסיסי)
+    out.sort((a, b) => (tier.get(b) - tier.get(a)) || (b._s.startsWith(first) - a._s.startsWith(first)) || ((!a.i) - (!b.i)) || (a.n.length - b.n.length));
   }
   return limit ? out.slice(0, limit) : out;
+}
+
+// המותג של הרשת שנבחרה: עד שניים ממנו עולים למקומות 3–4, כדי שלא ייקברו מתחת לשמות קצרים יותר
+const OWN_BRAND = { ramilevy: "רמי לוי", shufersal: "שופרסל", victory: "ויקטורי", yochananof: "יוחננוף", osherad: "אושר עד", carrefour: "קרפור" };
+function brandFirst(list, q) {
+  const brand = branch && OWN_BRAND[branch.chain], toks = norm(q).split(" ").filter(Boolean);
+  if (!brand || !toks.length) return list;
+  const word = p => { const s = " " + p._s; return toks.every(t => s.includes(" " + t)); };
+  const kinds = new Set(list.slice(0, 7).map(p => p.g).filter(Boolean));   // רק מאותו סוג כמו התוצאות הראשונות ("חלב" – לא שוקולד חלב)
+  const own = list.filter(p => (" " + p._s + " ").includes(" " + brand + " ") && word(p) && kinds.has(p.g)).slice(0, 2);
+  if (!own.length) return list;
+  if (list.indexOf(own[0]) < 2) return list;   // כבר למעלה
+  const rest = list.filter(p => !own.includes(p)), at = Math.min(2, rest.length);
+  return [...rest.slice(0, at), ...own, ...rest.slice(at)];
 }
 
 /* ---------- list actions ---------- */
@@ -1487,6 +1503,7 @@ if (SpeechRec) { $("micBtn").hidden = false; $("micBtn").onclick = startVoice; }
 let sgIndex = -1, sgItems = [];
 let sgSort = loadJSON("sg-sort", "");
 let sgFromVoice = false, sgQty = 1;   // החיפוש נפתח מהמיקרופון
+let sgMore = 0;                       // כמה תוצאות נוספות ביקשו ("עוד תוצאות")
 const SG_SORTS = [["", "הכי מתאים"], ["asc", "הכי זול"], ["desc", "הכי יקר"], ["unit", "משתלם לכמות"]];
 /* למיון לפי מחיר: רק מוצרים מאותו סוג שמחפשים ("חלב" → חלב, לא "סחלב" או "שוקולד חלב") */
 function sortedMatches(q, mode) {
@@ -1506,10 +1523,11 @@ function renderSuggest() {
   if (!q.trim()) { box.hidden = true; return; }
   // ממוינים: מחפשים בכל המוצרים שמתאימים ואז ממיינים, כדי שהזול/המשתלם באמת יופיע ראשון
   const lim = sgFromVoice ? 25 : sgSort ? 12 : 7;   // מקול: מציגים את כל האפשרויות
-  sgItems = !catalog.products.length ? []
-    : sgSort ? sortedMatches(q, sgSort).slice(0, lim)
+  const all = !catalog.products.length ? []
+    : sgSort ? sortedMatches(q, sgSort)
     : sgFromVoice ? voiceOptions(q, lim)            // מקול: המוצר הבסיסי ומה שקניתם קודם – ראשונים
-    : search(q, "", lim);
+    : brandFirst(search(q, ""), q);
+  sgItems = all.slice(0, lim + sgMore);
   box.textContent = "";
   if (sgFromVoice) {
     const vh = document.createElement("div"); vh.className = "vhead";
@@ -1533,7 +1551,7 @@ function renderSuggest() {
       const c = document.createElement("button"); c.type = "button"; c.className = "dchip" + (sgSort === val ? " on" : ""); c.textContent = label;
       c.setAttribute("aria-pressed", sgSort === val ? "true" : "false");
       c.onmousedown = e => e.preventDefault();
-      c.onclick = () => { sgSort = val; saveJSON("sg-sort", val); sgIndex = -1; renderSuggest(); box.scrollTop = 0; };
+      c.onclick = () => { sgSort = val; saveJSON("sg-sort", val); sgIndex = -1; sgMore = 0; renderSuggest(); box.scrollTop = 0; };
       bar.append(c);
     }
     box.append(bar);
@@ -1551,6 +1569,13 @@ function renderSuggest() {
     b.onclick = () => { addProduct(p, sgQty); afterPick(); };
     box.append(b);
   });
+  if (all.length > sgItems.length) {
+    const more = document.createElement("button"); more.type = "button"; more.className = "sg free more";
+    more.append(placeholder("⌄"), Object.assign(document.createElement("span"), { className: "nm", textContent: `עוד תוצאות (${all.length - sgItems.length})` }));
+    more.onmousedown = e => e.preventDefault();
+    more.onclick = e => { e.stopPropagation(); const y = box.scrollTop; sgMore += 20; renderSuggest(); box.scrollTop = y; };
+    box.append(more);
+  }
   const f = document.createElement("button"); f.type = "button"; f.className = "sg free";
   f.append(placeholder("+"), Object.assign(document.createElement("span"), { className: "nm" }));
   f.querySelector(".nm").textContent = `הוסף "${q.trim()}" בלי לבחור מוצר`;
@@ -1566,10 +1591,10 @@ function afterPick() {
 }
 function clearAdd() {
   const voice = sgFromVoice;
-  $("addInput").value = ""; sgIndex = -1; sgFromVoice = false; sgQty = 1; renderSuggest();
+  $("addInput").value = ""; sgIndex = -1; sgFromVoice = false; sgQty = 1; sgMore = 0; renderSuggest();
   if (!voice) $("addInput").focus();   // אחרי בחירה מקול לא פותחים מקלדת
 }
-$("addInput").addEventListener("input", () => { sgIndex = -1; sgFromVoice = false; sgQty = 1; cancelVoice(); renderSuggest(); });
+$("addInput").addEventListener("input", () => { sgIndex = -1; sgFromVoice = false; sgQty = 1; sgMore = 0; cancelVoice(); renderSuggest(); });
 // רשימת האפשרויות שנפתחה מקול נסגרת בלחיצה מחוץ לה
 document.addEventListener("click", e => {
   // e.target.isConnected: לחיצה על אפשרות שכבר הוחלפה ברשימה החדשה היא לא לחיצה "בחוץ"
