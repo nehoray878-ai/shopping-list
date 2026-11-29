@@ -306,6 +306,22 @@ def complete_name(name, c, longer, site=None):
     return fuller(name, (longer or {}).get(c, ""))
 
 
+OWN_BRAND = {"ramilevy": "רמי לוי", "shufersal": "שופרסל", "victory": "ויקטורי",
+             "yochananof": "יוחננוף", "osherad": "אושר עד", "carrefour": "קרפור"}
+
+
+def restore_brand(name, chain):
+    """שם המותג הפרטי נמצא בסוף ולכן נחתך ("שמן קנולה 1 ליטר רמי") – משלימים אותו, כדי שיופיע בחיפוש."""
+    brand = OWN_BRAND.get(chain, "")
+    if not brand or brand in name or len(name) < 17:
+        return name
+    for i in range(len(brand) - 1, 2, -1):
+        part = brand[:i].rstrip()
+        if name.endswith((" " + part, "-" + part)):
+            return name[:-len(part)] + brand
+    return name
+
+
 def norm_index(online):
     """קוד במחירון -> ברקוד באתר. פירות וירקות מופיעים באתר בקוד קצר (100) ובמחירון כ-7290000000100."""
     rev = {}
@@ -421,7 +437,7 @@ def build_chain(key, stores, online, rev, today, images=None, longer=None, site=
             count[c] += 1
             prices[c][p] += 1
             if c not in online and c not in names and name:
-                names[c] = [complete_name(name, c, longer, site), k]
+                names[c] = [restore_brand(complete_name(name, c, longer, site), key), k]
             if u > 0 and uu and c not in units:
                 units[c] = (round(u / p, 5), uu)
     common = sorted(c for c, k in count.items() if k >= n * COMMON)
