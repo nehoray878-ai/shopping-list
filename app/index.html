@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.12">
+<meta name="app-version" content="4.13">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -673,6 +673,7 @@ ul.items.cartlist { grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .whatsnew .wn-badge { background: #171717; color: var(--lime); font-size: 0.75rem; font-weight: 800; border-radius: 8px; padding: 2px 8px; transform: rotate(-4deg); }
 .whatsnew ul { margin: 0; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 0.92rem; }
 .whatsnew .ico { width: 16px; height: 16px; vertical-align: -3px; }
+.whatsnew .wn-txt { margin: 0; font-size: 0.92rem; line-height: 1.45; }
 .whatsnew .acts { display: flex; gap: 8px; flex-wrap: wrap; }
 .whatsnew .btn { background: #171717; color: #fff; }
 .whatsnew .btn.ghost { background: transparent; color: #171717; border-color: #171717; }
@@ -901,7 +902,7 @@ const $ = id => document.getElementById(id);
 const LS_KEY = "shopping-list-v2";
 const fmt = n => "₪" + n.toFixed(2);
 const APP_VERSION = document.querySelector('meta[name="app-version"]').content;   // לעדכן ב-<head> בכל גרסה
-const WHATS_NEW_ID = "4.11";   // לשנות רק כשיש כרטיס "מה חדש" חדש להציג
+const WHATS_NEW_ID = "4.13";   // לשנות רק כשיש כרטיס "מה חדש" חדש להציג
 
 /* ---------- icons (one stroke style everywhere, instead of emoji) ---------- */
 const ICON_PATHS = {
@@ -2916,15 +2917,20 @@ function renderWhatsNew() {
   const veteran = read(LS_KEY) != null || read("history") != null || read("favs") != null;
   if (!veteran) { store("whats-new", WHATS_NEW_ID); return; }
   const box = $("whatsNew");
-  box.innerHTML = `<div class="wn-hd"><span class="wn-badge">חדש</span><h2 id="wnTitle">עוזרים לנו להשתפר 📊</h2></div>
+  // כרטיס חד-פעמי: הזמנה לשתף את האפליקציה עם חברים
+  box.innerHTML = `<div class="wn-hd"><span class="wn-badge">💚</span><h2 id="wnTitle">עזרה קטנה מכם</h2></div>
+    <p class="wn-txt">SmartSal חינמית ובלי פרסומות, ומגיעה לאנשים רק מפה לאוזן. הזמינו את החברים, שגם הם יחסכו בקניות:</p>
     <ul>
-      <li>מעכשיו נספרים מספרי שימוש: אילו תכונות עוזרות וכמה קניות מסיימים, כדי שנדע מה לשפר.</li>
-      <li>כך נדע אילו מוצרים <b>הכי פופולריים אצל כולם</b>, בלי לדעת מי הוסיף מה.</li>
-      <li>הפרטים המלאים ב"אודות" ← "מדיניות פרטיות".</li>
+      <li>המחירים והמבצעים של הסניף שלהם</li>
+      <li>השוואת סלים: איפה הקנייה יוצאת הכי זולה</li>
+      <li>חלופות זולות יותר למוצרים, בלחיצה</li>
+      <li>רשימה משותפת לכל המשפחה</li>
     </ul>
-    <div class="acts"><button class="btn" type="button" data-a="ok">הבנתי, תודה</button></div>`;
+    <p class="wn-txt">שיתוף אחד שלכם עוזר יותר מכל פרסומת 🙏</p>
+    <div class="acts"><button class="btn" type="button" data-a="share">${ico("share", "ico")} הזמנת חברים</button><button class="btn ghost" type="button" data-a="ok">אולי אחר כך</button></div>`;
   const done = () => { store("whats-new", WHATS_NEW_ID); box.hidden = true; };
   box.querySelector('[data-a="ok"]').onclick = done;
+  box.querySelector('[data-a="share"]').onclick = () => { track("invite_card"); shareApp().then(shared => { if (shared) { done(); toast("תודה ששיתפתם! 💚"); } }); };
   box.hidden = false;
 }
 renderWhatsNew();
@@ -3592,12 +3598,15 @@ function openLegal(kind) {
 
 /* ---------- share the app + feedback ---------- */
 const APP_URL = location.origin + location.pathname.replace(/index\.html$/, "");
-$("shareAppBtn").onclick = async () => {
+// true כשנפתח חלון שיתוף (או וואטסאפ), false אם המשתמש ביטל
+async function shareApp() {
   const text = "SmartSal – רשימת קניות חכמה עם המחירים והמבצעים של הסניף שלך – רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור. חינם 🛒";
-  if (navigator.share) { try { await navigator.share({ title: "SmartSal", text, url: APP_URL }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+  if (navigator.share) { try { await navigator.share({ title: "SmartSal", text, url: APP_URL }); return true; } catch (e) { if (e && e.name === "AbortError") return false; } }
   const a = document.createElement("a"); a.href = "https://wa.me/?text=" + encodeURIComponent(text + "\n" + APP_URL); a.target = "_blank"; a.rel = "noopener";
   document.body.append(a); a.click(); a.remove();
-};
+  return true;
+}
+$("shareAppBtn").onclick = () => shareApp();
 $("feedbackBtn").onclick = openFeedback;
 function openFeedback() {
   const box = $("feedbackPanel"); box.textContent = "";
