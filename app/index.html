@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.14">
+<meta name="app-version" content="4.15">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -493,6 +493,10 @@ html.sheet-open, html.sheet-open body { overflow: hidden; overscroll-behavior: n
 .hero-sub .storepill .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .hero-sub .chg { flex: none; padding: 3px 10px; border-radius: 999px; background: var(--lime); color: var(--on-lime); font-size: 0.82rem; font-weight: 800; }
 .hero-sub .fresh { display: block; margin-top: 6px; }
+.hero-sub .navbtn { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 6px; padding: 6px 12px; border: 0; border-radius: 999px; background: var(--brand-glass); color: var(--on-brand); font: inherit; font-weight: 700; vertical-align: middle; cursor: pointer; }
+.hero-sub .navbtn .ico { width: 15px; height: 15px; }
+.navacts { display: grid; gap: 10px; margin-top: 14px; }
+.navacts .btn { text-decoration: none; text-align: center; }
 .brsearch { position: sticky; top: -6px; z-index: 1; background: var(--bg); padding: 4px 0; }
 .brsearch .field { width: 100%; }
 .welcome { background: var(--surface); border-radius: var(--r-lg); padding: 14px 16px; }
@@ -889,6 +893,7 @@ html.big .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
     <div class="spanel about" id="aboutBox" hidden></div>
     <div class="spanel" id="recurPanel" hidden></div>
     <div class="spanel" id="recurList" hidden></div>
+    <div class="spanel" id="navPanel" hidden></div>
   </div>
 </dialog>
 <div class="gate" id="gate" hidden>
@@ -936,6 +941,7 @@ const ICON_PATHS = {
   rows: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   repeat: '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  nav: '<path d="M3 11l18-8-8 18-2-8-8-2z"/>',
   pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
   dots: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
   menu: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
@@ -1113,6 +1119,7 @@ function setQty(id, q) {
 function toggle(id) {
   const it = items.find(i => i.id === id); if (!it) return;
   it.done = !it.done; it.doneAt = it.done ? Date.now() : null; save(); renderAll();
+  if (it.done && navigator.vibrate) try { navigator.vibrate(15); } catch {}   // רטט קטן: הסימון נקלט (באנדרואיד)
   // סימון בטעות בזמן קנייה – אפשר לבטל מיד
   if (it.done) toast(`✓ בעגלה: ${it.name}`, "בטל", () => { it.done = false; it.doneAt = null; save(); renderAll(); }, 2500);
 }
@@ -1784,7 +1791,7 @@ let view = "list";
 const VIEWS = { list: "List", catalog: "Catalog", deals: "Deals", history: "History" };
 const VIEW_TITLES = { list: "הרשימה", catalog: "מוצרים", deals: "מבצעים", history: "היסטוריה" };
 function showView(v) {
-  view = v;
+  view = v; saveJSON("last-view", v);
   for (const [k, n] of Object.entries(VIEWS)) {
     $("view" + n).hidden = k !== v; $("tab" + n).classList.toggle("on", k === v);
     if (k === v) $("tab" + n).setAttribute("aria-current", "page"); else $("tab" + n).removeAttribute("aria-current");
@@ -2546,7 +2553,7 @@ $("dealsForm").addEventListener("submit", e => { e.preventDefault(); $("dealsInp
 $("dealsMore").onclick = () => { dealsShown += 40; renderDeals(); };
 
 /* ---------- settings sheet ---------- */
-const SHEET_PANELS = ["storePanel", "cmpPanel", "basketPanel", "privacyPanel", "scanPanel", "legalPanel", "feedbackPanel", "adminPanel", "sheetMenu", "listPanel", "orderPanel", "sharePanel", "backupBox", "aboutBox", "recurPanel", "recurList"];
+const SHEET_PANELS = ["storePanel", "cmpPanel", "basketPanel", "privacyPanel", "scanPanel", "legalPanel", "feedbackPanel", "adminPanel", "sheetMenu", "listPanel", "orderPanel", "sharePanel", "backupBox", "aboutBox", "recurPanel", "recurList", "navPanel"];
 function menuItem(btn, icon, label, end = ico("chev", "ico chev")) {
   btn.innerHTML = ico(icon) + `<span class="lbl"></span>` + end;
   btn.querySelector(".lbl").textContent = label;
@@ -2670,6 +2677,7 @@ function listText() {
   }
   const total = open.reduce((s, i) => s + lineCost(product(i), i.qty), 0);
   if (total) lines.push("", `סה"כ משוער: ${fmt(total)}`);
+  lines.push("", "📲 לפתיחת הרשימה באפליקציה, עם המחירים בסופר שלכם:", shareLink(open));
   return lines.join("\n");
 }
 $("waBtn").onclick = () => {
@@ -2973,7 +2981,11 @@ function renderSub() {
   const pill = document.createElement("span"); pill.className = "storepill";
   pill.innerHTML = ico("pin", "ico") + '<span class="nm"></span><span class="chg">החלפה ▾</span>';
   pill.querySelector(".nm").textContent = `${br.chainName} ${br.name}`;
-  sub.append(pill);
+  const nav = document.createElement("button"); nav.type = "button"; nav.className = "navbtn";
+  nav.innerHTML = ico("nav", "ico") + "ניווט"; nav.setAttribute("aria-label", `ניווט לסניף ${br.chainName} ${br.name}`);
+  nav.onclick = e => { e.stopPropagation(); openNav(); };
+  nav.onkeydown = e => e.stopPropagation();
+  sub.append(pill, nav);
   if (when) sub.append(Object.assign(document.createElement("span"), { className: "fresh", textContent: `${age <= 1 ? "✓ המחירים מעודכנים, " : "המחירים "}נבדקו ${when}` }));
   if (age >= 2 && typeof isAdmin === "function" && isAdmin()) sub.append(Object.assign(document.createElement("span"), { className: "fresh", textContent: `⚠️ המחירים לא עודכנו ${age} ימים` }));
 }
@@ -2984,6 +2996,7 @@ function applyCatalog(d) {
   const br = d.branch;
   $("note").textContent = `${d.products.length.toLocaleString("he-IL")} מוצרים · מחירים ומבצעים מהמחירון הרשמי של ${br.chainName} ${br.name}` + (br.at ? ` (פורסם על ידי הרשת ${br.at})` : "") + `. מבצעי מועדון לא כלולים.`;
   renderStoreBtn(); renderDepts(); renderAll(); runRecurring();
+  setTimeout(openIncoming, 300);
 }
 
 /* ---------- chain + branch: every person picks their own (saved on the phone) ---------- */
@@ -3458,7 +3471,8 @@ const myEmail = () => me ? (me.isAnonymous ? read("auth-email") || "" : me.email
 function startApp() {
   if (startedApp) return; startedApp = true;
   $("gate").hidden = true;
-  showView("list");
+  const lv = loadJSON("last-view", "list");   // חוזרים למסך שהייתם בו בפעם הקודמת
+  showView(VIEWS[lv] ? lv : "list");
   loadCatalog();
   if (FIREBASE_CONFIG) startShared();
 }
@@ -3599,6 +3613,50 @@ async function adminLogin() {
 /* ---------- paste a list (from WhatsApp / notes): text → products ---------- */
 // כל שורה מותאמת למוצר מהמאגר, ואפשר לתקן את הטקסט, להחליף מוצר או להוריד שורה לפני ההוספה.
 let scanRows = [];
+/* ---------- רשימה בקישור: מי שמקבל לוחץ, והמוצרים נפתחים אצלו לבדיקה והוספה ---------- */
+// הרשימה כולה נמצאת בתוך הקישור עצמו – שום דבר לא נשמר בשרת
+const b64u = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)));
+function shareLink(open) {
+  return APP_URL + "?add=" + b64u(JSON.stringify(open.slice(0, 60).map(i => [i.pid ?? null, i.qty, i.name])));
+}
+(() => {
+  const a = new URLSearchParams(location.search).get("add"); if (!a) return;
+  window.history.replaceState(null, "", location.pathname);
+  try { const d = JSON.parse(unb64u(a)); if (Array.isArray(d) && d.length) saveJSON("incoming", d.slice(0, 60)); } catch {}
+})();
+function openIncoming() {
+  const d = loadJSON("incoming", null); if (!Array.isArray(d) || !loaded) return;
+  saveJSON("incoming", null);
+  scanRows = d.filter(x => Array.isArray(x) && x[2]).map(([pid, qty, name]) => {
+    name = String(name).slice(0, 80);
+    const p = pid != null ? byId.get(pid) : null, opts = p ? [p, ...bestMatch(name).filter(o => o !== p)] : bestMatch(name);
+    return { name, qty: Math.max(0.1, Math.min(+qty || 1, 50)), on: true, opts, pick: p || opts[0] || null };
+  });
+  if (!scanRows.length) return;
+  track("linkOpen");
+  if (view !== "list") showView("list");
+  sheetShow("scanPanel", "קיבלתם רשימה"); $("sheetBack").hidden = true; renderScanRows();
+  $("sheetTitle").textContent = `קיבלתם רשימה עם ${scanRows.length} מוצרים`;
+}
+
+/* ---------- ניווט לסניף: Waze או גוגל מפות ---------- */
+async function openNav() {
+  track("nav");
+  const box = $("navPanel"); box.textContent = "";
+  sheetShow("navPanel", "ניווט לסניף"); $("sheetBack").hidden = true;
+  let r = null; try { await loadStores(); r = storeRow(branch.chain, branch.id); } catch {}
+  const br = catalog.branch || branch, city = r ? cityOf(r) : "", addr = r && r[3] ? r[3] : "";
+  const place = addr ? `${addr}${city && !addr.includes(city) ? ", " + city : ""}` : `${br.name}${city && !br.name.includes(city) ? ", " + city : ""}`;
+  const q = `${br.chainName} ${place}`;
+  box.append(Object.assign(document.createElement("p"), { textContent: `${br.chainName} ${br.name}` + (addr ? ` · ${place}` : "") }));
+  const acts = document.createElement("div"); acts.className = "navacts";
+  const link = (txt, href, cls) => Object.assign(document.createElement("a"), { className: "btn" + cls, textContent: txt, href, target: "_blank", rel: "noopener" });
+  acts.append(link("ניווט ב-Waze", "https://waze.com/ul?navigate=yes&q=" + encodeURIComponent(addr ? place : q), ""),
+    link("פתיחה בגוגל מפות", "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q), " ghost"));
+  box.append(acts);
+}
+
 $("scanBtn").onclick = () => { sheetShow("scanPanel", "הדבקת רשימה"); $("sheetBack").hidden = true; openPaste(); };
 function openPaste() {
   const box = $("scanPanel"); box.textContent = "";
