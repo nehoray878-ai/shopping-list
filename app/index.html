@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.13">
+<meta name="app-version" content="4.14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -482,6 +482,17 @@ html.sheet-open, html.sheet-open body { overflow: hidden; overscroll-behavior: n
 .bri .t { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .bri .t b { font-weight: 700; font-size: 1rem; }
 .bri .t span { color: var(--muted); font-size: 0.84rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cityhd { display: flex; align-items: center; gap: 8px; margin: 16px 4px 6px; font-weight: 800; font-size: 0.95rem; }
+.cityhd::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--brand)); }
+.cityhd small { font-weight: 500; color: var(--muted); }
+.picker-alt { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 6px; }
+.picker-alt .btn { flex: 1 1 auto; }
+.hero-sub.tap { cursor: pointer; }
+.hero-sub .storepill { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 6px 6px 6px 12px; border-radius: 999px; background: var(--brand-glass); color: var(--on-brand); font-weight: 700; font-size: 0.92rem; }
+.hero-sub .storepill .ico { width: 16px; height: 16px; flex: none; }
+.hero-sub .storepill .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.hero-sub .chg { flex: none; padding: 3px 10px; border-radius: 999px; background: var(--lime); color: var(--on-lime); font-size: 0.82rem; font-weight: 800; }
+.hero-sub .fresh { display: block; margin-top: 6px; }
 .brsearch { position: sticky; top: -6px; z-index: 1; background: var(--bg); padding: 4px 0; }
 .brsearch .field { width: 100%; }
 .welcome { background: var(--surface); border-radius: var(--r-lg); padding: 14px 16px; }
@@ -2957,8 +2968,14 @@ function renderSub() {
   // מה שחשוב למשתמש: מתי בדקנו את המחירים (שעת הקובץ של הרשת מופיעה למטה, בהערה)
   const age = priceAgeDays(catalog.updated), time = (/\d{1,2}:\d{2}/.exec(catalog.updated || "") || [""])[0];
   const when = !time ? "" : age === 0 ? `היום ב-${time}` : age === 1 ? `אתמול ב-${time}` : catalog.updated;
-  $("sub").textContent = `${br.chainName} ${br.name}` + (when ? ` · ${age <= 1 ? "✓ המחירים מעודכנים, " : "המחירים "}נבדקו ${when}` : "");
-  if (age >= 2 && typeof isAdmin === "function" && isAdmin()) $("sub").textContent += ` · ⚠️ המחירים לא עודכנו ${age} ימים`;
+  // שם הסופר בכפתור בולט עם "החלפה", ומתחתיו מתי נבדקו המחירים
+  const sub = $("sub"); sub.textContent = "";
+  const pill = document.createElement("span"); pill.className = "storepill";
+  pill.innerHTML = ico("pin", "ico") + '<span class="nm"></span><span class="chg">החלפה ▾</span>';
+  pill.querySelector(".nm").textContent = `${br.chainName} ${br.name}`;
+  sub.append(pill);
+  if (when) sub.append(Object.assign(document.createElement("span"), { className: "fresh", textContent: `${age <= 1 ? "✓ המחירים מעודכנים, " : "המחירים "}נבדקו ${when}` }));
+  if (age >= 2 && typeof isAdmin === "function" && isAdmin()) sub.append(Object.assign(document.createElement("span"), { className: "fresh", textContent: `⚠️ המחירים לא עודכנו ${age} ימים` }));
 }
 function applyCatalog(d) {
   d.products.forEach(p => p._s = norm(p.n + " " + p.b).replace(/רמילוי/g, "רמי לוי"));   // במחירון כותבים לפעמים בלי רווח
@@ -2977,7 +2994,7 @@ if (!branch && (read(LS_KEY) != null || read("history") != null || read("favs") 
 let storesIdx = null, loadSeq = 0, baseCodes = new Map();   // baseCodes: מזהה מוצר -> ברקוד (גם למוצר שלא נמכר בסניף הנוכחי)
 const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(url + " " + r.status); return r.json(); });
 let placeSynced = false;
-const loadStores = () => storesIdx ? Promise.resolve(storesIdx) : getJSON("data/stores.json").then(d => { storesIdx = d; if (!placeSynced) { placeSynced = true; syncPlace(); } return d; });
+const loadStores = () => storesIdx ? Promise.resolve(storesIdx) : getJSON("data/stores.json").then(d => { storesIdx = d; cityList = null; if (!placeSynced) { placeSynced = true; syncPlace(); } return d; });
 
 // מחבר את שלושת הקבצים: שמות ותמונות (משותף) + המחיר הנפוץ ברשת + מה ששונה בסניף
 function buildCatalog(base, chain, br, sel) {
@@ -3048,17 +3065,23 @@ function renderStoreBtn() {
 }
 renderStoreBtn();
 $("storeBtn").onclick = () => openStorePicker(false);
+// לחיצה על שם הסופר בראש המסך – ישר להחלפת סופר
+{
+  const sub = $("sub"); sub.classList.add("tap"); sub.setAttribute("role", "button"); sub.tabIndex = 0; sub.setAttribute("aria-label", "החלפת סופר או סניף");
+  sub.onclick = () => { if (branch) openStorePicker(false); };
+  sub.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && branch) { e.preventDefault(); openStorePicker(false); } };
+}
 
 let pickerFirst = false;
 function openStorePicker(first) {
   pickerFirst = first;
-  sheetShow("storePanel", first ? "באיזה סופר קונים?" : "רשת וסניף");
+  sheetShow("storePanel", first ? "באיזו עיר אתם גרים?" : "בחירת סופר");
   $("sheetX").hidden = first;
   if (first) $("sheetBack").hidden = true;
   const panel = $("storePanel"); panel.textContent = "";
   const wait = Object.assign(document.createElement("p"), { textContent: "טוען את רשימת הסניפים…" });
   panel.append(wait);
-  loadStores().then(() => renderChains()).catch(() => {
+  loadStores().then(() => { const c = myCity(); if (!first && c) renderCity(c); else renderCities(); }).catch(() => {
     wait.textContent = "אין חיבור לאינטרנט. נסו שוב בעוד רגע.";
     const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = "לנסות שוב"; b.onclick = () => openStorePicker(first);
     panel.append(b);
@@ -3066,11 +3089,6 @@ function openStorePicker(first) {
 }
 function renderChains() {
   const panel = $("storePanel"); panel.textContent = "";
-  if (pickerFirst) {
-    const w = document.createElement("div"); w.className = "welcome";
-    w.innerHTML = "<b>ברוכים הבאים!</b><span>בחרו את הרשת והסניף שבו אתם קונים, והמחירים והמבצעים יהיו של הסניף הזה. אפשר להחליף בכל רגע בהגדרות.</span>";
-    panel.append(w);
-  }
   const grid = document.createElement("div"); grid.className = "chains";
   for (const c of storesIdx.chains) {
     const n = (storesIdx.stores[c.key] || []).length; if (!n) continue;
@@ -3081,9 +3099,104 @@ function renderChains() {
     grid.append(b);
   }
   panel.append(grid);
-  $("sheetTitle").textContent = pickerFirst ? "באיזה סופר קונים?" : "בחירת רשת";
+  $("sheetTitle").textContent = "בחירה לפי רשת";
+  $("sheetBack").hidden = false;
+  $("sheetBack").onclick = () => renderCities();
+}
+/* ---------- picking by city: first the city, then every supermarket in it from all chains ---------- */
+let cityList = null;
+function cityOf(r) {
+  if (r[2]) return r[2];
+  // סניף בלי עיר בקובץ: אם שם העיר מופיע בשם הסניף
+  const n = cityKey(r[1]);
+  return (cityList || []).map(c => c[0]).find(c => cityKey(c).length > 2 && n.includes(cityKey(c))) || "";
+}
+function allCities() {
+  if (cityList) return cityList;
+  const m = new Map();
+  for (const l of Object.values(storesIdx.stores)) for (const r of l) if (r[2]) m.set(r[2], (m.get(r[2]) || 0) + 1);
+  cityList = [...m].sort((a, b) => b[1] - a[1]);
+  return cityList;
+}
+function myCity() {
+  if (!branch || !storesIdx) return "";
+  allCities();
+  const r = storeRow(branch.chain, branch.id);
+  return r ? cityOf(r) : "";
+}
+function storesIn(city) {
+  allCities();
+  const k = cityKey(city), out = [];
+  for (const c of storesIdx.chains) {
+    const rows = (storesIdx.stores[c.key] || []).filter(r => cityKey(cityOf(r)) === k);
+    if (rows.length) out.push([c, rows]);
+  }
+  return out;
+}
+function pickerAlt(...btns) {
+  const box = document.createElement("div"); box.className = "picker-alt";
+  for (const [label, fn] of btns) { const b = document.createElement("button"); b.type = "button"; b.className = "btn ghost"; b.textContent = label; b.onclick = fn; box.append(b); }
+  return box;
+}
+function renderCities() {
+  const panel = $("storePanel"); panel.textContent = "";
+  $("sheetTitle").textContent = pickerFirst ? "באיזו עיר אתם גרים?" : "בחירת עיר";
   $("sheetBack").hidden = pickerFirst;
   $("sheetBack").onclick = openMenu;
+  if (pickerFirst) {
+    const w = document.createElement("div"); w.className = "welcome";
+    w.innerHTML = "<b>ברוכים הבאים!</b><span>בחרו את העיר, ואז את הסופר שבו אתם קונים. המחירים והמבצעים יהיו של הסניף הזה. אפשר להחליף בכל רגע בלחיצה על שם הסופר בראש המסך.</span>";
+    panel.append(w);
+  }
+  const sw = document.createElement("div"); sw.className = "brsearch";
+  const q = document.createElement("input"); q.className = "field"; q.type = "search"; q.placeholder = "חיפוש עיר"; q.setAttribute("aria-label", "חיפוש עיר"); q.autocomplete = "off";
+  sw.append(q);
+  const list = document.createElement("div"); list.className = "brlist";
+  const cur = myCity();
+  const draw = () => {
+    const t = norm(q.value.trim());
+    list.textContent = "";
+    const hits = allCities().filter(([c]) => !t || norm(c).includes(t));
+    hits.sort((a, b) => (b[0] === cur) - (a[0] === cur) || (t ? norm(b[0]).startsWith(t) - norm(a[0]).startsWith(t) : 0));   // העיר שלי, ואז מה שמתחיל במה שהוקלד
+    for (const [city, n] of hits.slice(0, t ? 60 : 30)) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "bri" + (city === cur ? " on" : "");
+      b.innerHTML = ico(city === cur ? "check" : "pin") + '<span class="t"><b></b><span></span></span>';
+      b.querySelector("b").textContent = city;
+      b.querySelector(".t span").textContent = n === 1 ? "סופר אחד" : `${n} סופרים`;
+      b.onclick = () => renderCity(city);
+      list.append(b);
+    }
+    if (!hits.length) list.append(Object.assign(document.createElement("p"), { textContent: "לא מצאנו סופר בעיר הזו. נסו עיר קרובה, או בחירה לפי רשת.", style: "margin:14px 16px;color:var(--muted)" }));
+    else if (!t) list.append(Object.assign(document.createElement("p"), { textContent: "הקלידו כדי לראות עוד ערים", style: "margin:12px 16px;color:var(--muted);font-size:.85rem" }));
+  };
+  q.addEventListener("input", draw);
+  draw();
+  panel.append(sw, list, pickerAlt(["בחירה לפי רשת", () => renderChains()]));
+  $("sheet").querySelector(".sheet-body").scrollTop = 0;
+  if (!pickerFirst) setTimeout(() => q.focus(), 50);
+}
+function renderCity(city) {
+  const panel = $("storePanel"); panel.textContent = "";
+  $("sheetTitle").textContent = `סופרים ב${city}`;
+  $("sheetBack").hidden = false;
+  $("sheetBack").onclick = () => renderCities();
+  for (const [c, rows] of storesIn(city)) {
+    const hd = document.createElement("div"); hd.className = "cityhd"; hd.style.setProperty("--c", c.color);
+    hd.append(document.createTextNode(c.name), Object.assign(document.createElement("small"), { textContent: rows.length > 1 ? `${rows.length} סניפים` : "" }));
+    const list = document.createElement("div"); list.className = "brlist";
+    for (const [id, name, , addr] of rows) {
+      const on = branch && branch.chain === c.key && branch.id === id;
+      const b = document.createElement("button"); b.type = "button"; b.className = "bri" + (on ? " on" : "");
+      b.innerHTML = ico(on ? "check" : "pin") + '<span class="t"><b></b><span></span></span>';
+      b.querySelector("b").textContent = name.startsWith(c.name) ? name : `${c.name} ${name}`;
+      b.querySelector(".t span").textContent = addr || " ";
+      b.onclick = () => chooseBranch(c, id, name);
+      list.append(b);
+    }
+    panel.append(hd, list);
+  }
+  panel.append(pickerAlt(["עיר אחרת", () => renderCities()], ["הסופר שלי בעיר אחרת", () => renderChains()]));
+  $("sheet").querySelector(".sheet-body").scrollTop = 0;
 }
 function renderBranches(c) {
   const panel = $("storePanel"); panel.textContent = "";
