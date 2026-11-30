@@ -416,6 +416,12 @@ def city_names():
         return {}
 
 
+# בכמה רשתות ובכמה מהסניפים שלהן נמכר כל מוצר – כך יודעים מה המוצרים המוכרים של החברות המובילות.
+# כל רשת שווה אותו משקל (לשופרסל יש פי כמה סניפים מלאחרות)
+POP = collections.Counter()
+POP_CHAINS = [0]
+
+
 def build_chain(key, stores, online, rev, today, images=None, longer=None, site=None, own=()):
     """קובץ רשת + קובץ לכל סניף. מחזיר את הסניפים שנבנו."""
     def code_of(c):
@@ -456,6 +462,9 @@ def build_chain(key, stores, online, rev, today, images=None, longer=None, site=
                 names[c] = [full.replace("רמילוי", "רמי לוי"), k]
             if u > 0 and uu and c not in units:
                 units[c] = (round(u / p, 5), uu)
+    for c, k in count.items():
+        POP[c] += k / n
+    POP_CHAINS[0] += 1
     common = sorted(c for c, k in count.items() if k >= n * COMMON)
     mode = {c: prices[c].most_common(1)[0][0] for c in common}
 
@@ -651,6 +660,10 @@ def main():
         "products": sorted(({k: p[k] for k in ("id", "b", "n", "p", "d", "g", "i", "k") if k in p} for p in online.values()),
                            key=lambda x: (x["i"] == "", x["n"])),
     })
+    # פופולריות 0–100: הממוצע על פני הרשתות של אחוז הסניפים שמוכרים את המוצר (מוצר בכל הסניפים של כל הרשתות = 100)
+    if POP_CHAINS[0] >= 4:
+        pop = {c: round(v * 100 / POP_CHAINS[0]) for c, v in POP.items()}
+        dump(OUT / "pop.json", {c: v for c, v in pop.items() if v >= 17})
     dump(OUT / "stores.json", {
         "updated": datetime.datetime.now().strftime("%d/%m %H:%M"),
         "chains": [{"key": k, "name": n, "color": c} for k, n, c, _ in sources.CHAINS if k in keep],
