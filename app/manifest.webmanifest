@@ -10,10 +10,77 @@
   "display": "standalone",
   "background_color": "#FBF7EE",
   "theme_color": "#1E5A3C",
-  "categories": ["shopping", "food", "lifestyle"],
+  "categories": [
+    "shopping",
+    "food",
+    "lifestyle"
+  ],
   "icons": [
-    { "src": "icon-192-v2.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512-v2.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icon-maskable-512-v2.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ]
+    {
+      "src": "icon-192-v2.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512-v2.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512-v2.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "סריקת ברקוד",
+      "short_name": "סריקה",
+      "description": "סורקים מוצר ורואים מחיר ומבצע",
+      "url": "./?a=scan",
+      "icons": [
+        {
+          "src": "icon-192-v2.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "מבצעים בסניף",
+      "short_name": "מבצעים",
+      "url": "./?a=deals",
+      "icons": [
+        {
+          "src": "icon-192-v2.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "חיפוש מוצר",
+      "short_name": "חיפוש",
+      "url": "./?a=search",
+      "icons": [
+        {
+          "src": "icon-192-v2.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": {
+      "title": "st",
+      "text": "sx",
+      "url": "su"
+    }
+  }
 }

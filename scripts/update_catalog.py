@@ -19,6 +19,7 @@ import concurrent.futures as cf
 import datetime
 import gzip
 import json
+import math
 import os
 import pathlib
 import re
@@ -26,6 +27,7 @@ import sys
 import threading
 import time
 import traceback
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
@@ -485,6 +487,89 @@ def city_names():
         return {}
 
 
+GEO_UA = "SmartSal-price-updater/1.0"   # שם כללי (מדיניות OpenStreetMap מבקשת לזהות את התוכנה)
+GEO_BUDGET = 150                          # כמה סניפים חדשים לחפש בכל עדכון (שנייה לכל אחד)
+
+
+def geocode(q, town=False):
+    """town=True: רק יישוב (עיר/מושב/קיבוץ) – בלי רחוב באותו שם בעיר אחרת"""
+    args = {"q": q, "format": "json", "limit": 1, "countrycodes": "il", "accept-language": "he"}
+    if town:
+        args["featureType"] = "settlement"
+    url = "https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode(args)
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": GEO_UA}), timeout=20) as r:
+            res = json.load(r)
+    finally:
+        time.sleep(1.1)                   # לכל היותר בקשה אחת בשנייה
+    return [round(float(res[0]["lat"]), 4), round(float(res[0]["lon"]), 4)] if res else None
+
+
+def km_between(a, b):
+    lat = math.radians((a[0] + b[0]) / 2)
+    return 111.2 * math.hypot(a[0] - b[0], (a[1] - b[1]) * math.cos(lat))
+
+
+def store_places(keep):
+    """מיקום (קו רוחב/אורך) לכל סניף, לפי הכתובת ואם לא נמצאה – לפי העיר. נשמר במחשב (geo.json);
+    שואלים רק על סניף חדש או שהכתובת שלו השתנתה. לאפליקציה: "הסניפים הקרובים אליי"."""
+    path = STATE / "geo.json"
+    geo = load(path, {})
+    asked = 0
+    for key, rows in keep.items():
+        for r in rows:
+            k, addr = f"{key}/{r[0]}", "|".join(r[1:4])
+            if k in geo and geo[k].get("a") == addr:
+                continue
+            if asked >= GEO_BUDGET:
+                continue
+            city = r[2]
+            ll, lvl = None, ""
+            try:
+                for q, l in ((f"{r[3]}, {city}" if r[3] and city else "", "addr"), (city, "city"), (r[1], "name")):
+                    if not q or "אינטרנט" in q:
+                        continue
+                    asked += 1
+                    ll = geocode(q, town=l != "addr")
+                    if ll:
+                        lvl = l
+                        break
+            except Exception as e:
+                log(f"מיקום {k}: {e}")
+                continue                      # ננסה שוב בעדכון הבא
+            geo[k] = {"a": addr, "ll": ll, "lvl": lvl}
+    # כתובת שנמצאה רחוק מהעיר שלה (רחוב באותו שם בעיר אחרת) – מעדיפים את מיקום העיר
+    for key, rows in keep.items():
+        for r in rows:
+            g = geo.get(f"{key}/{r[0]}")
+            if not g or g.get("lvl") != "addr" or g.get("chk") or not r[2]:
+                continue
+            tk = "_town/" + r[2]
+            if tk not in geo:
+                if asked >= GEO_BUDGET:
+                    continue
+                try:
+                    asked += 1
+                    geo[tk] = {"ll": geocode(r[2], town=True)}
+                except Exception as e:
+                    log(f"מיקום {r[2]}: {e}")
+                    continue
+            town = geo[tk].get("ll")
+            if town and km_between(town, g["ll"]) > 8:
+                log(f"מיקום {key}/{r[0]}: הכתובת רחוקה מ{r[2]} – לפי העיר")
+                g["ll"], g["lvl"] = town, "city"
+            g["chk"] = 1
+    if asked:
+        dump(path, geo)
+        log(f"מיקום סניפים: {asked} חיפושים, {sum(1 for k, v in geo.items() if v.get('ll') and not k.startswith('_'))} סניפים עם מיקום")
+    for key, rows in keep.items():
+        for r in rows:
+            g = geo.get(f"{key}/{r[0]}")
+            del r[4:]
+            if g and g.get("ll"):
+                r += g["ll"]
+
+
 # בכמה רשתות ובכמה מהסניפים שלהן נמכר כל מוצר – כך יודעים מה המוצרים המוכרים של החברות המובילות.
 # כל רשת שווה אותו משקל (לשופרסל יש פי כמה סניפים מלאחרות)
 POP = collections.Counter()
@@ -730,6 +815,10 @@ def main():
             if f.stem not in built:
                 f.unlink()
 
+    try:
+        store_places(keep)
+    except Exception as e:
+        log("מיקום סניפים נכשל:", e)
     dump(OUT / "base.json", {
         "imgBase": "https://img.rami-levy.co.il",
         "products": sorted(({k: p[k] for k in ("id", "b", "n", "p", "d", "g", "i", "k") if k in p} for p in online.values()),

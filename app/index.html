@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.18">
+<meta name="app-version" content="4.19">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -799,6 +799,43 @@ html.big .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 .ph-leg span { display: inline-flex; align-items: center; gap: 6px; }
 .ph-leg i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; background: var(--fg); }
 .ph-leg i.deal { background: #E0A800; }
+
+/* ===== nearby branches ===== */
+.nearbtn { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; border-radius: var(--r-lg); background: var(--brand); color: var(--on-brand); padding: 14px 16px; text-align: start; }
+.nearbtn .ico { color: var(--lime); flex: none; }
+.nearbtn span { display: flex; flex-direction: column; }
+.nearbtn b { font-weight: 800; font-size: 1.02rem; }
+.nearbtn small { color: var(--on-brand-muted); font-size: 0.82rem; }
+.bri.near .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--brand)); flex: none; }
+.bri.near .km { flex: none; font-weight: 800; font-size: 0.88rem; font-variant-numeric: tabular-nums; color: var(--fg); }
+.bri.near.on .km { color: var(--brand); }
+:root[data-theme="dark"] .bri.near.on .km { color: var(--lime); }
+.bri .kmi { flex: none; color: var(--muted); font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+
+/* ===== quick add icons ===== */
+.quick { display: flex; flex-direction: column; gap: 6px; }
+.qk-hd { display: flex; align-items: center; justify-content: space-between; padding-inline: 4px; }
+.qk-hd strong { font-size: 0.88rem; font-weight: 800; }
+.qk-hd .linkbtn { color: var(--muted); font-size: 0.82rem; padding: 4px 6px; }
+.qk-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 4px; scroll-snap-type: x proximity; }
+.qk-row::-webkit-scrollbar { display: none; }
+.qk { flex: none; width: 72px; border: 0; background: transparent; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; scroll-snap-align: start; color: var(--fg); }
+.qk-pic { position: relative; width: 62px; height: 62px; border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px var(--line); display: grid; place-items: center; overflow: hidden; }
+.qk-pic .thumb { width: 54px; height: 54px; border-radius: 12px; }
+.qk-pic .thumb.ph { width: 62px; height: 62px; font-size: 1.4rem; border-radius: 0; }
+.qk-deal { position: absolute; bottom: 0; inset-inline: 0; background: var(--sticker); color: #171717; font-size: 0.62rem; font-weight: 800; text-align: center; line-height: 1.5; }
+.qk-nm { font-size: 0.72rem; line-height: 1.2; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; width: 100%; }
+.qk:active .qk-pic { transform: scale(.94); }
+/* ===== cart bar while shopping ===== */
+.cartbar { position: sticky; z-index: 20; bottom: calc(var(--tabbar) + 10px + env(safe-area-inset-bottom, 0px)); margin: 10px 0 0; background: var(--brand); color: var(--on-brand); border-radius: 18px; padding: 10px 16px 14px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / .22); overflow: hidden; }
+.cartbar .cb-a { display: flex; flex-direction: column; line-height: 1.15; }
+.cartbar .cb-a.end { align-items: flex-end; }
+.cartbar .cb-l { font-size: 0.75rem; color: var(--on-brand-muted); }
+.cartbar b { font-size: 1.2rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.cartbar .cb-a:first-child b { color: var(--lime); }
+.cartbar .cb-n { flex: 1; text-align: center; font-weight: 700; font-size: 0.85rem; }
+.cartbar .cb-prog { position: absolute; bottom: 0; inset-inline: 0; height: 5px; background: rgb(255 255 255 / .15); }
+.cartbar .cb-prog::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--p); background: var(--lime); }
 </style>
 </head>
 <body>
@@ -870,9 +907,11 @@ html.big .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
     <section class="voice" id="voicePanel" aria-live="polite" hidden></section>
     <section class="whatsnew" id="whatsNew" aria-labelledby="wnTitle" hidden></section>
     <div class="favs" id="favs" hidden></div>
+    <div class="quick" id="quick" hidden></div>
     <div class="alerts" id="alerts" hidden></div>
     <section class="alerts recsug" id="recSug" hidden></section>
     <main id="list"></main>
+    <div class="cartbar" id="cartBar" role="status" aria-live="off" hidden></div>
   </div>
 
   <!-- CATALOG VIEW -->
@@ -969,6 +1008,7 @@ html.big .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
       <button class="mi" id="listEdit" type="button"></button>
       <button class="mi" id="orderBtn" type="button"></button>
       <button class="mi" id="compactBtn" type="button" role="switch" aria-checked="false"></button>
+      <button class="mi" id="quickBtn" type="button" role="switch" aria-checked="true"></button>
       <button class="mi" id="bigBtn" type="button" role="switch" aria-checked="false"></button>
       <button class="mi" id="awakeBtn" type="button" role="switch" aria-checked="false" hidden></button>
       <button class="mi" id="recurBtn" type="button"></button>
@@ -1031,7 +1071,7 @@ const $ = id => document.getElementById(id);
 const LS_KEY = "shopping-list-v2";
 const fmt = n => "₪" + n.toFixed(2);
 const APP_VERSION = document.querySelector('meta[name="app-version"]').content;   // לעדכן ב-<head> בכל גרסה
-const WHATS_NEW_ID = "4.18";   // לשנות רק כשיש כרטיס "מה חדש" חדש להציג
+const WHATS_NEW_ID = "4.19";   // לשנות רק כשיש כרטיס "מה חדש" חדש להציג
 
 /* ---------- icons (one stroke style everywhere, instead of emoji) ---------- */
 const ICON_PATHS = {
@@ -1560,6 +1600,7 @@ function renderList() {
   $("tThirdV").textContent = saving >= 0.05 ? fmt(saving) : fmt(left);
   renderBudLine(total);
   renderCmpLine(all);
+  renderCartBar(all, done, total, left);
   $("badge").textContent = open.length; $("badge").hidden = !open.length;
 
   // עד שמאגר המחירים נטען: שלד אפור במקום מחירים חסרים
@@ -1980,7 +2021,7 @@ function showView(v) {
 }
 for (const [k, n] of Object.entries(VIEWS)) $("tab" + n).onclick = () => { if (k === "deals" || k === "history") track(k + "View"); showView(k); };
 function renderAll() {
-  renderList(); renderFavs(); renderAlerts(); renderRecSug(); updateWake();
+  renderList(); renderFavs(); renderQuick(); renderAlerts(); renderRecSug(); updateWake();
   if (view === "catalog") renderCatalog();
   if (view === "deals") renderDeals();
   if (view === "history") renderHistory();
@@ -2826,6 +2867,8 @@ $("themeSeg").querySelectorAll("button").forEach(b => b.onclick = () => { themeC
 applyTheme();
 function applyCompact(on) { document.documentElement.classList.toggle("compact", on); $("compactBtn").setAttribute("aria-checked", on ? "true" : "false"); }
 applyCompact(loadJSON("compact-view", true));   // ברירת מחדל: שורה לכל מוצר
+menuItem($("quickBtn"), "star", "\"קונים הרבה\" – אייקונים להוספה מהירה", '<span class="switch" aria-hidden="true"></span>');
+$("quickBtn").onclick = () => { store("quick-off", read("quick-off") ? null : "1"); renderQuick(); };
 $("compactBtn").onclick = () => { const on = !document.documentElement.classList.contains("compact"); saveJSON("compact-view", on); applyCompact(on); };
 /* ---------- keep the screen on while shopping (list open, items left to buy) ---------- */
 async function updateWake() {
@@ -3120,6 +3163,21 @@ function renderWhatsNew() {
   const veteran = read(LS_KEY) != null || read("history") != null || read("favs") != null;
   if (!veteran) { store("whats-new", WHATS_NEW_ID); return; }
   const box = $("whatsNew");
+  // מי שכבר ראה את כרטיס המוצר (4.18) – רואה את החידושים של 4.19
+  if (read("whats-new") === "4.18") {
+    const android = /android/i.test(navigator.userAgent);
+    box.innerHTML = `<div class="wn-hd"><span class="wn-badge">✨</span><h2 id="wnTitle">עוד כמה חידושים</h2></div>
+      <ul>
+        <li><b>היסטוריית מחיר</b> בכרטיס המוצר: איך המחיר השתנה, ומתי היה הכי זול</li>
+        <li><b>הסופרים הקרובים אליי</b> – בבחירת סופר, לפי המיקום. וגם השוואת הסל מתחילה מהסניפים הקרובים</li>
+        <li><b>קונים הרבה</b> – אייקונים מעל הרשימה, לחיצה אחת מוסיפה</li>
+        <li><b>פס "בעגלה"</b> בזמן הקנייה: כמה כבר בעגלה וכמה נשאר</li>
+        ${android ? "<li><b>לחיצה ארוכה על האייקון</b> של האפליקציה: סריקה, מבצעים או חיפוש. ואפשר לשתף רשימה מוואטסאפ ישר לאפליקציה</li>" : ""}
+      </ul>
+      <div class="acts"><button class="btn" type="button" data-a="ok">מעולה</button></div>`;
+    box.querySelector('[data-a="ok"]').onclick = () => { store("whats-new", WHATS_NEW_ID); box.hidden = true; };
+    box.hidden = false; return;
+  }
   // מי שכבר ראה את כרטיס הסריקה (4.17) – רואה את כרטיס המוצר
   if (read("whats-new") === "4.17") {
     box.innerHTML = `<div class="wn-hd"><span class="wn-badge">✨</span><h2 id="wnTitle">חדש: כל הפרטים על מוצר</h2></div>
@@ -3131,7 +3189,7 @@ function renderWhatsNew() {
       </ul>
       <p class="wn-txt">ועל התמונות של המוצרים מופיע עכשיו המבצע עצמו, למשל "3 ב-20".</p>
       <div class="acts"><button class="btn" type="button" data-a="ok">מעולה</button></div>`;
-    box.querySelector('[data-a="ok"]').onclick = () => { store("whats-new", WHATS_NEW_ID); box.hidden = true; };
+    box.querySelector('[data-a="ok"]').onclick = () => { store("whats-new", "4.18"); box.hidden = true; };
     box.hidden = false; return;
   }
   // מי שכבר ענה על ההזמנה לשתף (4.13) – רואה את החידוש: סריקת ברקוד
@@ -3206,6 +3264,7 @@ function applyCatalog(d) {
   $("note").textContent = `${d.products.length.toLocaleString("he-IL")} מוצרים · מחירים ומבצעים מהמחירון הרשמי של ${br.chainName} ${br.name}` + (br.at ? ` (פורסם על ידי הרשת ${br.at})` : "") + `. מבצעי מועדון לא כלולים.`;
   renderStoreBtn(); renderDepts(); renderAll(); runRecurring();
   setTimeout(openIncoming, 300);
+  setTimeout(runStartAct, 350);
 }
 
 /* ---------- chain + branch: every person picks their own (saved on the phone) ---------- */
@@ -3327,6 +3386,74 @@ function renderChains() {
   $("sheetBack").hidden = false;
   $("sheetBack").onclick = () => renderCities();
 }
+/* ---------- nearby branches: location from stores.json (r[4], r[5]) ---------- */
+// המיקום של הטלפון נבדק רק בטלפון ולא נשלח לשום מקום
+const llOf = r => r && r.length >= 6 && r[4] != null ? [r[4], r[5]] : null;
+function kmBetween(a, b) {
+  const R = 6371, rad = x => x * Math.PI / 180;
+  const dLat = rad(b[0] - a[0]), dLng = rad(b[1] - a[1]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+const kmText = km => km < 0.95 ? `${Math.max(100, Math.round(km * 10) * 100)} מ'` : km < 10 ? `${+km.toFixed(1)} ק"מ` : `${Math.round(km)} ק"מ`;
+// כל הסניפים לפי המרחק מנקודה
+function branchesNear(at, maxKm = 40) {
+  const out = [];
+  for (const c of storesIdx.chains) for (const r of storesIdx.stores[c.key] || []) {
+    const ll = llOf(r); if (!ll) continue;
+    const km = kmBetween(at, ll); if (km <= maxKm) out.push({ c, r, km });
+  }
+  return out.sort((a, b) => a.km - b.km);
+}
+const hasPlaces = () => storesIdx && Object.values(storesIdx.stores).some(l => l.some(r => llOf(r)));
+function whereAmI() {
+  return new Promise((ok, bad) => {
+    if (!navigator.geolocation) return bad(new Error("none"));
+    navigator.geolocation.getCurrentPosition(p => ok([p.coords.latitude, p.coords.longitude]), bad, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
+  });
+}
+function nearBtn() {
+  const b = document.createElement("button"); b.type = "button"; b.className = "nearbtn";
+  b.innerHTML = ico("pin") + "<span><b>הסופרים הקרובים אליי</b><small>לפי המיקום שלך עכשיו</small></span>";
+  b.onclick = renderNear;
+  return b;
+}
+function renderNear() {
+  const panel = $("storePanel"); panel.textContent = "";
+  $("sheetTitle").textContent = "הסופרים הקרובים אליי";
+  $("sheetBack").hidden = false; $("sheetBack").onclick = () => renderCities();
+  const msg = Object.assign(document.createElement("p"), { className: "pc-meta", textContent: "מאתרים את המיקום…" });
+  panel.append(msg);
+  track("nearMe");
+  whereAmI().then(at => {
+    if ($("storePanel").hidden) return;
+    panel.textContent = "";
+    const near = branchesNear(at, 30).slice(0, 30);
+    if (!near.length) {
+      panel.append(Object.assign(document.createElement("p"), { textContent: "לא מצאנו סופר ברדיוס 30 ק\"מ מכם. נסו לבחור לפי עיר." }), pickerAlt(["בחירה לפי עיר", () => renderCities()]));
+      return;
+    }
+    const list = document.createElement("div"); list.className = "brlist";
+    for (const { c, r, km } of near) {
+      const [id, name, city, addr] = r;
+      const on = branch && branch.chain === c.key && branch.id === id;
+      const b = document.createElement("button"); b.type = "button"; b.className = "bri near" + (on ? " on" : "");
+      b.style.setProperty("--c", c.color);
+      b.innerHTML = '<span class="dot"></span><span class="t"><b></b><span></span></span><span class="km"></span>';
+      b.querySelector("b").textContent = name.startsWith(c.name) ? name : `${c.name} ${name}`;
+      b.querySelector(".t span").textContent = [city && !name.includes(city) ? city : "", addr].filter(Boolean).join(" · ") || " ";
+      b.querySelector(".km").textContent = (on ? "✓ " : "") + kmText(km);
+      b.onclick = () => chooseBranch(c, id, name);
+      list.append(b);
+    }
+    panel.append(list, Object.assign(document.createElement("p"), { className: "pc-meta", textContent: "המרחק בקו אווירי. המיקום נבדק רק בטלפון ולא נשמר ולא נשלח לשום מקום." }),
+      pickerAlt(["בחירה לפי עיר", () => renderCities()]));
+  }).catch(e => {
+    msg.textContent = e && e.code === 1 ? "צריך לאשר גישה למיקום (אפשר לשנות בהגדרות הטלפון). בינתיים אפשר לבחור לפי עיר." : "לא הצלחנו לאתר את המיקום. נסו שוב, או בחרו לפי עיר.";
+    panel.append(pickerAlt(["לנסות שוב", renderNear], ["בחירה לפי עיר", () => renderCities()]));
+  });
+}
+
 /* ---------- picking by city: first the city, then every supermarket in it from all chains ---------- */
 let cityList = null;
 function cityOf(r) {
@@ -3395,7 +3522,7 @@ function renderCities() {
   };
   q.addEventListener("input", draw);
   draw();
-  panel.append(sw, list, pickerAlt(["בחירה לפי רשת", () => renderChains()]));
+  panel.append(...(hasPlaces() && navigator.geolocation ? [nearBtn()] : []), sw, list, pickerAlt(["בחירה לפי רשת", () => renderChains()]));
   $("sheet").querySelector(".sheet-body").scrollTop = 0;
   if (!pickerFirst) setTimeout(() => q.focus(), 50);
 }
@@ -3485,6 +3612,17 @@ function storeRow(chain, id) { const r = (storesIdx.stores[chain] || []).find(r 
 function chainOf(key) { return storesIdx.chains.find(c => c.key === key) || { key, name: key, color: "" }; }
 function defaultCmp() {
   const me = storeRow(branch.chain, branch.id);
+  // יש מיקום לסניף: 8 הסניפים הקרובים אליו (עד 25 ק"מ), לכל היותר 3 מכל רשת – כדי שיהיה מגוון
+  const at = llOf(me);
+  if (at) {
+    const per = {}, out = [];
+    for (const { c, r } of branchesNear(at, 25)) {
+      if (c.key === branch.chain && r[0] === branch.id) continue;
+      if ((per[c.key] = (per[c.key] || 0) + 1) > 3) continue;
+      out.push([c.key, r[0]]); if (out.length >= 8) break;
+    }
+    if (out.length >= 3) return out;
+  }
   const city = cityKey(me ? me[2] || me[1] : branch.name);
   const byChain = storesIdx.chains.map(c => (storesIdx.stores[c.key] || [])
     .filter(r => !(c.key === branch.chain && r[0] === branch.id) && city && (cityKey(r[2]) === city || (!r[2] && cityKey(r[1]).includes(city))))
@@ -3645,13 +3783,18 @@ function addCompareBranch(sel) {
   const draw = () => {
     const t = norm(q.value.trim()).split(" ").filter(Boolean);
     list.textContent = "";
-    if (!t.length) { list.append(Object.assign(document.createElement("p"), { textContent: "הקלידו שם של עיר או רשת.", style: "margin:14px 16px;color:var(--muted)" })); return; }
-    const hits = all.filter(x => t.every(w => x[2].includes(w))).slice(0, 40);
-    for (const [c, r] of hits) {
+    const at = llOf(storeRow(branch.chain, branch.id));
+    if (!t.length && !at) { list.append(Object.assign(document.createElement("p"), { textContent: "הקלידו שם של עיר או רשת.", style: "margin:14px 16px;color:var(--muted)" })); return; }
+    // בלי חיפוש: הסניפים הקרובים לסניף שלכם, עם המרחק
+    const hits = t.length ? all.filter(x => t.every(w => x[2].includes(w))).slice(0, 40)
+      : all.map(x => [...x, llOf(x[1]) ? kmBetween(at, llOf(x[1])) : 1e9]).sort((a, b) => a[3] - b[3]).slice(0, 25);
+    if (!t.length) list.append(Object.assign(document.createElement("p"), { textContent: "הקרובים לסניף שלכם (או הקלידו עיר או רשת):", style: "margin:12px 16px 4px;color:var(--muted);font-size:.85rem" }));
+    for (const [c, r, , km] of hits) {
       const b = document.createElement("button"); b.type = "button"; b.className = "bri";
       b.innerHTML = ico("pin") + '<span class="t"><b></b><span></span></span>';
       b.querySelector("b").textContent = `${c.name} ${r[1]}`;
       b.querySelector(".t span").textContent = [r[2], r[3]].filter(Boolean).join(" · ") || " ";
+      if (km != null && km < 1e9) b.append(Object.assign(document.createElement("span"), { className: "kmi", textContent: kmText(km) }));
       b.onclick = () => { cmpSel = [...sel, [c.key, r[0]]]; saveJSON("cmp-branches", cmpSel); $("sheetBack").onclick = openMenu; $("sheetTitle").textContent = "השוואת סל"; renderCompare(); };
       list.append(b);
     }
@@ -4256,6 +4399,72 @@ function openIncoming() {
   $("sheetTitle").textContent = `קיבלתם רשימה עם ${scanRows.length} מוצרים`;
 }
 
+/* ---------- shortcuts on the app icon (?a=...) and text shared into the app (Android "share" menu) ---------- */
+const startAct = (() => {
+  const q = new URLSearchParams(location.search);
+  const text = ["st", "sx", "su"].map(k => q.get(k)).filter(Boolean).join("\n");
+  const a = q.get("a");
+  if (a || text) window.history.replaceState(null, "", location.pathname);
+  return text ? { a: "share", text } : a ? { a } : null;
+})();
+function runStartAct() {
+  const s = startAct; if (!s || s.done || !loaded) return; s.done = true;
+  track("start_" + s.a);
+  if (s.a === "scan") return openBarcode();
+  if (s.a === "deals") return showView("deals");
+  if (s.a === "search") { showView("catalog"); setTimeout(() => $("catInput").focus(), 150); return; }
+  if (s.a === "share") {
+    if (view !== "list") showView("list");
+    sheetShow("scanPanel", "הדבקת רשימה"); $("sheetBack").hidden = true; openPaste();
+    const ta = $("scanPanel").querySelector("textarea"); if (ta) ta.value = s.text;
+    const rows = textToRows(s.text);
+    if (rows.length) showScanRows(rows);   // ישר לבדיקת המוצרים, כמו בהדבקה
+  }
+}
+
+/* ---------- quick add: round icons of what you buy often (tap = add) ---------- */
+function quickItems() {
+  const ids = [...new Set([...favs, ...frequent(2)])];
+  return ids.map(id => byId.get(id)).filter(p => p && !inList(p.id)).sort((a, b) => !a.i - !b.i).slice(0, 14);
+}
+function renderQuick() {
+  const box = $("quick"); box.textContent = "";
+  $("quickBtn").setAttribute("aria-checked", read("quick-off") ? "false" : "true");
+  const qs = loaded ? quickItems() : [];
+  if (qs.length < 4 || read("quick-off")) { box.hidden = true; return; }
+  box.hidden = false;
+  const hd = document.createElement("div"); hd.className = "qk-hd";
+  hd.append(Object.assign(document.createElement("strong"), { textContent: "קונים הרבה · לחיצה מוסיפה" }));
+  const off = Object.assign(document.createElement("button"), { type: "button", className: "linkbtn", textContent: "הסתרה" });
+  off.onclick = () => { store("quick-off", "1"); renderQuick(); toast("הוסתר. אפשר להחזיר בהגדרות", "להחזיר", () => { store("quick-off", null); renderQuick(); }); };
+  hd.append(off);
+  const row = document.createElement("div"); row.className = "qk-row";
+  for (const p of qs) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "qk";
+    b.setAttribute("aria-label", "הוספה לרשימה: " + p.n);
+    const pic = document.createElement("span"); pic.className = "qk-pic"; pic.append(thumb(p));
+    if (p.pr) pic.append(Object.assign(document.createElement("span"), { className: "qk-deal", textContent: "מבצע" }));
+    b.append(pic, Object.assign(document.createElement("span"), { className: "qk-nm", textContent: p.n }));
+    b.onclick = () => addProduct(p, 1, "quick");
+    row.append(b);
+  }
+  box.append(hd, row);
+}
+
+/* ---------- cart bar while shopping: how much is already in the cart ---------- */
+function renderCartBar(all, done, total, left) {
+  const bar = $("cartBar");
+  if (view !== "list" || !done.length || done.length === all.length) { bar.hidden = true; return; }
+  bar.hidden = false; bar.textContent = "";
+  const a = document.createElement("span"); a.className = "cb-a";
+  a.append(Object.assign(document.createElement("span"), { className: "cb-l", textContent: "בעגלה" }), Object.assign(document.createElement("b"), { textContent: fmt(total - left) }));
+  const n = Object.assign(document.createElement("span"), { className: "cb-n", textContent: `${done.length} מתוך ${all.length}` });
+  const prog = document.createElement("span"); prog.className = "cb-prog"; prog.style.setProperty("--p", (done.length / all.length * 100).toFixed(0) + "%");
+  const b = document.createElement("span"); b.className = "cb-a end";
+  b.append(Object.assign(document.createElement("span"), { className: "cb-l", textContent: "נשאר" }), Object.assign(document.createElement("b"), { textContent: fmt(left) }));
+  bar.append(a, n, b, prog);
+}
+
 /* ---------- ניווט לסניף: Waze או גוגל מפות ---------- */
 async function openNav() {
   track("nav");
@@ -4439,7 +4648,7 @@ function openPrivacy() {
     "אם משהו נתקע באפליקציה, נשלח דיווח תקלה טכני (הודעת השגיאה, סוג הטלפון והדפדפן) כדי שנוכל לתקן.");
   card("מה לא נשמר",
     "הרשימות, מה שקנית, הסל הקבוע, התקציב, ההיסטוריה והסניף המדויק – נשארים בטלפון שלך. לא נשמר אצלנו מה אתם קונים.",
-    "אין סיסמה, אין מעקב אחרי מיקום, אין פרסומות, והנתונים לא נמכרים ולא מועברים לאף אחד.");
+    "אין סיסמה, אין מעקב אחרי מיקום (ב\"הסופרים הקרובים אליי\" המיקום נבדק רק בטלפון ולא נשלח), אין פרסומות, והנתונים לא נמכרים ולא מועברים לאף אחד.");
   card("ספירת מוצרים אנונימית",
     "כשמוסיפים מוצר מהקטלוג, מתווסף אחד לסיכום הכללי של אותו מוצר. הסיכום לא שומר מייל או מזהה משתמש, ולכן גם לא נמחק עם מחיקת הנתונים. טקסט שהקלדתם בעצמכם לא נשלח.");
   card("רשימה משותפת",
@@ -4564,7 +4773,7 @@ function drawDash(root, data) {
   bars("מוצרים שנוספו הכי הרבה", products.map(p => [p.n, p.c]), "(אנונימי, כל הזמן)");
   const NAMES = { search: "חיפוש", catalog: "מסך מוצרים", voice: "הוספה בקול", paste: "הדבקת רשימה", basket: "סל קבוע", deals: "הוספה ממבצעים", dealsView: "צפייה במבצעים",
     history: "הוספה מהיסטוריה", historyView: "צפייה בהיסטוריה", compare: "השוואת סל", whatsapp: "שליחה בוואטסאפ", share: "רשימה משותפת",
-    barcode: "הוספה בסריקת ברקוד", productCard: "כרטיס מוצר", productCompare: "השוואת מוצר בין סניפים", barcodeHit: "ברקוד שנמצא", barcodeMiss: "ברקוד שלא נמצא" };
+    barcode: "הוספה בסריקת ברקוד", productCard: "כרטיס מוצר", productCompare: "השוואת מוצר בין סניפים", nearMe: "הסופרים הקרובים אליי", quick: "הוספה מ\"קונים הרבה\"", start_scan: "קיצור: סריקה", start_deals: "קיצור: מבצעים", start_search: "קיצור: חיפוש", start_share: "שיתוף לאפליקציה", barcodeHit: "ברקוד שנמצא", barcodeMiss: "ברקוד שלא נמצא" };
   bars("שימוש בתכונות", Object.entries(total(otherDocs, "use")).sort((a, b) => b[1] - a[1]).map(([k, n]) => [NAMES[k] || k, n]), "(מאז גרסה 4.11)");
 
   bars("רשת שנבחרה", count(otherDocs, d => d.chain), "(בלעדיך)");
