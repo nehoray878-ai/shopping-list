@@ -19,6 +19,7 @@ import concurrent.futures as cf
 import datetime
 import gzip
 import json
+import os
 import pathlib
 import re
 import sys
@@ -49,6 +50,9 @@ WORKERS = 4               # הורדות במקביל לכל רשת
 WORKERS_BY_CHAIN = {"shufersal": 8}   # השרת של שופרסל איטי (כ-10 שניות לקובץ), אז מורידים יותר במקביל
 KEEP_DAYS = 14            # סניף שאין לו קובץ חדש נשאר באתר עם המחירים הקודמים, עד כמה ימים
 MIN_ITEMS = 300           # מחירון קטן מזה = כנראה פגום או סניף לא פעיל
+HIST_DIR = pathlib.Path(os.environ.get("HIST_DIR") or STATE / "history")   # היסטוריית מחירים (לבדיקות אפשר תיקייה אחרת)
+HIST_DAYS = 365           # כמה זמן שומרים היסטוריית מחירים
+HIST_MIN = 0.2            # מוצר שנמכר בפחות מחמישית מהסניפים – בלי היסטוריה (מחיר "נפוץ" של מעט סניפים קופץ סתם)
 
 log_lock = threading.Lock()
 
@@ -287,6 +291,71 @@ def refresh_chain(key, make, state, today, max_stores=None):
 
 
 # ---------- 3. בנייה ----------
+def update_history(key, branches, today, chain_promos):
+    """היסטוריית מחירים לכל רשת: המחיר הנפוץ (ברוב הסניפים) בכל יום שהוא השתנה, ומחיר ליחידה במבצע הנפוץ אם היה.
+    נקודה: [תאריך, מחיר] או [תאריך, מחיר, מחיר ליחידה במבצע].
+    נשמרת במחשב (HIST_DIR) ומתפרסמת ב-data/history/<רשת>/<שתי הספרות האחרונות של הברקוד>.json,
+    כך שהטלפון מוריד רק קובץ קטן אחד כשפותחים כרטיס מוצר."""
+    path = HIST_DIR / f"{key}.json.gz"
+    h = load(path)
+    seed = h is None
+    if seed:
+        # פעם ראשונה: מתחילים משינויי המחיר של השבועיים האחרונים שכבר שמורים לכל סניף
+        h = {"since": (datetime.date.fromisoformat(today) - datetime.timedelta(days=CHANGE_DAYS)).isoformat(), "h": {}}
+    n = len(branches)
+    prices, olds = collections.defaultdict(collections.Counter), collections.defaultdict(collections.Counter)
+    for at, items, promos, ch in branches.values():
+        for c, it in items.items():
+            prices[c][it[1]] += 1
+        if seed:
+            for c, (old, d) in ch.items():
+                olds[c][(old, d)] += 1
+    hist = h["h"]
+    for c, cnt in prices.items():
+        k = sum(cnt.values())
+        if k < max(2, n * HIST_MIN):
+            continue
+        p = cnt.most_common(1)[0][0]
+        pr = chain_promos.get(c)
+        deal = round(pr["x"] / pr["q"], 2) if pr and not pr.get("m") and pr.get("q") else None
+        pt = [today, p] + ([deal] if deal is not None and deal < p - 0.005 else [])
+        pts = hist.setdefault(c, [])
+        if seed and olds[c]:
+            (old, d), m = olds[c].most_common(1)[0]
+            if m >= k * 0.5 and abs(old - p) >= 0.01:
+                before = (datetime.date.fromisoformat(d) - datetime.timedelta(days=1)).isoformat()
+                pts += [[before, old], [d, p] + pt[2:]]   # המחיר ביום שלפני השינוי, והמחיר מיום השינוי
+                continue
+        same = lambda a, b: len(a) == len(b) and all(abs(x - y) < 0.01 for x, y in zip(a[1:], b[1:]))
+        last = pts[-1] if pts else None
+        if last and last[0] == today:            # כמה עדכונים ביום: נשאר מחיר אחד ליום
+            pts[-1] = pt
+            if len(pts) >= 2 and same(pts[-2], pt):
+                pts.pop()
+        elif not last or not same(last, pt):
+            pts.append(pt)
+    cut = (datetime.date.fromisoformat(today) - datetime.timedelta(days=HIST_DAYS)).isoformat()
+    for c, pts in hist.items():
+        while len(pts) >= 2 and pts[1][0] <= cut:
+            pts.pop(0)                           # שומרים את המחיר האחרון שלפני החלון, כדי שהגרף יתחיל ממשהו
+    if h["since"] < cut:
+        h["since"] = cut
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(gzip.compress(json.dumps(h, separators=(",", ":")).encode(), 6))
+    # לאתר: רק מוצרים שהמחיר שלהם השתנה (יותר מנקודה אחת), בחלוקה לפי שתי הספרות האחרונות
+    shards = collections.defaultdict(dict)
+    for c, pts in hist.items():
+        if len(pts) >= 2:
+            shards[c[-2:]][c] = pts
+    out = OUT / "history" / key
+    for f in out.glob("*.json") if out.exists() else []:
+        if f.stem not in shards:
+            f.unlink()
+    for sk, part in shards.items():
+        dump(out / f"{sk}.json", {"since": h["since"], "h": part})
+    log(f"{key}: היסטוריית מחירים – {sum(len(v) for v in shards.values())} מוצרים שהמחיר שלהם השתנה מאז {h['since']}")
+
+
 def long_names(keys):
     """ברקוד -> השם הארוך ביותר בין כל הרשתות. כמה רשתות חותכות שמות אחרי 20 תווים."""
     best = {}
@@ -488,6 +557,12 @@ def build_chain(key, stores, online, rev, today, images=None, longer=None, site=
     for (c, prj), k in pcount.most_common():
         if k >= n * COMMON and c not in chain_promos:
             chain_promos[c] = json.loads(prj)
+
+    try:
+        update_history(key, branches, today, chain_promos)
+    except Exception as e:                       # היסטוריה היא תוספת: תקלה בה לא עוצרת את המחירים
+        log(f"{key}: היסטוריית מחירים נכשלה – {e}")
+        traceback.print_exc()
 
     def table(promos):
         """כל מבצע נשמר פעם אחת ברשימה, והמוצרים מצביעים עליו (מבצע אחד חל לרוב על הרבה מוצרים)"""

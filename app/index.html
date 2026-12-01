@@ -782,6 +782,23 @@ html.big .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 .pc-alt .chev { color: var(--muted); width: 18px; height: 18px; flex: none; }
 .pc-go { width: 100%; }
 .pc-cmp .cmphd { min-height: 56px; cursor: default; }
+/* ===== price history ===== */
+.ph { display: flex; flex-direction: column; gap: 6px; }
+.ph-sum { margin: 0; font-weight: 700; font-size: 0.92rem; }
+.ph-sum.good { color: var(--down); }
+.ph-chart { position: relative; background: var(--surface); border-radius: var(--r-md); padding: 8px 8px 8px 52px; }
+.ph-chart svg { display: block; width: 100%; height: 110px; overflow: visible; }
+.ph-chart .g { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.ph-chart .reg { fill: none; stroke: var(--fg); stroke-width: 2.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.ph-chart .deal { fill: none; stroke: #E0A800; stroke-width: 3; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.ph-chart .hi, .ph-chart .lo { position: absolute; left: 8px; font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ph-chart .hi { top: 10px; }
+.ph-chart .lo { bottom: 10px; }
+.ph-axis { direction: ltr; display: flex; justify-content: space-between; color: var(--muted); font-size: 0.75rem; padding-inline: 52px 4px; }
+.ph-leg { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); }
+.ph-leg span { display: inline-flex; align-items: center; gap: 6px; }
+.ph-leg i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; background: var(--fg); }
+.ph-leg i.deal { background: #E0A800; }
 </style>
 </head>
 <body>
@@ -3882,6 +3899,8 @@ function renderProduct() {
   acts.append(fav);
   box.append(acts);
 
+  priceHistory(box, p);
+
   // חלופה זולה יותר
   let alt = cheaperAlt(p);
   // עם המבצע, המוצר עצמו אולי כבר זול יותר מהחלופה
@@ -3969,6 +3988,73 @@ function pcCompare(box, p) {
         .then(draw);
     }
   }).catch(() => { box.textContent = ""; box.append(Object.assign(document.createElement("p"), { className: "pc-meta", textContent: "אין חיבור לאינטרנט. נסו שוב בעוד רגע." })); });
+}
+
+/* ---------- price history (chain's common price per day, from the updater) ---------- */
+const dm = d => { const [, m, x] = d.split("-"); return `${+x}/${+m}`; };
+function histGet(chainKey, code) {
+  return cmpGet(`data/history/${chainKey}/${code.slice(-2)}.json`)
+    .then(d => ({ since: d.since, pts: d.h[code] || null }))
+    .catch(() => ({ since: null, pts: null }));
+}
+function priceHistory(box, p) {
+  if (!branch) return;
+  const { code, only } = codeAndOnly(p);
+  if (only && only !== branch.chain) return;
+  const sec = document.createElement("div"); sec.className = "ph";
+  sec.append(Object.assign(document.createElement("h4"), { className: "opt-h", textContent: "היסטוריית מחיר" }));
+  const body = Object.assign(document.createElement("p"), { className: "pc-meta", textContent: "טוען…" });
+  sec.append(body); box.append(sec);
+  histGet(branch.chain, code).then(({ since, pts }) => {
+    if (pcProduct !== p) return;
+    body.remove();
+    const chainName = branch.chainName || "הרשת";
+    if (!since) { sec.append(Object.assign(document.createElement("p"), { className: "pc-meta", textContent: "ההיסטוריה עוד לא זמינה. נסו שוב מאוחר יותר." })); return; }
+    if (!pts || pts.length < 2) {
+      sec.append(Object.assign(document.createElement("p"), { className: "pc-meta", textContent: `המחיר ב${chainName} לא השתנה מאז ${dm(since)} (מאז שהתחלנו לעקוב).` }));
+      return;
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const t = d => Date.parse(d);
+    const x0 = t(pts[0][0] < since ? since : pts[0][0]), x1 = Math.max(t(today), t(pts[pts.length - 1][0]) + 864e5);
+    const vals = pts.flatMap(q => q.slice(1));
+    let lo = Math.min(...vals), hi = Math.max(...vals); if (hi - lo < 0.5) { hi += 0.25; lo -= 0.25; }
+    const W = 320, H = 110, P = 8;
+    const X = d => P + (Math.max(t(d), x0) - x0) / (x1 - x0) * (W - 2 * P);
+    const Y = v => P + (hi - v) / (hi - lo) * (H - 2 * P);
+    const step = (get) => {
+      let d = "", prev = null;
+      pts.forEach((q, i) => {
+        const v = get(q), x = X(q[0]), xn = i + 1 < pts.length ? X(pts[i + 1][0]) : W - P;
+        if (v == null) { prev = null; return; }
+        d += (prev == null ? `M${x.toFixed(1)},${Y(v).toFixed(1)}` : `L${x.toFixed(1)},${Y(prev).toFixed(1)}L${x.toFixed(1)},${Y(v).toFixed(1)}`);
+        d += `L${xn.toFixed(1)},${Y(v).toFixed(1)}`; prev = v;
+      });
+      return d;
+    };
+    const svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+      <line x1="${P}" x2="${W - P}" y1="${Y(lo).toFixed(1)}" y2="${Y(lo).toFixed(1)}" class="g"/>
+      <line x1="${P}" x2="${W - P}" y1="${Y(hi).toFixed(1)}" y2="${Y(hi).toFixed(1)}" class="g"/>
+      <path d="${step(q => q[1])}" class="reg"/>
+      <path d="${step(q => q[2] ?? null)}" class="deal"/>
+    </svg>`;
+    const chart = document.createElement("div"); chart.className = "ph-chart";
+    chart.innerHTML = svg + `<span class="hi"></span><span class="lo"></span>`;
+    chart.querySelector(".hi").textContent = fmt(hi); chart.querySelector(".lo").textContent = fmt(lo);
+    const axis = document.createElement("div"); axis.className = "ph-axis";
+    axis.append(Object.assign(document.createElement("span"), { textContent: dm(new Date(x0).toISOString().slice(0, 10)) }), Object.assign(document.createElement("span"), { textContent: "היום" }));
+    const leg = document.createElement("div"); leg.className = "ph-leg";
+    leg.innerHTML = `<span><i class="reg"></i>מחיר רגיל</span>` + (pts.some(q => q[2] != null) ? `<span><i class="deal"></i>מחיר ליחידה במבצע</span>` : "");
+    // הכי זול שהיה, ומה עכשיו
+    let low = null;
+    for (const q of pts) { const v = q[2] ?? q[1]; if (!low || v < low.v - 0.005) low = { v, d: q[0], deal: q[2] != null }; }
+    const last = pts[pts.length - 1], now = last[2] ?? last[1];
+    const sum = document.createElement("p"); sum.className = "ph-sum";
+    if (now <= low.v + 0.005) { sum.classList.add("good"); sum.textContent = `✓ עכשיו במחיר הכי נמוך מאז ${dm(new Date(x0).toISOString().slice(0, 10))}`; }
+    else sum.textContent = `הכי זול שהיה: ${fmt(low.v)}${low.deal ? " במבצע" : ""} ב-${dm(low.d)} · עכשיו ${fmt(now)}`;
+    const changes = pts.slice(1).filter((q, i) => Math.abs(q[1] - pts[i][1]) >= 0.01).length;
+    sec.append(sum, chart, axis, leg, Object.assign(document.createElement("p"), { className: "pc-meta", textContent: `המחיר ברוב הסניפים של ${chainName}` + (changes ? ` · המחיר הרגיל השתנה ${changes === 1 ? "פעם אחת" : changes + " פעמים"}` : "") + "." }));
+  });
 }
 
 /* ---------- barcode scan: camera → product of this branch ---------- */
