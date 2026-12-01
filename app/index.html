@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.16">
+<meta name="app-version" content="4.17">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -701,6 +701,48 @@ html.big .stepper button { width: 44px; height: 44px; }
 html.big .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* ===== barcode scan ===== */
+.bc { border: 0; padding: 0; margin: 0; width: 100%; height: 100%; max-width: 100%; max-height: 100%; background: #000; color: #fff; overflow: hidden; }
+.bc[open] { display: block; }
+.bc::backdrop { background: #000; }
+.bc video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.bc-frame { position: absolute; left: 50%; top: 40%; width: min(80vw, 340px); height: min(42vw, 180px); transform: translate(-50%, -50%); border-radius: 18px; box-shadow: 0 0 0 100vmax rgb(0 0 0 / .55); outline: 3px solid var(--lime); outline-offset: -3px; }
+.bc-frame::after { content: ""; position: absolute; inset-inline: 14px; top: 50%; height: 2px; background: #ff4d3d; box-shadow: 0 0 10px #ff4d3d; animation: bcline 1.6s ease-in-out infinite alternate; }
+@keyframes bcline { from { transform: translateY(-60px); } to { transform: translateY(60px); } }
+.bc.paused .bc-frame::after { animation: none; opacity: 0; }
+.bc.paused .bc-frame { outline-color: rgb(255 255 255 / .25); }
+.bc-top { position: absolute; top: 0; inset-inline: 0; z-index: 2; display: flex; align-items: center; gap: 10px; padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 12px; }
+.bc-top h2 { flex: 1; margin: 0; font-size: 1.15rem; font-weight: 800; }
+.bc-round { width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgb(255 255 255 / .16); color: #fff; display: grid; place-items: center; padding: 0; flex: none; }
+.bc-round[aria-pressed="true"] { background: var(--lime); color: #171717; }
+.bc-round .ico { width: 22px; height: 22px; }
+.bc-hint { position: absolute; z-index: 2; inset-inline: 20px; top: calc(40% + min(21vw, 90px) + 18px); margin: 0; text-align: center; font-weight: 600; text-shadow: 0 1px 4px rgb(0 0 0 / .6); }
+.bc-bottom { position: absolute; z-index: 3; bottom: 0; inset-inline: 0; padding: 16px 16px calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.bc-type { border: 0; background: rgb(255 255 255 / .16); color: #fff; border-radius: 999px; padding: 11px 18px; font-weight: 700; min-height: 44px; }
+.bc-manual { display: flex; gap: 8px; width: min(100%, 420px); }
+.bc-manual input { flex: 1; min-width: 0; font: inherit; font-size: 1.1rem; letter-spacing: .06em; padding: 10px 14px; border-radius: 14px; border: 0; background: #fff; color: #171717; text-align: center; }
+.bc-card { width: min(100%, 460px); background: var(--surface); color: var(--fg); border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 -8px 30px rgb(0 0 0 / .35); animation: up .2s ease-out; }
+.bc-card .hd { display: flex; gap: 12px; align-items: center; }
+.bc-card .thumb { width: 72px; height: 72px; border-radius: 14px; font-size: 1.6rem; }
+.bc-card .nm { font-weight: 800; font-size: 1.05rem; line-height: 1.3; }
+.bc-card .meta { color: var(--muted); font-size: .82rem; margin-top: 2px; }
+.bc-card .pr { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.bc-card .pr b { font-size: 1.5rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.bc-card .pr s { color: var(--muted); }
+.bc-card .pr .unit { color: var(--muted); font-size: .85rem; }
+.bc-card .acts { display: flex; gap: 8px; align-items: center; }
+.bc-card .acts .btn { flex: 1; }
+.bc-card .acts .btn.lime { background: var(--lime); color: var(--on-lime); }
+.bc-card .inlist { background: var(--done-bg); color: var(--done-fg); border-radius: 10px; padding: 6px 10px; font-weight: 700; font-size: .88rem; }
+.bc-card .stepper { background: var(--sunk); color: var(--fg); }
+.bc-card .stepper button { color: var(--fg); width: 40px; height: 44px; }
+.bc-card .stepper .q { min-width: 30px; font-size: 1rem; }
+@media (max-width: 359px) {   /* טלפון קטן: ארבעה כפתורים בשורת ההוספה – קצת יותר צרים, כדי שיישאר מקום לכתוב */
+  #addForm { gap: 4px; padding-inline: 8px 5px; }
+  #addForm .mic, #addForm .go { width: 34px; height: 36px; border-radius: 10px; }
+}
+.bc-err { width: min(100%, 420px); margin: 0; background: rgb(0 0 0 / .6); border-radius: 16px; padding: 14px; text-align: center; line-height: 1.5; }
 </style>
 </head>
 <body>
@@ -755,6 +797,9 @@ html.big .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
           <button class="clear" id="addClear" type="button" aria-label="ניקוי" hidden></button>
           <button class="mic" id="micBtn" type="button" aria-label="הוספה בקול" aria-pressed="false" hidden>
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          </button>
+          <button class="mic" id="bcBtn" type="button" aria-label="סריקת ברקוד של מוצר">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M8 8.5v7M11 8.5v7M13.5 8.5v7M16.5 8.5v7"/></svg>
           </button>
           <button class="mic" id="scanBtn" type="button" aria-label="הדבקת רשימה (למשל מוואטסאפ)">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h4"/></svg>
@@ -896,6 +941,17 @@ html.big .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
     <div class="spanel" id="navPanel" hidden></div>
   </div>
 </dialog>
+<dialog class="bc" id="bcDlg" aria-labelledby="bcTitle">
+  <video id="bcVideo" playsinline muted autoplay></video>
+  <div class="bc-frame" aria-hidden="true"></div>
+  <div class="bc-top">
+    <button class="bc-round" id="bcClose" type="button" aria-label="סגירה"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="bcTitle">סריקת ברקוד</h2>
+    <button class="bc-round" id="bcTorch" type="button" aria-label="פנס" aria-pressed="false" hidden><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2h8l-1 6H9L8 2zM9 8h6v13a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V8zM12 13v3"/></svg></button>
+  </div>
+  <p class="bc-hint" id="bcHint">כוונו את הברקוד של המוצר למסגרת</p>
+  <div class="bc-bottom" id="bcBottom"></div>
+</dialog>
 <div class="gate" id="gate" hidden>
   <div class="gate-in">
     <img src="icon-192-v2.png" alt="" width="84" height="84">
@@ -918,7 +974,7 @@ const $ = id => document.getElementById(id);
 const LS_KEY = "shopping-list-v2";
 const fmt = n => "₪" + n.toFixed(2);
 const APP_VERSION = document.querySelector('meta[name="app-version"]').content;   // לעדכן ב-<head> בכל גרסה
-const WHATS_NEW_ID = "4.13";   // לשנות רק כשיש כרטיס "מה חדש" חדש להציג
+const WHATS_NEW_ID = "4.17";   // לשנות רק כשיש כרטיס "מה חדש" חדש להציג
 
 /* ---------- icons (one stroke style everywhere, instead of emoji) ---------- */
 const ICON_PATHS = {
@@ -2991,6 +3047,17 @@ function renderWhatsNew() {
   const veteran = read(LS_KEY) != null || read("history") != null || read("favs") != null;
   if (!veteran) { store("whats-new", WHATS_NEW_ID); return; }
   const box = $("whatsNew");
+  // מי שכבר ענה על ההזמנה לשתף (4.13) – רואה את החידוש: סריקת ברקוד
+  if (read("whats-new") === "4.13") {
+    box.innerHTML = `<div class="wn-hd"><span class="wn-badge">✨</span><h2 id="wnTitle">חדש: סריקת ברקוד</h2></div>
+      <p class="wn-txt">בכפתור הברקוד שליד המיקרופון: מכוונים את המצלמה לברקוד של מוצר ורואים מיד כמה הוא עולה בסניף שלכם, אם יש עליו מבצע – ומוסיפים לרשימה בלחיצה.</p>
+      <p class="wn-txt">נוח במיוחד כשמשהו נגמר בבית: סורקים את האריזה הריקה וזהו.</p>
+      <div class="acts"><button class="btn" type="button" data-a="try">לנסות עכשיו</button><button class="btn ghost" type="button" data-a="ok">הבנתי</button></div>`;
+    const fin = () => { store("whats-new", WHATS_NEW_ID); box.hidden = true; };
+    box.querySelector('[data-a="ok"]').onclick = fin;
+    box.querySelector('[data-a="try"]').onclick = () => { fin(); openBarcode(); };
+    box.hidden = false; return;
+  }
   // כרטיס חד-פעמי: הזמנה לשתף את האפליקציה עם חברים
   box.innerHTML = `<div class="wn-hd"><span class="wn-badge">💚</span><h2 id="wnTitle">עזרה קטנה מכם</h2></div>
     <p class="wn-txt">SmartSal חינמית ובלי פרסומות, ומגיעה לאנשים רק מפה לאוזן. הזמינו את החברים, שגם הם יחסכו בקניות:</p>
@@ -3002,7 +3069,7 @@ function renderWhatsNew() {
     </ul>
     <p class="wn-txt">שיתוף אחד שלכם עוזר יותר מכל פרסומת 🙏</p>
     <div class="acts"><button class="btn" type="button" data-a="share">${ico("share", "ico")} הזמנת חברים</button><button class="btn ghost" type="button" data-a="ok">אולי אחר כך</button></div>`;
-  const done = () => { store("whats-new", WHATS_NEW_ID); box.hidden = true; };
+  const done = () => { store("whats-new", "4.13"); box.hidden = true; };
   box.querySelector('[data-a="ok"]').onclick = done;
   box.querySelector('[data-a="share"]').onclick = () => { track("invite_card"); shareApp().then(shared => { if (shared) { done(); toast("תודה ששיתפתם! 💚"); } }); };
   box.hidden = false;
@@ -3667,6 +3734,173 @@ async function adminLogin() {
   } catch (e) { if (e && e.code !== "auth/popup-closed-by-user") toast("הכניסה לא הצליחה"); }
 }
 
+/* ---------- barcode scan: camera → product of this branch ---------- */
+// אנדרואיד (כרום) מזהה ברקוד לבד. באייפון אין – אז נטענת ספרייה קטנה (vendor/zxing), רק בפעם הראשונה שסורקים
+let bcStream = null, bcTimer = 0, bcBusy = false, bcDetect = null, bcLast = "", bcQty = 1;
+const BC_FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e", "code_128"];
+function codeOf(p) { return String(p.b || p.id).replace(/^s/, ""); }
+function byBarcode(code) {
+  code = String(code).replace(/\D/g, ""); if (!code) return null;
+  const want = new Set([code, code.replace(/^0+/, ""), code.padStart(13, "0")]);   // UPC (12) מול EAN (13)
+  for (const p of catalog.products) { const c = codeOf(p); if (want.has(c) || want.has(c.replace(/^0+/, ""))) return p; }
+  return null;
+}
+function loadScript(src) {
+  return new Promise((ok, bad) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => bad(new Error(src)); document.head.append(s); });
+}
+async function makeDetector() {
+  if ("BarcodeDetector" in window) {
+    try {
+      const have = await BarcodeDetector.getSupportedFormats();
+      const fm = BC_FORMATS.filter(f => have.includes(f));
+      if (fm.includes("ean_13")) { const d = new BarcodeDetector({ formats: fm }); return src => d.detect(src).then(r => r[0] && r[0].rawValue); }
+    } catch {}
+  }
+  if (!window.ZXingWASM) await loadScript("vendor/zxing/zxing-reader.js");
+  await ZXingWASM.prepareZXingModule({ overrides: { locateFile: (path, prefix) => path.endsWith(".wasm") ? new URL("vendor/zxing/" + path, location.href).href : prefix + path }, fireImmediately: true });
+  const cv = document.createElement("canvas"), ctx = cv.getContext("2d", { willReadFrequently: true });
+  const opts = { formats: ["EAN13", "EAN8", "UPCA", "UPCE", "Code128"], tryHarder: true, maxNumberOfSymbols: 1 };
+  return async v => {
+    // רק האזור שבמסגרת (רצועה באמצע), בגודל סביר – מהיר יותר בטלפונים ישנים
+    const w = v.videoWidth, h = v.videoHeight; if (!w || !h) return null;
+    const cw = Math.round(w * 0.9), ch = Math.round(Math.min(h * 0.5, cw * 0.6));
+    const sc = Math.min(1, 900 / cw);
+    cv.width = Math.round(cw * sc); cv.height = Math.round(ch * sc);
+    ctx.drawImage(v, (w - cw) / 2, (h - ch) / 2 - h * 0.05, cw, ch, 0, 0, cv.width, cv.height);
+    const r = await ZXingWASM.readBarcodes(ctx.getImageData(0, 0, cv.width, cv.height), opts);
+    return r[0] && r[0].isValid ? r[0].text : null;
+  };
+}
+function bcStop() {
+  clearTimeout(bcTimer); bcTimer = 0;
+  if (bcStream) { bcStream.getTracks().forEach(t => t.stop()); bcStream = null; }
+  $("bcVideo").srcObject = null;
+}
+function bcClose() { bcStop(); const d = $("bcDlg"); if (d.open) d.close(); }
+function bcBottom(...nodes) { const b = $("bcBottom"); b.textContent = ""; b.append(...nodes); }
+function bcTypeBtn() {
+  const t = Object.assign(document.createElement("button"), { type: "button", className: "bc-type", textContent: "הקלדת מספר הברקוד" });
+  t.onclick = bcManual; return t;
+}
+function bcManual() {
+  const f = document.createElement("form"); f.className = "bc-manual";
+  const inp = Object.assign(document.createElement("input"), { type: "text", inputMode: "numeric", placeholder: "למשל 7290004131074", autocomplete: "off", dir: "ltr" });
+  inp.setAttribute("aria-label", "מספר הברקוד"); inp.setAttribute("enterkeyhint", "search");
+  const go = Object.assign(document.createElement("button"), { type: "submit", className: "btn", textContent: "חיפוש" });
+  go.style.background = "var(--lime)"; go.style.color = "#171717";
+  f.append(inp, go);
+  f.onsubmit = e => { e.preventDefault(); const c = inp.value.replace(/\D/g, ""); if (c.length >= 6) bcFound(c); else inp.focus(); };
+  bcBottom(f); inp.focus();
+}
+async function openBarcode() {
+  if (!loaded) { toast("רגע, המחירים עוד נטענים"); return; }
+  const d = $("bcDlg"); d.classList.remove("paused"); $("bcHint").hidden = false; $("bcTorch").hidden = true; $("bcTorch").setAttribute("aria-pressed", "false");
+  bcBottom(bcTypeBtn()); bcLast = "";
+  if (!d.open) d.showModal();
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return bcNoCam("הטלפון לא מאפשר לאפליקציה להשתמש במצלמה.");
+  try {
+    bcStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+  } catch (e) {
+    return bcNoCam(e && e.name === "NotAllowedError" ? "צריך לאשר גישה למצלמה. אפשר לשנות בהגדרות הטלפון, או להקליד את מספר הברקוד." : "לא הצלחנו לפתוח את המצלמה.");
+  }
+  if (!d.open) return bcStop();
+  const v = $("bcVideo"); v.srcObject = bcStream; try { await v.play(); } catch {}
+  const track0 = bcStream.getVideoTracks()[0];
+  try { if (track0.getCapabilities && track0.getCapabilities().torch) $("bcTorch").hidden = false; } catch {}
+  try { bcDetect = bcDetect || await makeDetector(); } catch (e) { console.warn("barcode", e); return bcNoCam("לא הצלחנו לטעון את קורא הברקודים. בדקו את החיבור לאינטרנט, או הקלידו את המספר."); }
+  bcLoop();
+}
+function bcNoCam(msg) {
+  $("bcHint").hidden = true; $("bcDlg").classList.add("paused"); bcStop();
+  const p = Object.assign(document.createElement("p"), { className: "bc-err", textContent: msg });
+  bcBottom(p, bcTypeBtn());
+}
+function bcLoop() {
+  if (!bcStream) return;
+  bcTimer = setTimeout(async () => {
+    if (!bcStream || bcBusy) return bcLoop();
+    bcBusy = true;
+    let code = null; try { code = await bcDetect($("bcVideo")); } catch {}
+    bcBusy = false;
+    if (code && bcStream) return bcFound(code);
+    bcLoop();
+  }, 180);
+}
+$("bcTorch").onclick = async () => {
+  const t = bcStream && bcStream.getVideoTracks()[0]; if (!t) return;
+  const on = $("bcTorch").getAttribute("aria-pressed") !== "true";
+  try { await t.applyConstraints({ advanced: [{ torch: on }] }); $("bcTorch").setAttribute("aria-pressed", String(on)); } catch {}
+};
+function bcFound(code) {
+  bcLast = code;
+  if (navigator.vibrate) try { navigator.vibrate(40); } catch {}
+  bcStop(); $("bcDlg").classList.add("paused"); $("bcHint").hidden = true;
+  const p = byBarcode(code);
+  track(p ? "barcodeHit" : "barcodeMiss");
+  bcQty = 1; bcCard(p, code);
+}
+function bcCard(p, code) {
+  const card = document.createElement("div"); card.className = "bc-card" + (p ? "" : " miss");
+  const again = Object.assign(document.createElement("button"), { type: "button", className: "btn ghost", textContent: "סריקה נוספת" });
+  again.onclick = openBarcode;
+  if (!p) {
+    const hd = document.createElement("div"); hd.className = "hd";
+    const tx = document.createElement("div");
+    tx.append(Object.assign(document.createElement("div"), { className: "nm", textContent: `המוצר לא נמצא במחירון של ${branch ? branch.chainName + " " + branch.name : "הסניף"}` }),
+      Object.assign(document.createElement("div"), { className: "meta", textContent: `ברקוד ${code} · אולי הוא לא נמכר בסניף, או שהרשת לא פרסמה אותו` }));
+    hd.append(tx);
+    const acts = document.createElement("div"); acts.className = "acts";
+    const close = Object.assign(document.createElement("button"), { type: "button", className: "btn", textContent: "סגירה" }); close.onclick = bcClose;
+    acts.append(again, close); card.append(hd, acts);
+    return bcBottom(card);
+  }
+  const hd = document.createElement("div"); hd.className = "hd";
+  const tx = document.createElement("div");
+  tx.append(Object.assign(document.createElement("div"), { className: "nm", textContent: p.n }),
+    Object.assign(document.createElement("div"), { className: "meta", textContent: `ברקוד ${codeOf(p)}` + (catalog.branch ? ` · ${catalog.branch.chainName} ${catalog.branch.name}` : "") }));
+  hd.append(thumb(p), tx);
+  const pr = document.createElement("div"); pr.className = "pr";
+  const deal = p.pr && p.pr.q === 1 && !p.pr.m ? p.pr : null;
+  const b = document.createElement("b"); b.textContent = fmt(deal ? deal.x : p.p) + (p.k ? " לק\"ג" : ""); pr.append(b);
+  if (deal) pr.append(Object.assign(document.createElement("s"), { textContent: fmt(p.p) }));
+  const un = unitNorm(p); if (un && un.k !== "u") pr.append(Object.assign(document.createElement("span"), { className: "unit", textContent: `${fmt(un.v)} ${UNIT_TXT[un.k]}` }));
+  card.append(hd, pr);
+  const tag = promoTag(p, null, !!deal); if (tag) card.append(tag);
+  const it = inList(p.id);
+  if (it) card.append(Object.assign(document.createElement("div"), { className: "inlist", textContent: `✓ כבר ברשימה · כמות ${qtyText(it.qty, p)}` }));
+  const acts = document.createElement("div"); acts.className = "acts";
+  const add = Object.assign(document.createElement("button"), { type: "button", className: "btn lime" });
+  const label = () => { add.textContent = it ? "להוסיף עוד" : "הוספה לרשימה"; };
+  label();
+  const st = () => stepper(bcQty, p, q => { if (q <= 0) return; bcQty = q; const n = st(); stEl.replaceWith(n); stEl = n; });
+  let stEl = st();
+  add.onclick = () => { addProduct(p, bcQty, "barcode"); bcOk(p); };
+  acts.append(stEl, add);
+  const more = document.createElement("div"); more.className = "acts";
+  const close = Object.assign(document.createElement("button"), { type: "button", className: "btn ghost", textContent: "סגירה" }); close.onclick = bcClose;
+  more.append(again, close);
+  card.append(acts, more);
+  bcBottom(card);
+}
+// אחרי הוספה: הודעה קצרה וישר לסריקה הבאה (בסופר סורקים כמה מוצרים ברצף)
+function bcOk(p) {
+  const card = document.createElement("div"); card.className = "bc-card";
+  const it = inList(p.id);
+  card.append(Object.assign(document.createElement("div"), { className: "inlist", textContent: `✓ נוסף לרשימה: ${p.n}` + (it ? ` · כמות ${qtyText(it.qty, p)}` : "") }));
+  const acts = document.createElement("div"); acts.className = "acts";
+  const again = Object.assign(document.createElement("button"), { type: "button", className: "btn lime", textContent: "סריקה נוספת" }); again.onclick = openBarcode;
+  const done = Object.assign(document.createElement("button"), { type: "button", className: "btn ghost", textContent: "סיימתי" }); done.onclick = bcClose;
+  acts.append(again, done); card.append(acts);
+  bcBottom(card);
+}
+$("bcBtn").onclick = openBarcode;
+// עם ארבעה כפתורים בשורה, במסך צר הדוגמה נחתכת – משאירים רק את השאלה
+{ const mq = matchMedia("(max-width: 430px)"), set = () => { $("addInput").placeholder = mq.matches ? "מה חסר בבית?" : "מה חסר בבית? למשל: חלב 3%"; }; set(); mq.addEventListener("change", set); }
+$("bcClose").onclick = bcClose;
+$("bcDlg").addEventListener("close", bcStop);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && bcStream) bcClose(); });
+
 /* ---------- paste a list (from WhatsApp / notes): text → products ---------- */
 // כל שורה מותאמת למוצר מהמאגר, ואפשר לתקן את הטקסט, להחליף מוצר או להוריד שורה לפני ההוספה.
 let scanRows = [];
@@ -4004,7 +4238,8 @@ function drawDash(root, data) {
 
   bars("מוצרים שנוספו הכי הרבה", products.map(p => [p.n, p.c]), "(אנונימי, כל הזמן)");
   const NAMES = { search: "חיפוש", catalog: "מסך מוצרים", voice: "הוספה בקול", paste: "הדבקת רשימה", basket: "סל קבוע", deals: "הוספה ממבצעים", dealsView: "צפייה במבצעים",
-    history: "הוספה מהיסטוריה", historyView: "צפייה בהיסטוריה", compare: "השוואת סל", whatsapp: "שליחה בוואטסאפ", share: "רשימה משותפת" };
+    history: "הוספה מהיסטוריה", historyView: "צפייה בהיסטוריה", compare: "השוואת סל", whatsapp: "שליחה בוואטסאפ", share: "רשימה משותפת",
+    barcode: "הוספה בסריקת ברקוד", barcodeHit: "ברקוד שנמצא", barcodeMiss: "ברקוד שלא נמצא" };
   bars("שימוש בתכונות", Object.entries(total(otherDocs, "use")).sort((a, b) => b[1] - a[1]).map(([k, n]) => [NAMES[k] || k, n]), "(מאז גרסה 4.11)");
 
   bars("רשת שנבחרה", count(otherDocs, d => d.chain), "(בלעדיך)");

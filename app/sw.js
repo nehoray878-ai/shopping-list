@@ -1,11 +1,12 @@
 // שומר את האפליקציה במכשיר כדי שתיפתח מהר וגם בלי אינטרנט בסופר.
 // כשמעלים גרסה חדשה: מעלים את VERSION, והטלפונים יתעדכנו בפתיחה הבאה.
-const VERSION = "v43";
+const VERSION = "v44";
 const SHELL = "shell-" + VERSION;
 const DATA = "data-v1";       // הקטלוג: לא נמחק בין גרסאות, כדי שתמיד יהיו מחירים
 const IMG = "img-v1";
 const FONTS = "fonts-v1";
-const KEEP = [SHELL, DATA, IMG, FONTS];
+const LIB = "lib-v1";         // ספריות כבדות (קורא הברקודים): נשמרות פעם אחת, גם בין גרסאות
+const KEEP = [SHELL, DATA, IMG, FONTS, LIB];
 const SHELL_FILES = ["./", "index.html", "manifest.webmanifest", "icon-192-v2.png", "icon-512-v2.png", "icon-maskable-512-v2.png", "icon-180-v2.png"];
 const MAX_IMAGES = 300;       // תקרה לתמונות שמורות, כדי שהזיכרון לא יתמלא
 const MAX_DATA = 10;          // קבצי מחירים שמורים (סניפים שכבר לא בשימוש נמחקים)
@@ -31,6 +32,7 @@ self.addEventListener("fetch", e => {
   if (url.hostname === "fonts.gstatic.com") return e.respondWith(cacheFirst(req, FONTS, false));
   if (url.hostname === "fonts.googleapis.com") return e.respondWith(staleWhileRevalidate(req, FONTS, e));
   if (url.origin !== location.origin) return;
+  if (url.pathname.includes("/vendor/")) return e.respondWith(cacheFirst(req, LIB, false));
 
   // השוואת סל (?cmp=1): ישר מהרשת, בלי לשמור – כדי לא לדחוק את קבצי הסניף של המשתמש
   if (url.pathname.includes("/data/") && url.searchParams.has("cmp")) return;
