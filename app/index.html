@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.17">
+<meta name="app-version" content="4.18">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -742,7 +742,46 @@ html.big .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
   #addForm { gap: 4px; padding-inline: 8px 5px; }
   #addForm .mic, #addForm .go { width: 34px; height: 36px; border-radius: 10px; }
 }
+.bc-det { border: 0; background: transparent; color: var(--brand); font-weight: 700; font-size: .85rem; padding: 4px 0 0; }
+:root[data-theme="dark"] .bc-det { color: var(--lime); }
 .bc-err { width: min(100%, 420px); margin: 0; background: rgb(0 0 0 / .6); border-radius: 16px; padding: 14px; text-align: center; line-height: 1.5; }
+
+/* ===== product card ===== */
+.pc-top { position: relative; background: #fff; border-radius: var(--r-lg); display: grid; place-items: center; height: 190px; overflow: hidden; }
+.pc-top .pc-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 12px; border-radius: 0; background: #fff; }
+.pc-top .pc-img.ph { position: static; width: 110px; height: 110px; font-size: 3rem; border-radius: 24px; padding: 0; }
+.pc-top .sticker { top: 12px; inset-inline-start: 12px; font-size: 0.95rem; padding: 4px 10px; }
+.pc-nm { margin: 4px 0 0; font-size: 1.2rem; font-weight: 800; line-height: 1.3; }
+.pc-meta { margin: 0; color: var(--muted); font-size: 0.85rem; }
+.pc-price { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.pc-price b { font-size: 1.9rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.pc-price s { color: var(--muted); font-size: 1.05rem; }
+.pc-price .unit { color: var(--muted); font-size: 0.9rem; }
+.pc-chg { font-size: 0.88rem; margin-top: -6px; }
+.pc-deal { background: var(--promo-bg); color: var(--promo-fg); border-radius: var(--r-md); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.pc-deal .hd { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.pc-deal .lbl { background: var(--sticker); color: #171717; font-weight: 800; font-size: 0.78rem; border-radius: 8px; padding: 2px 8px; }
+.pc-deal .hd b { font-size: 1.2rem; font-weight: 900; }
+.pc-deal .t { font-size: 0.88rem; }
+.pc-deal .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pc-deal .chip { background: rgb(255 255 255 / .55); border-radius: 999px; padding: 3px 10px; font-size: 0.8rem; font-weight: 700; }
+:root[data-theme="dark"] .pc-deal .chip { background: rgb(0 0 0 / .25); }
+.pc-deal .chip.date, :root[data-theme="dark"] .pc-deal .chip.date { background: var(--sticker); color: #171717; }
+.pc-acts { display: flex; gap: 8px; align-items: center; }
+.pc-acts .btn { flex: 1; }
+.pc-acts .btn.lime { background: var(--lime); color: var(--on-lime); }
+.pc-acts .btn.fav { flex: none; }
+.pc-acts .btn.fav.on { color: var(--brand); border-color: var(--brand); }
+:root[data-theme="dark"] .pc-acts .btn.fav.on { color: var(--lime); border-color: var(--lime); }
+.pc-acts .inl { flex: 1; white-space: nowrap; justify-content: center; background: var(--done-bg); color: var(--done-fg); border-radius: var(--r-md); padding: 10px 8px; font-weight: 800; min-height: 44px; display: flex; align-items: center; }
+.pc-acts .stepper button { width: 40px; height: 44px; }
+.pc-alt { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: var(--surface); color: var(--fg); border-radius: var(--r-md); padding: 10px 12px; text-align: start; }
+.pc-alt .t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pc-alt .t b { font-weight: 700; }
+.pc-alt .t span { color: var(--down); font-size: 0.85rem; font-weight: 700; }
+.pc-alt .chev { color: var(--muted); width: 18px; height: 18px; flex: none; }
+.pc-go { width: 100%; }
+.pc-cmp .cmphd { min-height: 56px; cursor: default; }
 </style>
 </head>
 <body>
@@ -928,6 +967,7 @@ html.big .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
     <div class="spanel" id="basketPanel" hidden></div>
     <div class="spanel about" id="privacyPanel" hidden></div>
     <div class="spanel" id="scanPanel" hidden></div>
+    <div class="spanel" id="prodPanel" hidden></div>
     <div class="spanel about" id="legalPanel" hidden></div>
     <div class="spanel" id="feedbackPanel" hidden></div>
     <div class="spanel" id="adminPanel" hidden></div>
@@ -974,7 +1014,7 @@ const $ = id => document.getElementById(id);
 const LS_KEY = "shopping-list-v2";
 const fmt = n => "₪" + n.toFixed(2);
 const APP_VERSION = document.querySelector('meta[name="app-version"]').content;   // לעדכן ב-<head> בכל גרסה
-const WHATS_NEW_ID = "4.17";   // לשנות רק כשיש כרטיס "מה חדש" חדש להציג
+const WHATS_NEW_ID = "4.18";   // לשנות רק כשיש כרטיס "מה חדש" חדש להציג
 
 /* ---------- icons (one stroke style everywhere, instead of emoji) ---------- */
 const ICON_PATHS = {
@@ -1250,7 +1290,14 @@ function thumb(p, name) {
   }
   return placeholder(p ? p.n : name);
 }
-function sticker(active) { return Object.assign(document.createElement("span"), { className: "sticker", textContent: active ? "✓ מבצע" : "מבצע" }); }
+// תגית על התמונה: מה המבצע עצמו ("3 ב-19.90", "‎-25%"), לא רק "מבצע"
+function stickerText(p) {
+  const pr = p && p.pr; if (!pr) return "מבצע";
+  if (pr.q > 1 && !isKg(p)) return `${pr.q} ב-${num(pr.x)}`;
+  const pct = p.p ? Math.round((1 - pr.x / pr.q / p.p) * 100) : 0;
+  return pct >= 5 && pct < 90 ? `‎-${pct}%` : "מבצע";
+}
+function sticker(active, p) { return Object.assign(document.createElement("span"), { className: "sticker", textContent: (active ? "✓ " : "") + stickerText(p) }); }
 const num = x => Number.isInteger(x) ? String(x) : x.toFixed(2);
 function promoShort(pr, p) {
   if (pr.q > 1) return `${pr.q} ב-${num(pr.x)} ₪`;
@@ -1364,7 +1411,7 @@ function row(it) {
   chk.innerHTML = `<span>${checkSvg}</span>`; chk.onclick = () => toggle(it.id);
   const cost = p ? lineCost(p, it.qty) : 0, regular = p ? p.p * it.qty : 0;
   const promoActive = p && p.pr && cost < regular - 0.005;
-  if (p && p.pr && !it.done) pic.append(sticker(promoActive));
+  if (p && p.pr && !it.done) pic.append(sticker(promoActive, p));
   pic.append(chk);
 
   const body = document.createElement("button"); body.type = "button"; body.className = "body"; body.onclick = () => toggle(it.id);
@@ -1833,8 +1880,9 @@ function cardFor(p) {
   star.innerHTML = ico("star", "ico", isFav(p.id)); star.setAttribute("aria-pressed", isFav(p.id) ? "true" : "false"); star.setAttribute("aria-label", (isFav(p.id) ? "הסרה מהסל הקבוע: " : "הוספה לסל הקבוע: ") + p.n);
   star.onclick = () => toggleFav(p);
   const im = document.createElement("div"); im.className = "img";
-  im.append(thumb(p)); if (p.pr) im.append(sticker(it && it.qty >= p.pr.q && promoOk(p.pr)));
-  const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = p.n;
+  im.append(thumb(p)); if (p.pr) im.append(sticker(it && it.qty >= p.pr.q && promoOk(p.pr), p));
+  im.onclick = () => openProduct(p); im.setAttribute("role", "button"); im.setAttribute("aria-label", "פרטי המוצר: " + p.n);
+  const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = p.n; nm.onclick = () => openProduct(p);
   const r = document.createElement("div"); r.className = "row";
   const deal = p.pr && p.pr.q === 1 && !p.pr.m ? p.pr : null;   // מבצע פשוט: מציגים את מחיר המבצע עצמו
   const pr = document.createElement("div"); pr.className = "pr"; pr.textContent = fmt(deal ? deal.x : p.p);
@@ -2166,6 +2214,12 @@ function recurAfterTrip(done) {
 function openRecurPanel(it) {
   const box = $("recurPanel"); box.textContent = "";
   const cur = recOf(it);
+  const ip = product(it);
+  if (ip) {
+    const pb = document.createElement("button"); pb.type = "button"; pb.className = "mi pc-open";
+    menuItem(pb, "info", "פרטי המוצר, המבצע והמחיר בסניפים אחרים"); pb.onclick = () => openProduct(ip);
+    box.append(pb);
+  }
   // הערה למוצר
   const nh = Object.assign(document.createElement("h4"), { className: "opt-h", textContent: "הערה" });
   const nf = document.createElement("form"); nf.className = "noteedit";
@@ -2571,7 +2625,8 @@ function dealRow(p) {
   const r = document.createElement("div"); r.className = "drow" + (it ? " inlist" : "");
   const deal = p.pr && p.pr.q === 1 && !p.pr.m ? p.pr : null;
   const col = document.createElement("div"); col.className = "col";
-  col.append(Object.assign(document.createElement("span"), { className: "nm", textContent: p.n }));
+  const dn = Object.assign(document.createElement("span"), { className: "nm", textContent: p.n }); dn.onclick = () => openProduct(p);
+  col.append(dn);
   const tag = promoTag(p, it ? it.qty : null, !!deal); if (tag) col.append(tag);
   const end = document.createElement("div"); end.className = "end";
   const price = document.createElement("span"); price.className = "price";
@@ -2587,7 +2642,8 @@ function dealRow(p) {
     add.setAttribute("aria-label", "הוספה לרשימה: " + p.n); add.onclick = () => addProduct(p, 1, "deals");
     end.append(add);
   }
-  r.append(thumb(p), col, end);
+  const th = thumb(p); th.onclick = () => openProduct(p);
+  r.append(th, col, end);
   return r;
 }
 // סליידר: עמודות של 3 שורות, והעמודה הבאה מציצה מהצד
@@ -2664,7 +2720,7 @@ $("dealsForm").addEventListener("submit", e => { e.preventDefault(); $("dealsInp
 $("dealsMore").onclick = () => { dealsShown += 40; renderDeals(); };
 
 /* ---------- settings sheet ---------- */
-const SHEET_PANELS = ["storePanel", "cmpPanel", "basketPanel", "privacyPanel", "scanPanel", "legalPanel", "feedbackPanel", "adminPanel", "sheetMenu", "listPanel", "orderPanel", "sharePanel", "backupBox", "aboutBox", "recurPanel", "recurList", "navPanel"];
+const SHEET_PANELS = ["prodPanel", "storePanel", "cmpPanel", "basketPanel", "privacyPanel", "scanPanel", "legalPanel", "feedbackPanel", "adminPanel", "sheetMenu", "listPanel", "orderPanel", "sharePanel", "backupBox", "aboutBox", "recurPanel", "recurList", "navPanel"];
 function menuItem(btn, icon, label, end = ico("chev", "ico chev")) {
   btn.innerHTML = ico(icon) + `<span class="lbl"></span>` + end;
   btn.querySelector(".lbl").textContent = label;
@@ -3047,13 +3103,27 @@ function renderWhatsNew() {
   const veteran = read(LS_KEY) != null || read("history") != null || read("favs") != null;
   if (!veteran) { store("whats-new", WHATS_NEW_ID); return; }
   const box = $("whatsNew");
+  // מי שכבר ראה את כרטיס הסריקה (4.17) – רואה את כרטיס המוצר
+  if (read("whats-new") === "4.17") {
+    box.innerHTML = `<div class="wn-hd"><span class="wn-badge">✨</span><h2 id="wnTitle">חדש: כל הפרטים על מוצר</h2></div>
+      <p class="wn-txt">לוחצים על תמונה של מוצר (או ⋯ ברשימה ← "פרטי המוצר") ורואים:</p>
+      <ul>
+        <li>המבצע, עד מתי הוא בתוקף וכמה יוצאת כל יחידה</li>
+        <li>כמה המוצר עולה בסניפים אחרים באזור – ואיפה הכי זול</li>
+        <li>חלופה זולה יותר, אם יש</li>
+      </ul>
+      <p class="wn-txt">ועל התמונות של המוצרים מופיע עכשיו המבצע עצמו, למשל "3 ב-20".</p>
+      <div class="acts"><button class="btn" type="button" data-a="ok">מעולה</button></div>`;
+    box.querySelector('[data-a="ok"]').onclick = () => { store("whats-new", WHATS_NEW_ID); box.hidden = true; };
+    box.hidden = false; return;
+  }
   // מי שכבר ענה על ההזמנה לשתף (4.13) – רואה את החידוש: סריקת ברקוד
   if (read("whats-new") === "4.13") {
     box.innerHTML = `<div class="wn-hd"><span class="wn-badge">✨</span><h2 id="wnTitle">חדש: סריקת ברקוד</h2></div>
       <p class="wn-txt">בכפתור הברקוד שליד המיקרופון: מכוונים את המצלמה לברקוד של מוצר ורואים מיד כמה הוא עולה בסניף שלכם, אם יש עליו מבצע – ומוסיפים לרשימה בלחיצה.</p>
       <p class="wn-txt">נוח במיוחד כשמשהו נגמר בבית: סורקים את האריזה הריקה וזהו.</p>
       <div class="acts"><button class="btn" type="button" data-a="try">לנסות עכשיו</button><button class="btn ghost" type="button" data-a="ok">הבנתי</button></div>`;
-    const fin = () => { store("whats-new", WHATS_NEW_ID); box.hidden = true; };
+    const fin = () => { store("whats-new", "4.17"); box.hidden = true; };
     box.querySelector('[data-a="ok"]').onclick = fin;
     box.querySelector('[data-a="try"]').onclick = () => { fin(); openBarcode(); };
     box.hidden = false; return;
@@ -3734,6 +3804,173 @@ async function adminLogin() {
   } catch (e) { if (e && e.code !== "auth/popup-closed-by-user") toast("הכניסה לא הצליחה"); }
 }
 
+/* ---------- product card: everything about one product (tap on a product) ---------- */
+function bigThumb(p) {
+  const t = thumb(p);
+  // רמי לוי: יש גם תמונה גדולה יותר; אם אין – חוזרים לקטנה
+  if (t.tagName === "IMG" && /\/small\.jpg$/.test(t.src)) {
+    const small = t.src; t.onerror = () => { if (t.src !== small) t.src = small; else t.replaceWith(placeholder(p.n)); };
+    t.src = small.replace(/small\.jpg$/, "medium.jpg");
+  }
+  t.classList.add("pc-img"); return t;
+}
+// מוצר עם קוד פנימי של רשת (s<רשת>:<קוד>) – משווים רק בסניפים של אותה רשת
+function codeAndOnly(p) {
+  const m = typeof p.id === "string" ? p.id.slice(1).match(/^([a-z]+):(.+)$/) : null;
+  return m ? { code: m[2], only: m[1] } : { code: codeOf(p), only: null };
+}
+// מחיר ליחידה בפועל: מבצע בלי תנאי של סכום (2 ב-10 = 5 ₪ ליחידה)
+const branchEff = (p, pr) => pr && !pr.m ? Math.min(p, pr.x / pr.q) : p;
+function dealBox(p) {
+  const pr = p.pr; if (!pr) return null;
+  const box = document.createElement("div"); box.className = "pc-deal";
+  const hd = document.createElement("div"); hd.className = "hd";
+  hd.append(Object.assign(document.createElement("span"), { className: "lbl", textContent: "מבצע בסניף" }),
+    Object.assign(document.createElement("b"), { textContent: promoShort(pr, p) }));
+  box.append(hd);
+  if (pr.t) box.append(Object.assign(document.createElement("div"), { className: "t", textContent: pr.t }));
+  const chips = document.createElement("div"); chips.className = "chips";
+  const chip = (t, cls = "") => chips.append(Object.assign(document.createElement("span"), { className: "chip " + cls, textContent: t }));
+  if (pr.e) chip(`בתוקף עד ${pr.e}`, "date");
+  if (pr.q > 1 && !isKg(p)) chip(`כל יחידה יוצאת ${fmt(pr.x / pr.q)}`);
+  if (pr.l) chip(`מוגבל ל-${pr.l} ${isKg(p) ? "ק\"ג" : "יח'"} לקנייה`);
+  if (pr.m) chip(`בקנייה מעל ${pr.m} ₪`);
+  if (chips.childNodes.length) box.append(chips);
+  return box;
+}
+let pcProduct = null;
+function openProduct(p) {
+  if (!p) return;
+  pcProduct = p; track("productCard");
+  sheetShow("prodPanel", "פרטי המוצר"); $("sheetBack").hidden = true;
+  renderProduct();
+}
+function renderProduct() {
+  const p = pcProduct, box = $("prodPanel"); box.textContent = "";
+  const top = document.createElement("div"); top.className = "pc-top";
+  top.append(bigThumb(p));
+  if (p.pr) top.append(sticker(false, p));
+  const nm = Object.assign(document.createElement("h3"), { className: "pc-nm", textContent: p.n });
+  const { code } = codeAndOnly(p);
+  const meta = [p.d, p.g, /^\d{6,}$/.test(code) ? `ברקוד ${code}` : ""].filter(Boolean).join(" · ");
+  box.append(top, nm, Object.assign(document.createElement("div"), { className: "pc-meta", textContent: meta }));
+
+  // מחיר
+  const deal = p.pr && p.pr.q === 1 && !p.pr.m ? p.pr : null;
+  const pr = document.createElement("div"); pr.className = "pc-price";
+  pr.append(Object.assign(document.createElement("b"), { textContent: fmt(deal ? deal.x : p.p) + (p.k ? " לק\"ג" : "") }));
+  if (deal) pr.append(Object.assign(document.createElement("s"), { textContent: fmt(p.p) }));
+  const un = unitNorm(p); if (un && un.k !== "u") pr.append(Object.assign(document.createElement("span"), { className: "unit", textContent: `${fmt(deal ? un.v * deal.x / p.p : un.v)} ${UNIT_TXT[un.k]}` }));
+  box.append(pr);
+  const chg = chgTag(p); if (chg) { chg.classList.add("pc-chg"); box.append(chg); }
+  if (p.o) box.append(Object.assign(document.createElement("div"), { className: "pc-meta", textContent: "מחיר מאתר רמי לוי אונליין – לא במחירון הסניף" }));
+  const db = dealBox(p); if (db) box.append(db);
+
+  // כמות והוספה
+  const it = inList(p.id);
+  const acts = document.createElement("div"); acts.className = "pc-acts";
+  if (it) {
+    acts.append(Object.assign(document.createElement("span"), { className: "inl", textContent: "✓ ברשימה" }), stepper(it.qty, p, q => { setQty(it.id, q); renderProduct(); }));
+  } else {
+    const add = Object.assign(document.createElement("button"), { type: "button", className: "btn lime", textContent: "הוספה לרשימה" });
+    add.onclick = () => { addProduct(p, 1, "productCard"); renderProduct(); };
+    acts.append(add);
+  }
+  const fav = document.createElement("button"); fav.type = "button"; fav.className = "btn ghost fav" + (isFav(p.id) ? " on" : "");
+  fav.innerHTML = ico("star", "ico", isFav(p.id)) + `<span></span>`; fav.querySelector("span").textContent = "סל קבוע"; fav.setAttribute("aria-pressed", String(isFav(p.id)));
+  fav.onclick = () => { toggleFav(p); renderProduct(); };
+  acts.append(fav);
+  box.append(acts);
+
+  // חלופה זולה יותר
+  let alt = cheaperAlt(p);
+  // עם המבצע, המוצר עצמו אולי כבר זול יותר מהחלופה
+  if (alt && p.pr && !p.pr.m && un) { const a = unitNorm(alt.c); if (a && a.v >= un.v * branchEff(p.p, p.pr) / p.p * 0.95) alt = null; }
+  if (alt) {
+    box.append(Object.assign(document.createElement("h4"), { className: "opt-h", textContent: "חלופה זולה יותר" }));
+    const a = document.createElement("button"); a.type = "button"; a.className = "pc-alt";
+    const tx = document.createElement("span"); tx.className = "t";
+    tx.append(Object.assign(document.createElement("b"), { textContent: alt.c.n }), Object.assign(document.createElement("span"), { textContent: `${fmt(alt.c.p)} · זול בכ-${alt.save}% (במחיר ${alt.unit})` }));
+    a.append(thumb(alt.c), tx); a.insertAdjacentHTML("beforeend", ico("chev", "ico chev"));
+    a.onclick = () => openProduct(alt.c);
+    box.append(a);
+  }
+
+  // בסניפים אחרים
+  box.append(Object.assign(document.createElement("h4"), { className: "opt-h", textContent: "המחיר בסניפים אחרים" }));
+  const cmp = document.createElement("div"); box.append(cmp);
+  if (pcCmpReady()) pcCompare(cmp, p);
+  else {
+    const go = Object.assign(document.createElement("button"), { type: "button", className: "btn ghost pc-go", textContent: "להשוות מחיר בסניפים באזור" });
+    go.onclick = () => pcCompare(cmp, p);
+    cmp.append(go, Object.assign(document.createElement("p"), { className: "pc-meta", textContent: "הסניפים באזור שלכם מכל הרשתות (אפשר לשנות במסך השוואת הסל)." }));
+  }
+}
+function pcRows() {
+  const sel = (cmpSel || defaultCmp()).filter(([c, id]) => storeRow(c, id) && !(c === branch.chain && id === branch.id));
+  return [[branch.chain, branch.id], ...sel];
+}
+// אם הקבצים כבר נטענו (למשל אחרי השוואת סל) – מציגים מיד, בלי לחיצה
+function pcCmpReady() {
+  if (!storesIdx || !branch) return false;
+  return pcRows().every(([c, id]) => cmpCache.has(`data/chains/${c}.json`) && cmpCache.has(`data/branches/${c}/${id}.json`));
+}
+function pcCompare(box, p) {
+  box.textContent = ""; box.append(Object.assign(document.createElement("p"), { className: "pc-meta", textContent: "בודקים בסניפים…" }));
+  track("productCompare");
+  loadStores().then(() => {
+    const rows = pcRows(), { code, only } = codeAndOnly(p), res = new Map();
+    const list = document.createElement("div"); list.className = "cmplist pc-cmp";
+    const draw = () => {
+      if (pcProduct !== p) return;
+      box.textContent = ""; list.textContent = "";
+      const ok = rows.filter(r => { const x = res.get(cmpKey(...r)); return x && x.p != null; })
+        .sort((a, b) => res.get(cmpKey(...a)).eff - res.get(cmpKey(...b)).eff);
+      const rest = rows.filter(r => !ok.includes(r));
+      const best = ok.length > 1 ? res.get(cmpKey(...ok[0])).eff : null;
+      const mine = res.get(cmpKey(branch.chain, branch.id));
+      for (const [c, id] of [...ok, ...rest]) {
+        const key = cmpKey(c, id), r = res.get(key), ch = chainOf(c), st = storeRow(c, id);
+        const isCur = c === branch.chain && id === branch.id;
+        const row = document.createElement("div"); row.className = "cmprow" + (isCur ? " cur" : "") + (r && r.p != null && best != null && r.eff <= best + 0.005 ? " best" : "");
+        row.style.setProperty("--c", ch.color);
+        const hd = document.createElement("div"); hd.className = "cmphd";
+        hd.innerHTML = '<span class="bar"></span><span class="t"><b></b><span></span></span><span class="v"><b></b><span></span></span>';
+        hd.querySelector(".t b").textContent = `${ch.name} ${st[1]}`;
+        const vb = hd.querySelector(".v b"), vs = hd.querySelector(".v span");
+        const info = [isCur ? "הסניף שלך" : st[2]];
+        if (!r) vb.textContent = "…";
+        else if (r.err) vb.textContent = "לא זמין";
+        else if (r.p == null) { vb.textContent = "—"; vs.textContent = "לא נמכר"; }
+        else {
+          vb.textContent = fmt(r.eff);
+          if (r.pr) info.push("מבצע: " + promoShort(r.pr, { p: r.p }) + (r.eff < r.p - 0.005 ? ` · רגיל ${fmt(r.p)}` : ""));
+          if (!isCur && mine && mine.p != null) {
+            const d = r.eff - mine.eff;
+            if (Math.abs(d) >= 0.05) { vs.textContent = d < 0 ? `זול ב-${fmt(-d)}` : `יקר ב-${fmt(d)}`; vs.className = d < 0 ? "good" : "bad"; }
+            else vs.textContent = "אותו מחיר";
+          }
+        }
+        hd.querySelector(".t span").textContent = info.filter(Boolean).join(" · ");
+        row.append(hd); list.append(row);
+      }
+      box.append(Object.assign(document.createElement("p"), { className: "pc-meta", textContent: "מחיר ליחידה" + (p.k ? " (לק\"ג)" : "") + ", כולל מבצעים – בקנייה בכמות של המבצע." }), list);
+      if (ok.length > 1) {
+        const b = res.get(cmpKey(...ok[0]));
+        if (mine && mine.p != null && mine.eff - b.eff >= 0.05) box.append(Object.assign(document.createElement("p"), { className: "pc-meta", textContent: `הכי זול: ${chainOf(ok[0][0]).name} ${storeRow(...ok[0])[1]} – חיסכון של ${fmt(mine.eff - b.eff)} ליחידה` }));
+      }
+    };
+    draw();
+    for (const [c, id] of rows) {
+      if (only && only !== c) { res.set(cmpKey(c, id), { p: null }); continue; }
+      Promise.all([cmpGet(`data/chains/${c}.json`), cmpGet(`data/branches/${c}/${id}.json`)])
+        .then(([chain, br]) => { const r = branchLookup(chain, br)(code); res.set(cmpKey(c, id), r ? { ...r, eff: branchEff(r.p, r.pr) } : { p: null }); })
+        .catch(() => res.set(cmpKey(c, id), { err: true }))
+        .then(draw);
+    }
+  }).catch(() => { box.textContent = ""; box.append(Object.assign(document.createElement("p"), { className: "pc-meta", textContent: "אין חיבור לאינטרנט. נסו שוב בעוד רגע." })); });
+}
+
 /* ---------- barcode scan: camera → product of this branch ---------- */
 // אנדרואיד (כרום) מזהה ברקוד לבד. באייפון אין – אז נטענת ספרייה קטנה (vendor/zxing), רק בפעם הראשונה שסורקים
 let bcStream = null, bcTimer = 0, bcBusy = false, bcDetect = null, bcLast = "", bcQty = 1;
@@ -3860,6 +4097,8 @@ function bcCard(p, code) {
   tx.append(Object.assign(document.createElement("div"), { className: "nm", textContent: p.n }),
     Object.assign(document.createElement("div"), { className: "meta", textContent: `ברקוד ${codeOf(p)}` + (catalog.branch ? ` · ${catalog.branch.chainName} ${catalog.branch.name}` : "") }));
   hd.append(thumb(p), tx);
+  const det = Object.assign(document.createElement("button"), { type: "button", className: "bc-det", textContent: "פרטים והשוואה בין סניפים ›" });
+  det.onclick = () => openProduct(p); tx.append(det);
   const pr = document.createElement("div"); pr.className = "pr";
   const deal = p.pr && p.pr.q === 1 && !p.pr.m ? p.pr : null;
   const b = document.createElement("b"); b.textContent = fmt(deal ? deal.x : p.p) + (p.k ? " לק\"ג" : ""); pr.append(b);
@@ -4239,7 +4478,7 @@ function drawDash(root, data) {
   bars("מוצרים שנוספו הכי הרבה", products.map(p => [p.n, p.c]), "(אנונימי, כל הזמן)");
   const NAMES = { search: "חיפוש", catalog: "מסך מוצרים", voice: "הוספה בקול", paste: "הדבקת רשימה", basket: "סל קבוע", deals: "הוספה ממבצעים", dealsView: "צפייה במבצעים",
     history: "הוספה מהיסטוריה", historyView: "צפייה בהיסטוריה", compare: "השוואת סל", whatsapp: "שליחה בוואטסאפ", share: "רשימה משותפת",
-    barcode: "הוספה בסריקת ברקוד", barcodeHit: "ברקוד שנמצא", barcodeMiss: "ברקוד שלא נמצא" };
+    barcode: "הוספה בסריקת ברקוד", productCard: "כרטיס מוצר", productCompare: "השוואת מוצר בין סניפים", barcodeHit: "ברקוד שנמצא", barcodeMiss: "ברקוד שלא נמצא" };
   bars("שימוש בתכונות", Object.entries(total(otherDocs, "use")).sort((a, b) => b[1] - a[1]).map(([k, n]) => [NAMES[k] || k, n]), "(מאז גרסה 4.11)");
 
   bars("רשת שנבחרה", count(otherDocs, d => d.chain), "(בלעדיך)");
