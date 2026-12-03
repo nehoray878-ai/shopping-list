@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.19">
+<meta name="app-version" content="4.20">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -2980,10 +2980,10 @@ function loadScript(src) {
 }
 async function ensureFirebase() {
   if (db) return db;
-  // ?cors=1 + crossOrigin: כדי שתקלה בספרייה תדווח עם פרטים ולא "Script error.". הכתובת שונה מהעותק הישן ששמור בטלפון
-  await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-app-compat.js?cors=1`);
-  await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-firestore-compat.js?cors=1`);
-  await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-auth-compat.js?cors=1`);
+  // ?cors=2 + crossOrigin (cors=1 נשמר בטלפונים בגרסאות 4.17–4.19 בלי הרשאה): כדי שתקלה בספרייה תדווח עם פרטים ולא "Script error.". הכתובת שונה מהעותק הישן ששמור בטלפון
+  await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-{f}-compat.js?cors=2`);
+  await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-{f}-compat.js?cors=2`);
+  await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-{f}-compat.js?cors=2`);
   firebase.initializeApp(FIREBASE_CONFIG);
   db = firebase.firestore();
   try { await db.enablePersistence({ synchronizeTabs: true }); } catch {}
@@ -3041,7 +3041,8 @@ async function connect(code, uploadLocal) {
 }
 
 function newCode() { let c = ""; const r = crypto.getRandomValues(new Uint32Array(10)); for (const x of r) c += CODE_ABC[x % CODE_ABC.length]; return c; }
-function shareLink() { return location.origin + location.pathname + "?list=" + listCode; }
+// קישור להצטרפות לרשימה המשותפת. לא shareLink – זה השם של קישור "הרשימה כמוצרים", ושם כפול דורס את הפונקציה
+function familyLink() { return location.origin + location.pathname + "?list=" + listCode; }
 
 function renderSharePanel() {
   const panel = $("sharePanel"); panel.textContent = "";
@@ -3053,10 +3054,10 @@ function renderSharePanel() {
     const p2 = document.createElement("p"); p2.textContent = "כדי לצרף את אמא או בן משפחה: שלחו את הקישור. אם האפליקציה כבר מותקנת אצלם, הם יכולים גם להקליד את הקוד תחת \"שיתוף הרשימה\".";
     const row = document.createElement("div"); row.className = "row2";
     const wa = document.createElement("a"); wa.className = "btn"; wa.style.textDecoration = "none"; wa.textContent = "שליחה בוואטסאפ";
-    wa.href = "https://wa.me/?text=" + encodeURIComponent(`הצטרפו לרשימת הקניות שלנו ב-SmartSal 🛒\n${shareLink()}\nקוד הרשימה: ${listCode}`);
+    wa.href = "https://wa.me/?text=" + encodeURIComponent(`הצטרפו לרשימת הקניות שלנו ב-SmartSal 🛒\n${familyLink()}\nקוד הרשימה: ${listCode}`);
     wa.target = "_blank"; wa.rel = "noopener";
     const cp = document.createElement("button"); cp.type = "button"; cp.className = "btn ghost"; cp.textContent = "העתקת קישור";
-    cp.onclick = async () => { try { await navigator.clipboard.writeText(shareLink()); toast("הקישור הועתק"); } catch { toast(shareLink()); } };
+    cp.onclick = async () => { try { await navigator.clipboard.writeText(familyLink()); toast("הקישור הועתק"); } catch { toast(familyLink()); } };
     row.append(wa, cp);
     const leave = document.createElement("button"); leave.type = "button"; leave.className = "linkbtn"; leave.textContent = "יציאה מהרשימה המשותפת";
     let sure = false;
@@ -4211,7 +4212,8 @@ function byBarcode(code) {
   for (const p of catalog.products) { const c = codeOf(p); if (want.has(c) || want.has(c.replace(/^0+/, ""))) return p; }
   return null;
 }
-function loadScript(src) {
+// סקריפט מהאתר עצמו (סורק הברקודים). שם נפרד מ-loadScript של Firebase – שם כפול דורס את הפונקציה
+function loadLocalScript(src) {
   return new Promise((ok, bad) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => bad(new Error(src)); document.head.append(s); });
 }
 async function makeDetector() {
@@ -4222,7 +4224,7 @@ async function makeDetector() {
       if (fm.includes("ean_13")) { const d = new BarcodeDetector({ formats: fm }); return src => d.detect(src).then(r => r[0] && r[0].rawValue); }
     } catch {}
   }
-  if (!window.ZXingWASM) await loadScript("vendor/zxing/zxing-reader.js");
+  if (!window.ZXingWASM) await loadLocalScript("vendor/zxing/zxing-reader.js");
   await ZXingWASM.prepareZXingModule({ overrides: { locateFile: (path, prefix) => path.endsWith(".wasm") ? new URL("vendor/zxing/" + path, location.href).href : prefix + path }, fireImmediately: true });
   const cv = document.createElement("canvas"), ctx = cv.getContext("2d", { willReadFrequently: true });
   const opts = { formats: ["EAN13", "EAN8", "UPCA", "UPCE", "Code128"], tryHarder: true, maxNumberOfSymbols: 1 };
