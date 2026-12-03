@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.23">
+<meta name="app-version" content="4.24">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -3431,6 +3431,7 @@ function buildCatalog(base, chain, br, sel, pop = {}) {
   const products = [], seen = new Set();
   for (const b of base.products) {
     const c = b.b || String(b.id);
+    if (sel.chain !== "ramilevy" && /^\d{1,4}$/.test(c)) continue;   // קוד קצר ברשת אחרת – מוצר אחר עם אותו מספר (נוסף למטה עם השם של הרשת, אם יש)
     let p = price.get(c), o = 0;
     // מוצר שלא במחירון הסניף (רק ברמי לוי): נשאר, עם המחיר מהאתר – מסומן בבירור, אחרי מוצרי הסניף בחיפוש, ולא נבחר אוטומטית
     if (p == null) { if (sel.chain !== "ramilevy") continue; p = b.p; o = 1; }
@@ -3794,6 +3795,7 @@ function basketEntries() {
       if (m) { only = m[1]; code = m[2]; } else code = it.pid.slice(1);
     }
     if (p && typeof p.id === "string") { const m = p.id.slice(1).match(/^([a-z]+):(.+)$/); if (m) { only = m[1]; code = m[2]; } }
+    if (!only && code && /^\d{1,4}$/.test(code)) only = "ramilevy";   // קוד קצר (ירקות, פירות) – קוד פנימי של רמי לוי. ברשת אחרת אותו מספר הוא מוצר אחר
     if (code) out.push({ code, only, qty: it.qty || 1, k: p ? p.k : 0, name: it.name });
   }
   return out;
@@ -3813,12 +3815,14 @@ function sizeOf(n) {
 const subToks = n => norm(n).replace(/\d+(\.\d+)?/g, " ").split(" ").filter(w => w.length > 1 && !/^(גר|גרם|ליטר|לי|מל|יח|קג|בדצ|בדץ|ארוז|במשקל|מהדרין|ישראל|רמי|לוי|רמילוי|שופרסל|ויקטורי|יוחננוף|קרפור|אושר|עד)$/.test(w))
   .map(w => loose(w).replace(/(ת|מ)$/, "") || loose(w));
 const subIdx = new WeakMap();
+const PACK = ["צנצנת", "שקית", "בקבוק", "פחית", "קרטון"];
 const SUB_OTHER = /צ.?יפס|חטיף|מיובש|קפוא|מעושן|ממרח|במילוי|ירושלמי|מטוגן|תרכיז|אבקה|אבקת|אורגני|דינוזאור/;
 function subIndex(chain, br) {
   if (subIdx.has(br)) return subIdx.get(br);
   const miss = new Set(br.miss.map(i => chain.codes[i])), idx = new Map();
   const add = c => {
-    const nm = baseInfo.get(c) || chain.names[c]; if (!nm || !nm[0]) return;
+    // קוד קצר ברשת שאינה רמי לוי: רק השם של הרשת עצמה (אותו מספר ברמי לוי הוא מוצר אחר)
+    const nm = chain.key !== "ramilevy" && /^\d{1,4}$/.test(c) ? chain.names[c] : baseInfo.get(c) || chain.names[c]; if (!nm || !nm[0]) return;
     const t = subToks(nm[0]); if (!t.length) return;
     const x = { c, n: nm[0], k: nm[1] ? 1 : 0, t, s: sizeOf(nm[0]) };
     if (!idx.has(t[0])) idx.set(t[0], []); idx.get(t[0]).push(x);
@@ -3840,6 +3844,7 @@ function findSub(e, chain, br, look) {
     if (s && x.s && s.k !== x.s.k) continue;
     const shared = x.t.filter(w => want.has(w)).length;
     const xp = (/(\d+(?:\.\d+)?)%/.exec(x.n) || [])[1];
+    if (PACK.some(w => en.includes(w) !== norm(x.n).includes(w))) continue;   // צנצנת מול שקית, בקבוק מול קרטון
     const sc = shared / t.length - (x.t.length - shared) * 0.06 + (s && x.s ? 0.1 : 0) - (pct && xp && pct !== xp ? 0.25 : 0);   // 3% מול 1%
     if (sc > bs) { bs = sc; best = x; }
   }
@@ -3880,17 +3885,25 @@ function renderCompare() {
   const rows = [[branch.chain, branch.id], ...sel];
   const sum = document.createElement("div"); sum.className = "cmpsum";
   sum.innerHTML = `המחיר של <b>${entries.length} המוצרים ברשימה</b> בכל סניף, כולל מבצעים.` + (free ? ` ${free} פריטים שנכתבו בלי מוצר מהמאגר לא נכללים.` : "") +
-    ` ההפרש מחושב רק על מוצרים שנמכרים בשני הסניפים. כשאין בסניף את אותו מוצר בדיוק (למשל ירקות, ביצים ועוף) – משווים למוצר הכי דומה, ומסמנים "דומים".`;
+    ` בכל סניף משווים רק את המוצרים שנמצאו גם אצלך וגם שם – מה שחסר לא נכנס לחשבון. כשאין את אותו מוצר בדיוק (למשל ירקות ועוף) – משווים למוצר הכי דומה, ומסמנים "דומים".`;
   const list = document.createElement("div"); list.className = "cmplist";
   panel.append(sum, list);
   const res = new Map();
   const draw = () => {
     list.textContent = "";
     const mine = res.get(cmpKey(branch.chain, branch.id));
+    // משווים רק את המוצרים שנמצאו גם בסניף שלך וגם בסניף האחר – מה שחסר באחד מהם לא נכנס לחשבון
+    const pair = r => {
+      if (!r || r.err || !mine || mine.err) return null;
+      let a = 0, b = 0, n = 0;
+      for (const [code, v] of r.lines) if (mine.lines.has(code)) { a += v; b += mine.lines.get(code); n++; }
+      return { a, b, n, d: a - b };
+    };
+    const diffOf = rc => rc[0] === branch.chain && rc[1] === branch.id ? 0 : (pair(res.get(cmpKey(...rc))) || { d: Infinity }).d;
     const order = rows.slice().sort((a, b) => {
       const ra = res.get(cmpKey(...a)), rb = res.get(cmpKey(...b));
       if (!ra || ra.err) return 1; if (!rb || rb.err) return -1;
-      return ra.missing.length - rb.missing.length || ra.total - rb.total;
+      return diffOf(a) - diffOf(b);
     });
     const ok = order.filter(r => { const x = res.get(cmpKey(...r)); return x && !x.err; });
     const best = ok.length > 1 ? cmpKey(...ok[0]) : null;
@@ -3908,14 +3921,17 @@ function renderCompare() {
       const vb = hd.querySelector(".v b"), vs = hd.querySelector(".v span");
       if (!r) vb.textContent = "…";
       else if (r.err) vb.textContent = "לא זמין";
-      else {
+      else if (isCur) {
         vb.textContent = fmt(r.total);
-        if (r.missing.length) info.push(`חסרים ${r.missing.length}`);
-        if (r.subs && r.subs.length) info.push(r.subs.length === 1 ? "מוצר דומה אחד" : `${r.subs.length} מוצרים דומים`);
-        if (!isCur && mine && !mine.err) {
-          let a = 0, b = 0;
-          for (const [code, v] of r.lines) if (mine.lines.has(code)) { a += v; b += mine.lines.get(code); }
-          const d = a - b;
+        info.push(`${r.lines.size} מוצרים`);
+      } else {
+        const pr = pair(r);
+        if (!pr) vb.textContent = "…";
+        else {
+          vb.textContent = fmt(pr.a);
+          info.push((pr.n === entries.length ? `כל ${pr.n} המוצרים` : `${pr.n} מתוך ${entries.length} מוצרים`) + ` (אצלך ${fmt(pr.b)})`);
+          if (r.subs && r.subs.length) info.push(r.subs.length === 1 ? "דומה 1" : `${r.subs.length} דומים`);
+          const d = pr.d;
           if (Math.abs(d) >= 0.05) { vs.textContent = d < 0 ? `זול ב-${fmt(-d)}` : `יקר ב-${fmt(d)}`; vs.className = d < 0 ? "good" : "bad"; }
           else vs.textContent = "אותו מחיר";
         }
@@ -3930,7 +3946,7 @@ function renderCompare() {
           for (const x of r.subs) sb.append(Object.assign(document.createElement("span"), { textContent: `${x.from} ← ${x.to} · ${fmt(x.p)}` }));
           det.append(sb);
         }
-        if (r.missing.length) det.append(Object.assign(document.createElement("span"), { textContent: "לא נמכרים בסניף: " + r.missing.map(e => e.name).join(", ") }));
+        if (r.missing.length && !isCur) det.append(Object.assign(document.createElement("span"), { textContent: "לא נמצאו בסניף ולכן לא נכללו בהשוואה: " + r.missing.map(e => e.name).join(", ") }));
         const acts = document.createElement("div"); acts.className = "row2";
         if (!isCur) {
           const go = document.createElement("button"); go.type = "button"; go.className = "btn"; go.textContent = "לעבור לסניף הזה";
@@ -4166,7 +4182,9 @@ function bigThumb(p) {
 // מוצר עם קוד פנימי של רשת (s<רשת>:<קוד>) – משווים רק בסניפים של אותה רשת
 function codeAndOnly(p) {
   const m = typeof p.id === "string" ? p.id.slice(1).match(/^([a-z]+):(.+)$/) : null;
-  return m ? { code: m[2], only: m[1] } : { code: codeOf(p), only: null };
+  if (m) return { code: m[2], only: m[1] };
+  const code = codeOf(p);
+  return { code, only: /^\d{1,4}$/.test(code) ? "ramilevy" : null };   // קוד קצר = קוד פנימי של רמי לוי
 }
 // מחיר ליחידה בפועל: מבצע בלי תנאי של סכום (2 ב-10 = 5 ₪ ליחידה)
 const branchEff = (p, pr) => pr && !pr.m ? Math.min(p, pr.x / pr.q) : p;

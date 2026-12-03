@@ -609,7 +609,9 @@ def build_chain(key, stores, online, rev, today, images=None, longer=None, site=
         for c, (name, p, u, uu, k) in items.items():
             count[c] += 1
             prices[c][p] += 1
-            if c not in online and c not in names and name:
+            # קוד קצר (עד 4 ספרות) הוא קוד פנימי של הרשת: ברשת שאינה רמי לוי אותו מספר הוא מוצר אחר – שומרים את השם של הרשת
+            short_other = key != "ramilevy" and len(c) <= 4 and c.isdigit()
+            if (c not in online or short_other) and c not in names and name:
                 full = restore_brand(complete_name(name, c, longer, site), key)
                 if key == "shufersal" and c in own and "שופרסל" not in full:
                     full += " שופרסל"
