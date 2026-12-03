@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.24">
+<meta name="app-version" content="4.25">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -3796,7 +3796,7 @@ function basketEntries() {
     }
     if (p && typeof p.id === "string") { const m = p.id.slice(1).match(/^([a-z]+):(.+)$/); if (m) { only = m[1]; code = m[2]; } }
     if (!only && code && /^\d{1,4}$/.test(code)) only = "ramilevy";   // קוד קצר (ירקות, פירות) – קוד פנימי של רמי לוי. ברשת אחרת אותו מספר הוא מוצר אחר
-    if (code) out.push({ code, only, qty: it.qty || 1, k: p ? p.k : 0, name: it.name });
+    if (code) out.push({ code, only, qty: it.qty || 1, k: p ? p.k : 0, name: it.name, p: p ? p.p : 0 });
   }
   return out;
 }
@@ -3850,7 +3850,10 @@ function findSub(e, chain, br, look) {
   }
   // מילה אחת ("עגבניה", "בננה") – מספיקה התאמה של המילה. שם ארוך – לפחות חצי מהמילים
   if (!best || bs < (t.length === 1 ? 0.7 : 0.6)) return null;
-  const r = look(best.c); return r ? { ...r, subName: best.n } : null;
+  const r = look(best.c); if (!r) return null;
+  // מחיר שונה פי 2.5 ויותר – כנראה יחידה אחרת (כרוב ליחידה מול לק"ג) או מוצר אחר: לא משווים
+  if (e.p && (r.p > e.p * 2.5 || e.p > r.p * 2.5)) return null;
+  return { ...r, subName: best.n };
 }
 function basketCost(look, chainKey, entries, chain, br) {
   const found = [], missing = [], subs = [];

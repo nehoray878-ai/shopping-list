@@ -1,4 +1,5 @@
 .tools/
 .DS_Store
-.claude/
+.claude/*
+!.claude/skills/
 app/data/
