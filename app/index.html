@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.21">
+<meta name="app-version" content="4.22">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -3094,9 +3094,9 @@ function loadScript(src) {
 async function ensureFirebase() {
   if (db) return db;
   // ?cors=2 + crossOrigin (cors=1 נשמר בטלפונים בגרסאות 4.17–4.19 בלי הרשאה): כדי שתקלה בספרייה תדווח עם פרטים ולא "Script error.". הכתובת שונה מהעותק הישן ששמור בטלפון
-  await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-{f}-compat.js?cors=2`);
-  await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-{f}-compat.js?cors=2`);
-  await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-{f}-compat.js?cors=2`);
+  await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-app-compat.js?cors=2`);
+  await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-firestore-compat.js?cors=2`);
+  await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-auth-compat.js?cors=2`);
   firebase.initializeApp(FIREBASE_CONFIG);
   db = firebase.firestore();
   try { await db.enablePersistence({ synchronizeTabs: true }); } catch {}
