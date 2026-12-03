@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.25">
+<meta name="app-version" content="4.26">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -1042,6 +1042,15 @@ html.big .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
   <div class="sheet-body">
     <div class="menu" id="sheetMenu">
       <button class="mi" id="storeBtn" type="button"></button>
+      <div class="mi themerow" role="group" aria-labelledby="themeLbl">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+      <span class="lbl" id="themeLbl">מראה</span>
+      <div class="seg" id="themeSeg">
+        <button type="button" data-t="light" aria-pressed="false">בהיר</button>
+        <button type="button" data-t="dark" aria-pressed="false">כהה</button>
+        <button type="button" data-t="auto" aria-pressed="false">אוטומטי</button>
+      </div>
+      </div>
       <button class="mi" id="simpleBtn" type="button" role="switch" aria-checked="false"></button>
       <button class="mi" id="bigBtn" type="button" role="switch" aria-checked="false"></button>
       <button class="mi" id="miShare" type="button" hidden></button>
@@ -1052,15 +1061,6 @@ html.big .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
       <button class="mi" id="aboutBtn" type="button"></button>
       <button class="mi" id="advBtn" type="button" aria-expanded="false" aria-controls="advMenu"></button>
       <div class="adv" id="advMenu" hidden>
-        <div class="mi themerow" role="group" aria-labelledby="themeLbl">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
-        <span class="lbl" id="themeLbl">מראה</span>
-        <div class="seg" id="themeSeg">
-          <button type="button" data-t="light" aria-pressed="false">בהיר</button>
-          <button type="button" data-t="dark" aria-pressed="false">כהה</button>
-          <button type="button" data-t="auto" aria-pressed="false">אוטומטי</button>
-        </div>
-        </div>
         <button class="mi" id="orderBtn" type="button"></button>
         <button class="mi" id="compactBtn" type="button" role="switch" aria-checked="false"></button>
         <button class="mi" id="quickBtn" type="button" role="switch" aria-checked="true"></button>
