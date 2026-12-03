@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.22">
+<meta name="app-version" content="4.23">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -3280,11 +3280,11 @@ function renderWhatsNew() {
   const box = $("whatsNew");
   // מי שכבר ראה את החידושים של 4.19 – רואה את החידושים של 4.21
   if (read("whats-new") === "4.19") {
-    box.innerHTML = `<div class="wn-hd"><span class="wn-badge">✨</span><h2 id="wnTitle">חדש ב-SmartSal</h2></div>
+    box.innerHTML = `<div class="wn-hd"><span class="wn-badge">✨</span><h2 id="wnTitle">הוספנו דברים עבורכם</h2></div>
       <ul>
         <li><b>מלל חופשי להרכבת רשימה</b> – מתחת לחיפוש: כותבים "חלב לחם 2 קוטג" (או מדביקים מוואטסאפ) ומקבלים רשימה</li>
-        <li><b>המוצרים של החברות הגדולות קודם</b> – ולצידם הצעה למוצר זול יותר</li>
         <li><b>השוואה למוצרים דומים</b> בכרטיס המוצר: מה הכי משתלם, לפי מחיר ל-100 גרם</li>
+        <li><b>השוואת סל משופרת</b> – ירקות, פירות, עוף ומוצרים באריזה אחרת נמצאים עכשיו גם ברשתות האחרות</li>
         <li><b>מצב פשוט</b> בהגדרות: טקסט גדול, רק רשימה וחיפוש</li>
       </ul>
       <div class="acts"><button class="btn" type="button" data-a="ok">מעולה</button></div>`;
