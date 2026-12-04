@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.27">
+<meta name="app-version" content="4.28">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -1124,7 +1124,7 @@ const FIRST_RUN = read0(LS_KEY) == null && read0("history") == null;   // לקו
 function read0(k) { try { return localStorage.getItem(k); } catch { return null; } }
 const fmt = n => "₪" + n.toFixed(2);
 const APP_VERSION = document.querySelector('meta[name="app-version"]').content;   // לעדכן ב-<head> בכל גרסה
-const WHATS_NEW_ID = "4.21";   // לשנות רק כשיש כרטיס "מה חדש" חדש להציג
+const WHATS_NEW_ID = "4.28";   // לשנות רק כשיש כרטיס "מה חדש" חדש להציג
 
 /* ---------- icons (one stroke style everywhere, instead of emoji) ---------- */
 const ICON_PATHS = {
@@ -3312,6 +3312,15 @@ function renderWhatsNew() {
   if (read("whats-new") === WHATS_NEW_ID) return;
   if (FIRST_RUN) { store("whats-new", WHATS_NEW_ID); return; }   // לקוח חדש מקבל טיפים, לא "מה חדש"
   const box = $("whatsNew");
+  // מי שכבר ראה את החידושים של 4.21 – רואה את ההשוואה מול סופרים אחרים (4.28)
+  if (read("whats-new") === "4.21") {
+    box.innerHTML = `<div class="wn-hd"><span class="wn-badge">✨</span><h2 id="wnTitle">חדש: כמה המוצר עולה בסופרים אחרים</h2></div>
+      <p class="wn-txt">נכנסים למוצר (לוחצים על התמונה שלו) וגוללים למטה: רואים את המחיר שלו בסופרים באזור שלכם, מכל הרשתות – מהזול ליקר, כולל מבצעים.</p>
+      <p class="wn-txt">כשאין בסופר את אותו מוצר בדיוק, מוצג המוצר הכי דומה (מסומן ≈).</p>
+      <div class="acts"><button class="btn" type="button" data-a="ok">מעולה</button></div>`;
+    box.querySelector('[data-a="ok"]').onclick = () => { store("whats-new", WHATS_NEW_ID); box.hidden = true; };
+    box.hidden = false; return;
+  }
   // מי שכבר ראה את החידושים של 4.19 – רואה את החידושים של 4.21
   if (read("whats-new") === "4.19") {
     box.innerHTML = `<div class="wn-hd"><span class="wn-badge">✨</span><h2 id="wnTitle">הוספנו דברים עבורכם</h2></div>
@@ -3322,7 +3331,7 @@ function renderWhatsNew() {
         <li><b>מצב פשוט</b> בהגדרות: טקסט גדול, רק רשימה וחיפוש</li>
       </ul>
       <div class="acts"><button class="btn" type="button" data-a="ok">מעולה</button></div>`;
-    box.querySelector('[data-a="ok"]').onclick = () => { store("whats-new", WHATS_NEW_ID); box.hidden = true; };
+    box.querySelector('[data-a="ok"]').onclick = () => { store("whats-new", "4.21"); box.hidden = true; };
     box.hidden = false; return;
   }
   // מי שכבר ראה את כרטיס המוצר (4.18) – רואה את החידושים של 4.19
