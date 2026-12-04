@@ -32,6 +32,8 @@ self.addEventListener("fetch", e => {
   if (url.hostname === "fonts.gstatic.com") return e.respondWith(cacheFirst(req, FONTS, false));
   if (url.hostname === "fonts.googleapis.com") return e.respondWith(staleWhileRevalidate(req, FONTS, e));
   if (url.origin !== location.origin) return;
+  // סרטוני ההדרכה (קישור מהמייל): ישר מהשרת, כדי שהנגן יקבל אותם בחלקים (באייפון אחרת הם לא מתנגנים) ולא יישמרו בזיכרון
+  if (url.pathname.includes("/videos/")) return;
   if (url.pathname.includes("/vendor/")) return e.respondWith(cacheFirst(req, LIB, false));
 
   // השוואת סל (?cmp=1): ישר מהרשת, בלי לשמור – כדי לא לדחוק את קבצי הסניף של המשתמש
