@@ -573,6 +573,8 @@ def store_places(keep):
 # בכמה רשתות ובכמה מהסניפים שלהן נמכר כל מוצר – כך יודעים מה המוצרים המוכרים של החברות המובילות.
 # כל רשת שווה אותו משקל (לשופרסל יש פי כמה סניפים מלאחרות)
 POP = collections.Counter()
+EXTRA_IMAGES = {}                  # ברקוד -> כתובת תמונה מלאה (ויקטורי / Open Food Facts), מ-image_sources.py
+MISSING_IMAGES = set()             # ברקודים שעדיין אין להם תמונה – image_sources.py מחפש להם בלילה
 POP_CHAINS = [0]
 
 
@@ -675,6 +677,13 @@ def build_chain(key, stores, online, rev, today, images=None, longer=None, site=
         hit = (images or {}).get(c)
         if hit and (len(c) >= 8 or key == "shufersal"):
             im[c] = hit[0] if hit[1] == c or "729000" + hit[1] == c else f"{hit[0]}:{hit[1]}"
+    # עדיין בלי תמונה: מויקטורי אונליין או מ-Open Food Facts (כתובת מלאה), רק לפי ברקוד אמיתי – לא קוד פנימי
+    for c in names:
+        if c not in im and len(c) >= 8 and c.isdigit():
+            if c in EXTRA_IMAGES:
+                im[c] = EXTRA_IMAGES[c]
+            else:
+                MISSING_IMAGES.add(c)
     dump(OUT / "chains" / f"{key}.json", {
         "key": key, "branches": n, "at": datetime.datetime.now().strftime("%d/%m %H:%M"),
         "codes": common, "price": [mode[c] for c in common],
@@ -790,6 +799,8 @@ def main():
     rev = norm_index(online)
     cities = city_names()
     images = shufersal_images()
+    EXTRA_IMAGES.update(load(STATE / "extra_images.json", {}) or {})
+    log(f"תמונות נוספות (ויקטורי / Open Food Facts): {len(EXTRA_IMAGES)}")
     longer = long_names([c[0] for c in sources.CHAINS])
     site = load(STATE / "shufersal_names.json", {})
     own = set(load(STATE / "shufersal_own.json", []))
@@ -827,6 +838,8 @@ def main():
                            key=lambda x: (x["i"] == "", x["n"])),
     })
     # פופולריות 0–100: הממוצע על פני הרשתות של אחוז הסניפים שמוכרים את המוצר (מוצר בכל הסניפים של כל הרשתות = 100)
+    # הברקודים שעדיין בלי תמונה, הנפוצים קודם – לחיפוש הלילי ב-Open Food Facts
+    dump(STATE / "missing_images.json", sorted(MISSING_IMAGES, key=lambda c: -POP[c]))
     if POP_CHAINS[0] >= 4:
         pop = {c: round(v * 100 / POP_CHAINS[0]) for c, v in POP.items()}
         dump(OUT / "pop.json", {c: v for c, v in pop.items() if v >= 17})

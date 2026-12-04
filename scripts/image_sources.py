@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""תמונות למוצרים שאין להם תמונה ברמי לוי או בשופרסל. רץ בלילה (com.shoppinglist.images), לא בזמן עדכון המחירים.
+
+1. ויקטורי אונליין: בכל עמוד מוצר (≈10,500, מתוך sitemap/products.xml) יש ברקוד ("sku") וכתובת תמונה, בנתונים
+   המובנים (schema.org). קוראים עמוד אחד בשנייה – robots.txt של האתר מתיר עמודי מוצר (רק /api חסום, ולא נוגעים בו).
+   פעם ראשונה: כל העמודים (≈3 שעות). אחר כך: רק עמודים חדשים, ובדיקה מחדש של עמוד אחרי 30 יום.
+2. Open Food Facts (מאגר פתוח): לברקודים שעדיין חסרים (missing_images.json, נכתב בעדכון המחירים), לפי פופולריות.
+   עד בקשה אחת בשנייה (המגבלה שלהם: 100 בדקה), ותשובה "אין" נבדקת שוב רק אחרי 60 יום.
+
+הפלט: ~/.shopping-list-updater/extra_images.json – {ברקוד: כתובת תמונה}. update_catalog.py משתמש בו.
+שימוש: image_sources.py [--hours 4] [--only victory|off]
+"""
+import argparse
+import json
+import pathlib
+import re
+import sys
+import time
+import urllib.parse
+import urllib.request
+
+STATE = pathlib.Path.home() / ".shopping-list-updater"
+VIC_SITEMAP = "https://www.victoryonline.co.il/sitemap/products.xml"
+VIC_HOST = "www.victoryonline.co.il"
+OFF_API = "https://world.openfoodfacts.org/api/v2/product/{}.json?fields=image_front_url,image_url"
+UA = "SmartSal-images/1.0 (Israeli grocery price app)"
+BROWSER_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36"
+PRODUCT_RE = re.compile(r'<script type="application/ld\+json">(\{[^<]*?"@type":"Product"[^<]*\})</script>')
+REVISIT_DAYS, OFF_RETRY_DAYS = 30, 60
+
+
+def log(*a):
+    print(time.strftime("%H:%M:%S"), *a, flush=True)
+
+
+def load(name, default):
+    try:
+        return json.loads((STATE / name).read_text(encoding="utf-8"))
+    except Exception:
+        return default
+
+
+def dump(name, obj):
+    p = STATE / name
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    tmp.replace(p)
+
+
+def get(url, ua, timeout=20):
+    req = urllib.request.Request(url, headers={"User-Agent": ua, "Accept-Language": "he"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read().decode("utf-8", "ignore")
+
+
+def is_barcode(s):
+    return s.isdigit() and 8 <= len(s) <= 14   # קוד קצר = קוד פנימי של הרשת, לא ברקוד – לא מתאימים לפיו
+
+
+def victory(deadline):
+    """עמודי מוצר של ויקטורי -> {url: [ברקוד, תמונה, מתי נבדק]}"""
+    pages = load("victory_pages.json", {})
+    try:
+        xml = get(VIC_SITEMAP, BROWSER_UA, 60)
+    except Exception as e:
+        log("ויקטורי: אין sitemap –", e)
+        return pages
+    urls = [u for u in re.findall(r"<loc>([^<]+)</loc>", xml) if urllib.parse.urlparse(u).netloc == VIC_HOST and "/product/" in u]
+    now = time.time()
+    todo = [u for u in urls if u not in pages] + sorted((u for u in urls if u in pages and now - pages[u][2] > REVISIT_DAYS * 86400), key=lambda u: pages[u][2])
+    log(f"ויקטורי: {len(urls)} עמודים, {len(todo)} לבדיקה")
+    done = found = fails = 0
+    for u in todo:
+        if time.time() > deadline:
+            log("ויקטורי: נגמר הזמן להלילה – ממשיכים מחר מאותו מקום")
+            break
+        t0 = time.time()
+        try:
+            html = get(u, BROWSER_UA)
+            code = img = ""
+            m = PRODUCT_RE.search(html)
+            if m:
+                d = json.loads(m.group(1))
+                code, img = str(d.get("sku") or ""), d.get("image") or ""
+                if isinstance(img, list):
+                    img = img[0] if img else ""
+            pages[u] = [code, img if img.startswith("https://") else "", now]
+            found += bool(is_barcode(code) and pages[u][1])
+            fails = 0
+        except Exception as e:
+            fails += 1
+            if fails >= 20:
+                log("ויקטורי: 20 שגיאות ברצף – עוצרים להלילה:", e)
+                break
+        done += 1
+        if done % 500 == 0:
+            dump("victory_pages.json", pages)
+            log(f"ויקטורי: {done}/{len(todo)}, {found} עם ברקוד ותמונה")
+        time.sleep(max(0, 1.0 - (time.time() - t0)))   # עמוד אחד בשנייה
+    dump("victory_pages.json", pages)
+    log(f"ויקטורי: נבדקו {done}, {found} עם ברקוד ותמונה")
+    return pages
+
+
+def off(deadline, have):
+    """Open Food Facts לברקודים שעדיין חסרים -> {ברקוד: [תמונה או "", מתי נבדק]}"""
+    seen = load("off_images.json", {})
+    missing = load("missing_images.json", [])
+    now = time.time()
+    todo = [c for c in missing if c not in have and (c not in seen or (not seen[c][0] and now - seen[c][1] > OFF_RETRY_DAYS * 86400))]
+    log(f"Open Food Facts: {len(todo)} ברקודים לבדיקה")
+    done = hits = 0
+    for c in todo:
+        if time.time() > deadline:
+            break
+        t0 = time.time()
+        try:
+            d = json.loads(get(OFF_API.format(c), UA))
+            p = d.get("product") or {}
+            img = p.get("image_front_url") or p.get("image_url") or ""
+            seen[c] = [img if img.startswith("https://") else "", now]
+            hits += bool(seen[c][0])
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                seen[c] = ["", now]
+            elif e.code == 429:
+                log("Open Food Facts: ביקשו להאט – עוצרים להלילה")
+                break
+        except Exception:
+            pass
+        done += 1
+        if done % 300 == 0:
+            dump("off_images.json", seen)
+        time.sleep(max(0, 1.1 - (time.time() - t0)))
+    dump("off_images.json", seen)
+    log(f"Open Food Facts: נבדקו {done}, {hits} תמונות חדשות")
+    return seen
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--hours", type=float, default=4.5)
+    ap.add_argument("--only", choices=["victory", "off"])
+    a = ap.parse_args()
+    start = time.time()
+    end = start + a.hours * 3600
+    pages = victory(end - (0 if a.only == "victory" else 0.5 * 3600)) if a.only != "off" else load("victory_pages.json", {})
+    out = {}
+    for code, img, _ in pages.values():
+        if is_barcode(code) and img:
+            out[code] = img
+    seen = off(end, out) if a.only != "victory" else load("off_images.json", {})
+    for code, (img, _) in seen.items():
+        if img and code not in out:
+            out[code] = img
+    dump("extra_images.json", out)
+    log(f"סה\"כ תמונות נוספות: {len(out)} (ויקטורי + Open Food Facts), {time.time() - start:.0f} שניות")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

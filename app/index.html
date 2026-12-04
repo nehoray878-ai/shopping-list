@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.26">
+<meta name="app-version" content="4.27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -1383,12 +1383,46 @@ const checkSvg = '<svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-widt
 
 /* תמונה חלופית: האות הראשונה של המוצר על רקע צבעוני קבוע לכל שם */
 const PH_TINTS = [["#E9F3E1", "#1E5A3C"], ["#F8E3DF", "#9E2A1A"], ["#FFF1C7", "#7A5200"], ["#E3EEF8", "#1F4F7A"], ["#EFE6F6", "#5B2C83"], ["#F2EBDC", "#5E4A1E"]];
+// מוצר בלי תמונה: אייקון לפי מילים בשם (רוב המוצרים האלה בלי קטגוריה). הסדר חשוב – הספציפי קודם
+const ICON_RULES = [
+  ["יין|בירה|וודקה|וויסקי|ערק|ליקר|שמפניה|קאווה", "🍷"], ["קפה|נס קפה|קפסול|אספרסו", "☕"], ["תה|חליטה", "🍵"],
+  ["תינוק|חיתול|מטרנה|סימילאק|מוצץ|בקבוק לתינוק", "🍼"],
+  ["כלב|חתול|מזון חתולים|מזון לכלבים", "🐾"],
+  ["אורז|פסטה|ספגטי|פוזילי|פנה|מקרוני|לזניה|נודלס|אטריות|פתיתים|קוסקוס|קמח|בורגול|קינואה|דגני|קורנפלקס|שיבולת", "🌾"],
+  ["שוקולד|סוכרי|ממתק|מסטיק|חטיף|במבה|ביסלי|צ.?יפס|פופקורן|פריכיות|בייגלה|גרעיני|וופל", "🍫"],
+  ["עוג(ה|ת|יות)|מאפה|רוגלך|בורקס|קרואסון|ביסקוויט", "🍪"],
+  ["גבינ|גאודה|לאבנה|קוטג|מוצרלה|פרמזן|בולגרית|צפתית|ברי", "🧀"], ["חלב|יוגורט|מעדן|שמנת|לבן|אשל|מילקי|דני", "🥛"],
+  ["ביצים|ביצה", "🥚"], ["חמאה|מרגרינה", "🧈"],
+  ["עוף|הודו|חזה|כרעיים|שוקיים|כנפיים|שניצל|פרגית|נקניקיות עוף", "🍗"], ["בקר|כבש|עגל|סטייק|אנטריקוט|קציצ|המבורגר|בורגר|נקניק|סלמי|פסטרמה|קבב|בשר", "🥩"],
+  ["דג|דגי|סלמון|טונה|הרינג|לברק|מושט|אמנון|בורי|שרימפס|אנשובי", "🐟"],
+  ["לחם|לחמני|חלה|חלות|פית|בגט|בייגל|טורטיה|בצק", "🍞"],
+  ["סלט|חומוס|מטבוחה|באבא גנוש|חציל ב|חצילים|פלפלים קלויים", "🥗"],
+  ["תפוח עץ|תפוחים|בננה|תפוז|ענב|אבטיח|מלון|אגס|שזיף|אפרסק|לימון|קלמנטינה|תות|אבוקדו|מנגו|תמר|רימון|אוכמני|אננס", "🍎"],
+  ["עגבני|מלפפון|פלפל|גזר|בצל|שום|חסה|כרוב|חציל|קישוא|ברוקולי|כרובית|סלק|פטריות|תרד|ירקות|כוסברה|פטרוזיליה|שמיר|נענע|בטטה|תפוח אדמה|תפו\"א|ארטישוק|אדממה", "🥦"],
+  ["מים|סודה|מיץ|משקה|קולה|ספרייט|פאנטה|שוופס|נקטר|סירופ|פטל", "🥤"],
+  ["שעועית|עדשים|גרגירי|אפונה|תירס|שימורי|רסק|מחית", "🥫"], ["שמן|חומץ", "🫒"],
+  ["תבלין|מלח|פפריקה|כמון|סחוג|אריסה|רוטב|קטשופ|מיונז|חרדל|טחינה|ממרח|ריבה|ריבת|דבש", "🧂"],
+  ["גלידה|ארטיק|קפוא|קפואים", "🧊"],
+  ["סבון|שמפו|מרכך שיער|דאודורנט|משחת שיניים|מברשת שיניים|קולגייט|קרם|ניוואה|דאב|תחבושות|אולוויז|גילוח|בושם|תחליב", "🧴"],
+  ["ניקוי|נוזל כלים|אקונומיקה|כביסה|אבקת כביסה|כביסכל|סנו|מטהר|מגב|מטאטא|ספוג|שקיות אשפה|מסיר|אטבי כביסה", "🧽"],
+  ["נייר|טישו|מגבונים|מפיות|מגבות נייר", "🧻"], ["נר|נרות|חנוכי", "🕯️"],
+  ["כוס|כוסות|צלחת|צלחות|קער|סיר|מחבת|סכין|סכו\"ם|מזלג|מגש|תבנית|קומקום|מיחם|טוסטר|מסננת", "🍽️"],
+  ["צעצוע|משחק|בובה|קורקינט|מכונית", "🧸"], ["חולצה|גופייה|גרבי|מכנס|כיפה|סדין|שמיכ|מגבת", "👕"],
+].map(([words, ic]) => [new RegExp(`(^|[\\s*'"(\\-])(${words})`), ic]);   // רק בתחילת מילה: "ארטישוק" הוא לא "טישו"
+const SHOW_ICONS = false;   // כבוי לבקשת הבעלים (04.12.2026) – מוצר בלי תמונה נשאר עם אות. להדלקה: true
+function iconFor(name) {
+  const n = name || "";
+  for (const [re, ic] of ICON_RULES) if (re.test(n)) return ic;
+  return "";
+}
 function placeholder(name) {
   const n = (name || "").replace(/^[^א-תa-zA-Z0-9]+/, "");
   let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const [bg, fg] = PH_TINTS[h % PH_TINTS.length];
   const el = document.createElement("span"); el.className = "thumb ph"; el.setAttribute("aria-hidden", "true");
   el.style.setProperty("--ph-bg", bg); el.style.setProperty("--ph-fg", fg);
+  const ic = SHOW_ICONS ? iconFor(name) : "";
+  if (ic) { el.classList.add("ic"); el.textContent = ic; return el; }
   el.textContent = n.charAt(0) || (name || "").charAt(0) || "?";
   return el;
 }
@@ -3426,7 +3460,9 @@ function buildCatalog(base, chain, br, sel, pop = {}) {
     return x;
   };
   // תמונה ממאגר שופרסל: "קידומת" או "קידומת:מק"ט"
-  const shufImg = c => { const im = chain.im && chain.im[c]; if (!im) return ""; const [pfx, sku] = im.split(":");
+  const shufImg = c => { const im = chain.im && chain.im[c]; if (!im) return "";
+    if (im.startsWith("https://")) return im;   // תמונה מויקטורי אונליין או מ-Open Food Facts – כתובת מלאה
+    const [pfx, sku] = im.split(":");
     return `${chain.imgBase}${pfx}_M_P_${sku || (c.startsWith("729000") && c.length === 13 ? c.slice(6) : c)}_1.png`; };
   const products = [], seen = new Set();
   for (const b of base.products) {
@@ -4283,11 +4319,12 @@ function renderProduct() {
   // בסניפים אחרים
   box.append(Object.assign(document.createElement("h4"), { className: "opt-h", textContent: "המחיר בסניפים אחרים" }));
   const cmp = document.createElement("div"); box.append(cmp);
-  if (pcCmpReady()) pcCompare(cmp, p);
+  // נטען לבד כשגוללים אליו (בלי להוריד נתונים של סניפים אחרים למי שרק הציץ במוצר)
+  if (pcCmpReady() || !("IntersectionObserver" in window)) pcCompare(cmp, p);
   else {
-    const go = Object.assign(document.createElement("button"), { type: "button", className: "btn ghost pc-go", textContent: "להשוות מחיר בסניפים באזור" });
-    go.onclick = () => pcCompare(cmp, p);
-    cmp.append(go, Object.assign(document.createElement("p"), { className: "pc-meta", textContent: "הסניפים באזור שלכם מכל הרשתות (אפשר לשנות במסך השוואת הסל)." }));
+    cmp.append(Object.assign(document.createElement("p"), { className: "pc-meta", textContent: "בודקים בסניפים באזור…" }));
+    const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); if (pcProduct === p) pcCompare(cmp, p); } });
+    io.observe(cmp);
   }
 }
 // מוצרים מאותו סוג (אותה קטגוריה ואותה מילה ראשונה: "חלב", "קוטג'", "טונה"), בגודל דומה, ממוינים לפי מחיר ליחידת מידה
@@ -4349,6 +4386,7 @@ function pcCompare(box, p) {
         else if (r.p == null) { vb.textContent = "—"; vs.textContent = "לא נמכר"; }
         else {
           vb.textContent = fmt(r.eff);
+          if (r.subName) info.push(`≈ דומה: ${r.subName}`);
           if (r.pr) info.push("מבצע: " + promoShort(r.pr, { p: r.p }) + (r.eff < r.p - 0.005 ? ` · רגיל ${fmt(r.p)}` : ""));
           if (!isCur && mine && mine.p != null) {
             const d = r.eff - mine.eff;
@@ -4359,17 +4397,22 @@ function pcCompare(box, p) {
         hd.querySelector(".t span").textContent = info.filter(Boolean).join(" · ");
         row.append(hd); list.append(row);
       }
-      box.append(Object.assign(document.createElement("p"), { className: "pc-meta", textContent: "מחיר ליחידה" + (p.k ? " (לק\"ג)" : "") + ", כולל מבצעים – בקנייה בכמות של המבצע." }), list);
+      box.append(Object.assign(document.createElement("p"), { className: "pc-meta", textContent: "מחיר ליחידה" + (p.k ? " (לק\"ג)" : "") + ", כולל מבצעים – בקנייה בכמות של המבצע. ≈ = אין שם את אותו מוצר בדיוק, מוצג הכי דומה. הסניפים – מהאזור שלכם (אפשר לשנות במסך השוואת הסל)." }), list);
       if (ok.length > 1) {
         const b = res.get(cmpKey(...ok[0]));
         if (mine && mine.p != null && mine.eff - b.eff >= 0.05) box.append(Object.assign(document.createElement("p"), { className: "pc-meta", textContent: `הכי זול: ${chainOf(ok[0][0]).name} ${storeRow(...ok[0])[1]} – חיסכון של ${fmt(mine.eff - b.eff)} ליחידה` }));
       }
     };
     draw();
+    const isCurOf = (c, id) => c === branch.chain && id === branch.id;
     for (const [c, id] of rows) {
-      if (only && only !== c) { res.set(cmpKey(c, id), { p: null }); continue; }
       Promise.all([cmpGet(`data/chains/${c}.json`), cmpGet(`data/branches/${c}/${id}.json`)])
-        .then(([chain, br]) => { const r = branchLookup(chain, br)(code); res.set(cmpKey(c, id), r ? { ...r, eff: branchEff(r.p, r.pr) } : { p: null }); })
+        .then(([chain, br]) => {
+          const look = branchLookup(chain, br);
+          // אותו ברקוד; ואם אין (ירקות, עוף, אריזה אחרת) – המוצר הכי דומה בסניף, מסומן
+          const r = (only && only !== c ? null : look(code)) || (isCurOf(c, id) ? null : findSub({ name: p.n, k: p.k, p: p.p }, chain, br, look));
+          res.set(cmpKey(c, id), r ? { ...r, eff: branchEff(r.p, r.pr) } : { p: null });
+        })
         .catch(() => res.set(cmpKey(c, id), { err: true }))
         .then(draw);
     }
