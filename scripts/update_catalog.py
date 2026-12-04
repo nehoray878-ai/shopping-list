@@ -18,6 +18,7 @@ import collections
 import concurrent.futures as cf
 import datetime
 import gzip
+import html
 import json
 import math
 import os
@@ -57,6 +58,12 @@ HIST_DAYS = 365           # כמה זמן שומרים היסטוריית מחי
 HIST_MIN = 0.2            # מוצר שנמכר בפחות מחמישית מהסניפים – בלי היסטוריה (מחיר "נפוץ" של מעט סניפים קופץ סתם)
 
 log_lock = threading.Lock()
+
+
+def clean_text(t):
+    """שאריות קוד בשמות ובכתובות של סניפים ("משה פלימן 4&#x0D;") -> טקסט נקי"""
+    t = html.unescape(str(t or ""))
+    return " ".join(t.split())
 
 
 def log(*a):
@@ -821,7 +828,7 @@ def main():
             if s["id"] not in built:
                 continue
             city = cities.get(s["city"], "" if s["city"].isdigit() else s["city"])
-            rows.append([s["id"], s["name"], city, s.get("address", "")])
+            rows.append([s["id"], clean_text(s["name"]), city, clean_text(s.get("address", ""))])
         keep[key] = sorted(rows, key=lambda r: (r[2] or r[1], r[1]))
         # קבצי סניפים שנסגרו
         for f in (OUT / "branches" / key).glob("*.json"):

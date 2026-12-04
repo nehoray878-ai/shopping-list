@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.28">
+<meta name="app-version" content="4.29">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -1121,6 +1121,9 @@ html.big .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 const $ = id => document.getElementById(id);
 const LS_KEY = "shopping-list-v2";
 const FIRST_RUN = read0(LS_KEY) == null && read0("history") == null;   // לקוח חדש – מקבל 3 טיפים קצרים בכניסה הראשונה
+// מי שהשתמש באפליקציה לפני שהיו רשתות – לפני שהאפליקציה כותבת משהו (saveBaskets כותב "favs" לכולם, גם לחדשים)
+// ("favs" ריק = "[]" נכתב לכל מי שפתח את האפליקציה פעם אחת, גם בלי לבחור סופר – זה לא לקוח ותיק)
+const WAS_VETERAN = read0(LS_KEY) != null || read0("history") != null || !/^(null|\[\])?$/.test(read0("favs") || "");
 function read0(k) { try { return localStorage.getItem(k); } catch { return null; } }
 const fmt = n => "₪" + n.toFixed(2);
 const APP_VERSION = document.querySelector('meta[name="app-version"]').content;   // לעדכן ב-<head> בכל גרסה
@@ -3444,11 +3447,16 @@ function applyCatalog(d) {
 // {chain, id, name, chainName}. מי שהשתמש באפליקציה לפני שהיו רשתות – נשאר ברמי לוי עפולה
 const LEGACY_BRANCH = { chain: "ramilevy", id: "11", name: "עפולה", chainName: "רמי לוי" };
 let branch = loadJSON("branch", null);
-if (!branch && (read(LS_KEY) != null || read("history") != null || read("favs") != null)) { branch = LEGACY_BRANCH; saveJSON("branch", branch); }
+// לקוח חדש: בלי סניף – אחרי הכניסה עם המייל נפתחת בחירת עיר וסופר. רק מי שהשתמש לפני שהיו רשתות נשאר ברמי לוי עפולה
+if (!branch && WAS_VETERAN) { branch = LEGACY_BRANCH; saveJSON("branch", branch); }
 let storesIdx = null, loadSeq = 0, baseCodes = new Map(), baseInfo = new Map();   // baseInfo: ברקוד -> [שם, במשקל] (להתאמה לפי שם בהשוואת סל)   // baseCodes: מזהה מוצר -> ברקוד (גם למוצר שלא נמכר בסניף הנוכחי)
 const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(url + " " + r.status); return r.json(); });
 let placeSynced = false;
-const loadStores = () => storesIdx ? Promise.resolve(storesIdx) : getJSON("data/stores.json").then(d => { storesIdx = d; cityList = null; if (!placeSynced) { placeSynced = true; syncPlace(); } return d; });
+// כתובות מהרשתות מגיעות לפעמים עם שאריות קוד ("משה פלימן 4&#x0D;") – מנקים לפני שמציגים
+const cleanAddr = t => String(t || "").replace(/&#x?[0-9a-f]+;?/gi, " ").replace(/&[a-z]+;/gi, " ").replace(/\s+/g, " ").trim();
+const loadStores = () => storesIdx ? Promise.resolve(storesIdx) : getJSON("data/stores.json").then(d => {
+  for (const rows of Object.values(d.stores || {})) for (const r of rows) { r[1] = cleanAddr(r[1]); if (r[3]) r[3] = cleanAddr(r[3]); }
+  storesIdx = d; cityList = null; if (!placeSynced) { placeSynced = true; syncPlace(); } return d; });
 
 // מחבר את שלושת הקבצים: שמות ותמונות (משותף) + המחיר הנפוץ ברשת + מה ששונה בסניף
 // pop: באיזה אחוז מהסניפים (מכל הרשתות) נמכר כל מוצר – המוצרים המוכרים של החברות המובילות עולים בחיפוש
