@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.29">
+<meta name="app-version" content="4.30">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -1228,7 +1228,7 @@ function companyOf(p, mainG, first) {
 }
 let lastSearch = null;   // הקטגוריה של החיפוש האחרון – לסידור: חברה 1, חברה 2, מוצר הבית
 // איך שאנשים קוראים למוצר → איך שהרשתות כותבות אותו
-const SEARCH_SYN = [[/(^| )קפה שחור( |$)/, "$1קפה טורקי$2"], [/(^| )נסקפה( |$)/, "$1נס קפה$2"], [/(^| )תבלינים( |$)/, "$1תבלין$2"], [/(^| )ריבה( |$)/, "$1ריבת$2"], [/(^| )סבון כלים( |$)/, "$1נוזל כלים$2"], [/(^| )תפוחי אדמה( |$)/, "$1תפוח אדמה$2"], [/^תפוחים?$/, "תפוח עץ"]];
+const SEARCH_SYN = [[/(^| )קפה שחור( |$)/, "$1קפה טורקי$2"], [/(^| )נסקפה( |$)/, "$1נס קפה$2"], [/(^| )תבלינים( |$)/, "$1תבלין$2"], [/(^| )ריבה( |$)/, "$1ריבת$2"], [/(^| )סבון כלים( |$)/, "$1נוזל כלים$2"], [/(^| )תפוחי אדמה( |$)/, "$1תפוח אדמה$2"], [/(^| )גמב(ה|ות)( |$)/, "$1פלפל$3"], [/(^| )תפו"? ?א( |$)/, "$1תפוח אדמה$2"], [/^תפוחים?$/, "תפוח עץ"]];
 // חיפושים שהקטגוריה שלהם לא ברורה מהשמות
 const GROUP_HINT = { "נס קפה": "קפה נמס", "קפה טורקי": "קפה שחור", "משחת שיניים": "משחות שיניים מבוגרים", "משחות שיניים": "משחות שיניים מבוגרים", "מברשת שיניים": "מברשות שיניים", "שמפו": "שמפו ומרכך", "ריבת": "ריבות וקונפיטורה", "גבינה": "גבינה לבנה וקוטג'", "גבינה לבנה": "גבינה לבנה וקוטג'" };
 function search(q, dept, limit) {
@@ -4831,9 +4831,19 @@ function textToRows(text) {
 }
 // כמה מוצרים בשורה אחת ("חלב לחם 2 ביצים ופסטה") – רק אם כל חלק הוא באמת תחילת שם של מוצר
 function splitLine(line) {
-  if (/\d/.test(line) && !/^\s*\d+\s+\D/.test(line) && !/\s\d+\s+\D/.test(line)) return null;   // "שמן 1 ליטר" – מוצר אחד
-  const ps = parseSpoken(line);
-  return ps.length > 1 && ps.every(r => beginsProduct(norm(r.name).split(" ")[0])) ? ps.map(r => ({ name: r.name, qty: Math.max(1, Math.min(r.qty, 50)) })) : null;
+  const ps = parseSpoken(line); if (ps.length < 2) return null;
+  // מילה שלא מתחילה שם של מוצר מצטרפת למוצר שלפניה: "סבון" + "כלים", "שמן 1" + "ליטר", "חלב" + "טרי".
+  // כך מילה אחת לא מוכרת לא הופכת את כל השורה למוצר אחד
+  const out = [];
+  for (const r of ps) {
+    // מוצר – גם אחרי תרגום של שמות שאנשים כותבים ("גמבה" = פלפל) – הוא פריט נפרד.
+    // מילה שאינה מוצר ("גדול", "כלים", "ליטר") היא תיאור של המוצר שלפניה
+    const ok = beginsProduct(norm(SEARCH_SYN.reduce((t, [re, to]) => t.replace(re, to), norm(r.name))).split(" ")[0]);
+    const prev = out[out.length - 1];
+    if (!ok && prev) prev.name += " " + (r.qty > 1 ? r.qty + " " : "") + r.name;
+    else out.push({ name: r.name, qty: Math.max(1, Math.min(r.qty, 50)) });
+  }
+  return out.length > 1 ? out : null;
 }
 function multiRows(text) {
   if (!catalog.products.length || norm(text).split(" ").length < 2) return null;
