@@ -581,7 +581,10 @@ def store_places(keep):
 # כל רשת שווה אותו משקל (לשופרסל יש פי כמה סניפים מלאחרות)
 POP = collections.Counter()
 EXTRA_IMAGES = {}                  # ברקוד -> כתובת תמונה מלאה (ויקטורי / Open Food Facts), מ-image_sources.py
-MISSING_IMAGES = set()             # ברקודים שעדיין אין להם תמונה – image_sources.py מחפש להם בלילה
+MISSING_IMAGES = set()             # ברקודים שעדיין אין להם תמונה – image_sources.py מחפש להם
+OWN_MISSING = set()                # מתוכם: מוצרי הבית של הרשתות – נבדקים קודם (אין להם מקור תמונות אחר)
+OWN_WORDS = {"ramilevy": ("רמי לוי", "רמילוי"), "shufersal": ("שופרסל",), "victory": ("ויקטורי",), "yochananof": ("יוחננוף",),
+             "osherad": ("אושר עד", "קירקלנד", "kirkland"), "carrefour": ("קרפור", "carrefour")}
 POP_CHAINS = [0]
 
 
@@ -691,6 +694,8 @@ def build_chain(key, stores, online, rev, today, images=None, longer=None, site=
                 im[c] = EXTRA_IMAGES[c]
             else:
                 MISSING_IMAGES.add(c)
+                if any(w in names[c][0].lower() for w in OWN_WORDS.get(key, ())):
+                    OWN_MISSING.add(c)
     dump(OUT / "chains" / f"{key}.json", {
         "key": key, "branches": n, "at": datetime.datetime.now().strftime("%d/%m %H:%M"),
         "codes": common, "price": [mode[c] for c in common],
@@ -846,7 +851,9 @@ def main():
     })
     # פופולריות 0–100: הממוצע על פני הרשתות של אחוז הסניפים שמוכרים את המוצר (מוצר בכל הסניפים של כל הרשתות = 100)
     # הברקודים שעדיין בלי תמונה, הנפוצים קודם – לחיפוש הלילי ב-Open Food Facts
-    dump(STATE / "missing_images.json", sorted(MISSING_IMAGES, key=lambda c: -POP[c]))
+    # מוצרי הבית קודם, ואחריהם הנפוצים
+    dump(STATE / "missing_images.json", sorted(MISSING_IMAGES, key=lambda c: (c not in OWN_MISSING, -POP[c])))
+    log(f"מוצרים בלי תמונה: {len(MISSING_IMAGES)}, מהם מוצרי בית של הרשתות: {len(OWN_MISSING)}")
     if POP_CHAINS[0] >= 4:
         pop = {c: round(v * 100 / POP_CHAINS[0]) for c, v in POP.items()}
         dump(OUT / "pop.json", {c: v for c, v in pop.items() if v >= 17})
