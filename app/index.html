@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.30">
+<meta name="app-version" content="4.31">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -26,6 +26,7 @@
   --brand: #1E5A3C; --on-brand: #FFFFFF; --on-brand-muted: #CFE3D6; --brand-glass: rgb(255 255 255 / .12);
   --lime: #D7F25C; --on-lime: #171717; --lime-muted: #3A4A12;
   --sticker: #FFD84D; --promo-bg: #FFF4CC; --promo-fg: #5C4400;
+  --deal: #FF8A3D; --deal-strong: #F97316; --on-deal: #171717; --deal-price: #C2410C;   /* מבצע: כתום בהיר עם טקסט כהה */
   --ink: #171717; --on-ink: #FFFFFF; --ink-accent: #D7F25C;
   --danger: #B42318; --down: #1E7A4C;
   --done-bg: #D6EDD3; --done-fg: #14532D;   /* מוצר שכבר בעגלה */
@@ -40,6 +41,7 @@
   --bg: #11130F; --surface: #1B1E19; --sunk: #23271F; --line: #2E3229;
   --fg: #F3EFE6; --muted: #B3AD9F;
   --promo-bg: #3A3216; --promo-fg: #FFE58A;
+  --deal: #F08A4B; --deal-strong: #F97316; --on-deal: #171717; --deal-price: #FDBA74;
   --ink: #F3EFE6; --on-ink: #11130F; --ink-accent: #1E5A3C;
   --danger: #FF8A7A; --down: #7FD9A4;
   --done-bg: #1F3A27; --done-fg: #A8E6BC;
@@ -64,10 +66,10 @@ img { max-width: 100%; }
 .num { font-variant-numeric: tabular-nums; }
 
 /* ===== header (hero) ===== */
-.hero { background: var(--brand); color: var(--on-brand); border-radius: 0 0 32px 32px; }
+.hero { background: var(--brand); color: var(--on-brand); border-radius: 0 0 26px 26px; }
 .hero-in {
-  max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px;
-  padding: 16px max(18px, env(safe-area-inset-right, 0px)) 22px max(18px, env(safe-area-inset-left, 0px));
+  max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px;
+  padding: 16px max(18px, env(safe-area-inset-right, 0px)) 16px max(18px, env(safe-area-inset-left, 0px));
 }
 .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .lpick { position: relative; display: flex; min-width: 0; }
@@ -82,19 +84,16 @@ img { max-width: 100%; }
 .hero-acts { display: flex; gap: 6px; }
 .ibtn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--brand-glass); color: var(--on-brand); display: grid; place-items: center; padding: 0; }
 .hero-sub { margin: 0; font-size: 0.82rem; color: var(--on-brand-muted); }
-.hero-sum { display: flex; flex-direction: column; gap: 12px; }
-.hello { margin: 0 0 -4px; border: 0; background: transparent; color: var(--on-brand); font: inherit; font-size: 1.12rem; font-weight: 800; padding: 0; text-align: start; cursor: pointer; }
+.hero-sum { display: flex; flex-direction: column; gap: 10px; }
+.hello { margin: 0 0 -4px; border: 0; background: transparent; color: var(--on-brand); font: inherit; font-size: 1rem; font-weight: 800; padding: 0; text-align: start; cursor: pointer; }
 .hello bdi { color: var(--lime); }
 .hero-sum .lbl { font-size: 0.88rem; color: var(--on-brand-muted); display: block; }
-.total { font-size: 3.6rem; font-weight: 900; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
-.total small { font-size: 1.9rem; font-weight: 700; letter-spacing: 0; }
-.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.tile { background: var(--brand-glass); border-radius: var(--r-md); padding: 8px 10px; display: flex; flex-direction: column; min-width: 0; }
-.tile span { font-size: 0.75rem; color: var(--on-brand-muted); }
-.tile b { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tile.lime { background: var(--lime); color: var(--on-lime); }
-.tile.lime span { color: var(--lime-muted); }
-.tile.lime b { font-weight: 800; }
+.total { font-size: 2.6rem; font-weight: 900; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.total small { font-size: 1.3rem; font-weight: 700; letter-spacing: 0; }
+.sumrow { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.savetile { background: var(--lime); color: var(--on-lime); border-radius: var(--r-md); padding: 8px 12px; display: flex; flex-direction: column; flex: none; }
+.savetile span { font-size: 0.75rem; font-weight: 600; color: var(--lime-muted); }
+.savetile b { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .budline {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
   border: 0; background: var(--brand-glass); color: var(--on-brand); border-radius: var(--r-md);
@@ -102,7 +101,7 @@ img { max-width: 100%; }
 }
 .budline b { font-variant-numeric: tabular-nums; }
 .budline .over { color: #FFD0C7; font-weight: 700; }
-.cmpline { margin-top: 6px; width: 100%; }
+.cmpline { width: 100%; padding: 8px 12px; }
 .cmpline .ico { width: 18px; height: 18px; flex: none; }
 .cmpline .go { display: inline-flex; align-items: center; gap: 2px; font-weight: 700; }
 
@@ -131,21 +130,21 @@ img { max-width: 100%; }
 .addbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); padding-block: 4px; margin-block: -4px; }
 .addwrap { position: relative; }
 /* שורת מלל חופשי: כמה מוצרים יחד, מתחת לשורת החיפוש */
-.multiline { display: flex; align-items: flex-end; gap: 8px; margin-top: 6px; background: var(--surface); border: 1.5px dashed var(--line); border-radius: 14px; padding-inline: 12px 5px; min-height: 46px; }
-.multiline textarea { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--fg); font: inherit; font-size: 0.95rem; line-height: 1.4; padding: 11px 0; outline: none; resize: none; overflow: hidden; max-height: 9.5em; }
-.multiline textarea::placeholder { color: var(--muted); }
-.multiline:focus-within { border-style: solid; border-color: var(--brand); }
-.multiline button { flex: none; margin-bottom: 6px; border: 0; border-radius: 10px; background: var(--lime); color: var(--on-lime); font: inherit; font-weight: 800; font-size: 0.85rem; padding: 8px 12px; }
+.addchips { display: flex; gap: 8px; flex-wrap: wrap; }
+.addchips .chip { display: inline-flex; align-items: center; gap: 6px; border: 0; background: var(--sunk); color: var(--fg); border-radius: 99px; padding: 9px 14px; min-height: 40px; font: inherit; font-size: 0.9rem; font-weight: 600; }
+.addchips .chip .ico { width: 17px; height: 17px; color: var(--brand); }
 .search {
   display: flex; align-items: center; gap: 8px; background: var(--surface);
-  border: 2px solid var(--ink); border-radius: 18px; padding-inline: 14px 7px; min-height: 54px;
+  border: 1.5px solid var(--line); border-radius: 16px; padding-inline: 14px 7px; min-height: 54px;
+  box-shadow: 0 1px 2px rgb(23 23 23 / .05), 0 6px 16px rgb(23 23 23 / .06);
 }
 .search > .ico { color: var(--muted); }
 .search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--fg); font: inherit; font-size: 1.05rem; padding: 12px 0; outline: none; }
 .search input::placeholder { color: var(--muted); }
 .search input::-webkit-search-cancel-button { display: none; }
 .search .go { width: 40px; height: 40px; border: 0; border-radius: 12px; background: var(--ink); color: var(--ink-accent); display: grid; place-items: center; padding: 0; flex: none; }
-.search .mic { width: 40px; height: 40px; border: 0; border-radius: 12px; background: var(--sunk); color: var(--fg); display: grid; place-items: center; padding: 0; flex: none; }
+.search:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px rgb(30 90 60 / .18); }
+.search .mic { width: 40px; height: 40px; border: 0; border-radius: 12px; background: transparent; color: var(--fg); display: grid; place-items: center; padding: 0; flex: none; }
 .search .mic.on { background: var(--danger); color: #fff; animation: pulse 1s ease-in-out infinite; }
 .voice { background: var(--surface); border: 2px solid var(--ink); border-radius: var(--r-lg); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 .voice .hd { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -193,9 +192,9 @@ img { max-width: 100%; }
 .group.closed .ghead .chev .ico { transform: rotate(90deg); }
 .gtools { display: flex; justify-content: flex-end; margin-bottom: -4px; }
 .gtools button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 0.85rem; font-weight: 700; padding: 4px 2px; }
-.ghead .t { font-size: 1.25rem; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+.ghead .t { font-size: 1.125rem; font-weight: 800; display: flex; align-items: center; gap: 6px; }
 .ghead .t .ico { width: 18px; height: 18px; transition: transform .2s; color: var(--muted); align-self: center; }
-.ghead .n { font-size: 0.88rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ghead .n { font-size: 0.875rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .group.closed .ghead { background: var(--sunk); border-radius: 16px; padding: 14px 16px; align-items: center; }
 .group.closed .ghead .t { font-size: 1rem; font-weight: 700; }
 .group.closed .ghead .t .ico { transform: rotate(90deg); }
@@ -236,20 +235,26 @@ ul.items { list-style: none; margin: 0; padding: 0; display: grid; grid-template
 .it.done .meta, .it.done .price, .it.done .price s { color: var(--done-fg); }
 .it.done .incart { color: var(--done-fg); }
 .it.done .thumb { opacity: .7; }
-.stepper { flex: none; display: flex; align-items: center; background: var(--ink); color: var(--on-ink); border-radius: 12px; }
-.stepper button { width: 32px; height: 38px; border: 0; background: transparent; font-size: 1.15rem; font-weight: 700; line-height: 1; padding: 0; color: var(--on-ink); }
-.stepper button:last-child { color: var(--ink-accent); }
+.stepper { flex: none; display: flex; align-items: center; background: var(--sunk); color: var(--fg); border-radius: 12px; }
+.stepper button { width: 36px; height: 40px; border: 0; background: transparent; font-size: 1.2rem; font-weight: 700; line-height: 1; padding: 0; color: var(--fg); }
+.stepper button:last-child { color: var(--brand); }
+:root[data-theme="dark"] .stepper button:last-child { color: var(--lime); }
 .stepper .q { min-width: 22px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 0.85rem; white-space: nowrap; }
 
 /* promo + price change tags */
 .promo { display: block; max-width: 100%; border: 0; text-align: start; font: inherit; cursor: pointer; background: var(--promo-bg); color: var(--promo-fg); border-radius: 10px; padding: 4px 8px; font-size: 0.78rem; font-weight: 800; line-height: 1.35; font-variant-numeric: tabular-nums; }
-.promo.on { background: var(--sticker); color: #171717; }
-.promo small { font-weight: 500; font-size: 0.72rem; }
+.promo { background: var(--deal); color: var(--on-deal); font-weight: 800; }
+.promo.on { background: var(--deal-strong); color: var(--on-deal); }
+.promo small { font-weight: 500; font-size: 0.75rem; opacity: .95; }
+/* מחיר מבצע (כשיש מחיר רגיל מחוק לידו) – באדום */
+.card .pr:has(s), .price:has(s) b { color: var(--deal-price); }
 .chg { font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .chg.up { color: var(--danger); }
 .chg.down { color: var(--down); }
-.onl { color: #9A5B00; font-size: 0.72rem; font-weight: 700; }
+.onl { color: #9A5B00; font-size: 0.75rem; font-weight: 700; }
 :root[data-theme="dark"] .onl { color: #F5B85C; }
+.onl.tag { display: inline-block; background: #FFF1D6; color: #B45309; padding: 2px 7px; border-radius: 6px; }
+:root[data-theme="dark"] .onl.tag { background: #3A2A10; color: #F5B85C; }
 .pc-onl { background: #FFF1D6; color: #7A4700; border-radius: 10px; padding: 8px 10px; font-weight: 600; }
 :root[data-theme="dark"] .pc-onl { background: #3A2E14; color: #F5D49A; }
 
@@ -348,7 +353,7 @@ ul.items { list-style: none; margin: 0; padding: 0; display: grid; grid-template
 .card .nm { font-size: 0.92rem; font-weight: 500; line-height: 1.3; flex: 1; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .card .row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .card .pr { font-weight: 800; font-variant-numeric: tabular-nums; font-size: 1.1rem; }
-.card .pr small { font-weight: 400; color: var(--muted); font-size: 0.72rem; }
+.card .pr small { font-weight: 400; color: var(--muted); font-size: 0.75rem; }
 .card .pr s { display: block; font-weight: 400; color: var(--muted); font-size: 0.75rem; line-height: 1.1; }
 .card .add { width: 40px; height: 40px; border-radius: 12px; border: 0; background: var(--ink); color: var(--ink-accent); display: grid; place-items: center; padding: 0; }
 .star { position: absolute; top: 12px; inset-inline-end: 12px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgb(255 255 255 / .92); color: #6B6556; display: grid; place-items: center; z-index: 1; padding: 0; }
@@ -377,11 +382,11 @@ ul.items { list-style: none; margin: 0; padding: 0; display: grid; grid-template
 .drow .thumb.ph { font-size: 1.2rem; padding: 0; }
 .drow .col { display: flex; flex-direction: column; gap: 3px; min-width: 0; align-items: flex-start; }
 .drow .nm { font-size: 0.9rem; font-weight: 500; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.drow .promo { padding: 2px 7px; font-size: 0.72rem; border-radius: 8px; }
+.drow .promo { padding: 2px 7px; font-size: 0.75rem; border-radius: 8px; }
 .drow .end { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .drow .price { align-items: flex-end; }
 .drow .price b { font-size: 1rem; }
-.drow .price small { font-weight: 400; font-size: 0.7rem; color: var(--muted); }
+.drow .price small { font-weight: 400; font-size: 0.75rem; color: var(--muted); }
 .drow .add { width: 38px; height: 38px; border-radius: 11px; border: 0; background: var(--ink); color: var(--ink-accent); display: grid; place-items: center; padding: 0; }
 .drow .stepper button { width: 30px; height: 34px; }
 html.big .drow .thumb { width: 60px; height: 60px; }
@@ -540,7 +545,7 @@ html.sheet-open, html.sheet-open body { overflow: hidden; overscroll-behavior: n
 .dash-card { background: var(--surface); border-radius: var(--r-md); padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
 .dash-tiles span { font-size: .78rem; color: var(--muted); }
 .dash-tiles b { font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; }
-.dash-tiles small { font-size: .7rem; color: var(--brand); font-weight: 700; }
+.dash-tiles small { font-size: 0.75rem; color: var(--brand); font-weight: 700; }
 .dash h4 { margin: 0 0 4px; font-size: .95rem; }
 .dash h4 small { font-weight: 400; color: var(--muted); }
 .dash-empty { margin: 0; font-size: .85rem; color: var(--muted); }
@@ -620,11 +625,16 @@ html.sheet-open, html.sheet-open body { overflow: hidden; overscroll-behavior: n
   position: fixed; inset: auto 0 0; z-index: 20; background: #171717; border-radius: 26px 26px 0 0;
   padding: 8px max(14px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
 }
+/* פס לשוניות "זכוכית": שקוף-מטושטש, רואים את הרשימה מאחוריו (רק בדפדפנים שתומכים בטשטוש) */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .tabbar { background: rgb(23 23 23 / .72); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); box-shadow: inset 0 1px 0 rgb(255 255 255 / .08); }
+  :root[data-theme="dark"] .tabbar { background: rgb(10 12 9 / .72); box-shadow: inset 0 1px 0 rgb(255 255 255 / .06); }
+}
 .tabbar-in { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; height: calc(var(--tabbar) - 20px); }
 .tab { border: 0; border-radius: 16px; background: transparent; color: #C9C5BB; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 0.75rem; font-weight: 500; position: relative; padding: 0; }
 .tab .ico { width: 22px; height: 22px; }
 .tab.on { background: var(--lime); color: #171717; font-weight: 800; }
-.tab .badge { position: absolute; top: 2px; inset-inline-start: calc(50% + 4px); background: var(--sticker); color: #171717; border-radius: 99px; font-size: 0.7rem; font-weight: 800; min-width: 18px; height: 18px; padding: 0 5px; display: grid; place-items: center; font-variant-numeric: tabular-nums; }
+.tab .badge { position: absolute; top: 2px; inset-inline-start: calc(50% + 4px); background: var(--sticker); color: #171717; border-radius: 99px; font-size: 0.75rem; font-weight: 800; min-width: 18px; height: 18px; padding: 0 5px; display: grid; place-items: center; font-variant-numeric: tabular-nums; }
 .tab.on .badge { background: #171717; color: var(--lime); }
 
 /* ===== misc ===== */
@@ -639,7 +649,19 @@ html.compact ul.items { grid-template-columns: minmax(0, 1fr); gap: 6px; }
 html.compact .it {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; row-gap: 4px; align-items: center;
   grid-template-areas: "pic body foot" "pic promo promo" "alt alt alt"; padding: 8px 10px 8px 8px; border-radius: 16px;
+  box-shadow: 0 1px 2px rgb(23 23 23 / .05), 0 4px 12px rgb(23 23 23 / .04);
 }
+/* שורת מוצר ברשימה: השם ברוחב מלא (עד 2 שורות), ומתחתיו המחיר וכפתורי הכמות */
+html.compact .it:not(.done) { grid-template-areas: "pic body body" "pic price ctrls" "promo promo promo" "alt alt alt"; padding: 10px 12px 10px 10px; }
+html.compact .it:not(.done) .foot { display: contents; }
+html.compact .it:not(.done) .price { grid-area: price; flex-direction: row; align-items: baseline; gap: 6px; }
+html.compact .it:not(.done) .price b { font-size: 1.06rem; }
+html.compact .it:not(.done) .ctrls { grid-area: ctrls; gap: 4px; }
+html.compact .it:not(.done) .body { align-self: end; }
+html.compact .it .meta { font-size: 0.8125rem; }
+#list .stepper button { width: 40px; font-size: 1.25rem; }
+#list .stepper .q { font-size: 0.94rem; }
+#list .rep { background: transparent; width: 36px; height: 40px; }
 html.compact .it .pic { grid-area: pic; display: flex; align-items: center; gap: 2px; align-self: start; }
 html.compact .it .thumb { width: 52px; height: 52px; aspect-ratio: auto; padding: 3px; border-radius: 12px; }
 html.compact .it .thumb.ph { font-size: 1.3rem; padding: 0; }
@@ -647,7 +669,7 @@ html.compact .chk { position: static; order: -1; width: 40px; height: 52px; }
 html.compact .chk span { width: 28px; height: 28px; }
 html.compact .it .sticker { display: none; }
 html.compact .it .body { grid-area: body; }
-html.compact .it .nm { font-size: 0.98rem; }
+html.compact .it .nm { font-size: 1rem; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 html.compact .it .promo { grid-area: promo; justify-self: start; }
 html.compact .it .foot { grid-area: foot; flex-direction: column; align-items: flex-end; gap: 4px; margin-top: 0; }
 html.compact .price { align-items: flex-end; }
@@ -682,7 +704,7 @@ ul.items.cartlist { grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .opt-h { margin: 6px 0 -4px; font-size: 0.95rem; font-weight: 800; }
 .noteedit .field { flex: 1; font-size: 0.95rem; padding: 7px 10px; }
 .noteedit .btn { min-height: 38px; padding: 6px 12px; }
-.rec-tag { display: inline-flex; align-items: center; gap: 3px; font-size: 0.74rem; font-weight: 700; color: var(--down); }
+.rec-tag { display: inline-flex; align-items: center; gap: 3px; font-size: 0.75rem; font-weight: 700; color: var(--down); }
 .rec-tag .ico { width: 13px; height: 13px; }
 .ropts { background: var(--surface); border-radius: var(--r-lg); overflow: hidden; display: flex; flex-direction: column; }
 .ropt { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; border-top: 1px solid var(--line); background: transparent; padding: 14px 16px; min-height: 52px; text-align: start; font-size: 1rem; }
@@ -698,6 +720,18 @@ ul.items.cartlist { grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .recsug .hd strong .ico { width: 18px; height: 18px; }
 .recsug .arow .go { border: 0; background: var(--ink); color: var(--on-ink); font: inherit; font-weight: 700; font-size: 0.82rem; border-radius: 10px; padding: 8px 10px; flex: none; }
 
+/* פס אפור במקום סכום, עד שהמחירים נטענים */
+.sk-amt { display: inline-block; width: 70px; height: 22px; border-radius: 8px; background: var(--brand-glass); vertical-align: middle; animation: pulse 1.2s ease-in-out infinite; }
+.sk-amt.big { width: 150px; height: 40px; border-radius: 10px; }
+/* כותרות בתוך רשת המוצרים */
+.ghd { grid-column: 1 / -1; margin: 6px 2px 0; }
+/* סימון כנקנה */
+.it.popping { animation: rowout .32s ease-in forwards; }
+.it.popping .chk span { background: var(--brand); border-color: var(--brand); animation: pop .32s ease-out; }
+.it.popping .chk svg { opacity: 1; }
+@keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.3); box-shadow: 0 0 0 7px rgb(30 90 60 / .2); } 100% { transform: scale(1.1); box-shadow: 0 0 0 14px rgb(30 90 60 / 0); } }
+@keyframes rowout { 0% { background: var(--surface); } 55% { background: var(--done-bg); transform: none; opacity: 1; } 100% { background: var(--done-bg); transform: translateX(-16px); opacity: .5; } }
+
 /* ===== what's new (one-time card) ===== */
 .defer { display: none !important; }
 .tipbox { position: fixed; z-index: 45; inset-inline: 16px; bottom: calc(var(--tabbar) + 16px + env(safe-area-inset-bottom, 0px)); background: #171717; color: #fff; border-radius: 18px; padding: 14px 16px; box-shadow: 0 14px 40px rgb(0 0 0 / .3); display: flex; flex-direction: column; gap: 8px; max-width: 520px; margin-inline: auto; }
@@ -709,9 +743,14 @@ ul.items.cartlist { grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .tip-target { position: relative; z-index: 44; box-shadow: 0 0 0 4px var(--lime), 0 0 0 9999px rgb(0 0 0 / .45) !important; border-radius: 18px; }
 #menuBtn.tip-target { border-radius: 50%; }
 .whatsnew { background: var(--lime); color: #171717; border-radius: var(--r-lg); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-.whatsnew .wn-hd { display: flex; align-items: center; gap: 8px; }
+.whatsnew .wn-hd { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.whatsnew:not(.open) { flex-direction: row; align-items: center; gap: 10px; padding: 10px 10px 10px 12px; border-radius: 16px; }
+.whatsnew:not(.open) > :not(.wn-hd):not(.wn-more) { display: none; }
+.whatsnew:not(.open) h2 { font-size: 0.95rem; line-height: 1.3; }
+.whatsnew.open .wn-more { display: none; }
+.wn-more { flex: none; border: 0; border-radius: 12px; background: #171717; color: #fff; font: inherit; font-weight: 700; font-size: 0.88rem; padding: 8px 14px; min-height: 40px; }
 .whatsnew h2 { margin: 0; font-size: 1.1rem; font-weight: 800; }
-.whatsnew .wn-badge { background: #171717; color: var(--lime); font-size: 0.75rem; font-weight: 800; border-radius: 8px; padding: 2px 8px; transform: rotate(-4deg); }
+.whatsnew .wn-badge { flex: none; background: #171717; color: var(--lime); font-size: 0.75rem; font-weight: 800; border-radius: 8px; padding: 3px 8px; transform: rotate(-4deg); }
 .whatsnew ul { margin: 0; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 0.92rem; }
 .whatsnew .ico { width: 16px; height: 16px; vertical-align: -3px; }
 .whatsnew .wn-txt { margin: 0; font-size: 0.92rem; line-height: 1.45; }
@@ -812,7 +851,7 @@ html.big .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 .pcs-r .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .pcs-r .t b { font-weight: 700; font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .pcs-r .tags { display: flex; flex-wrap: wrap; gap: 4px; }
-.pcs-r .tg { font-style: normal; font-size: 0.72rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: var(--bg); color: var(--muted); }
+.pcs-r .tg { font-style: normal; font-size: 0.75rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: var(--bg); color: var(--muted); }
 .pcs-r .tg.best { background: var(--brand); color: var(--on-brand); }
 .pcs-r .tg.save { color: var(--down); }
 .pcs-r .tg.deal { background: var(--lime); color: var(--on-lime); }
@@ -868,8 +907,8 @@ html.big .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 .qk-pic { position: relative; width: 62px; height: 62px; border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px var(--line); display: grid; place-items: center; overflow: hidden; }
 .qk-pic .thumb { width: 54px; height: 54px; border-radius: 12px; }
 .qk-pic .thumb.ph { width: 62px; height: 62px; font-size: 1.4rem; border-radius: 0; }
-.qk-deal { position: absolute; bottom: 0; inset-inline: 0; background: var(--sticker); color: #171717; font-size: 0.62rem; font-weight: 800; text-align: center; line-height: 1.5; }
-.qk-nm { font-size: 0.72rem; line-height: 1.2; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; width: 100%; }
+.qk-deal { position: absolute; bottom: 0; inset-inline: 0; background: var(--deal); color: var(--on-deal); font-size: 0.75rem; font-weight: 800; text-align: center; line-height: 1.5; }
+.qk-nm { font-size: 0.8125rem; line-height: 1.2; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; width: 100%; }
 .qk:active .qk-pic { transform: scale(.94); }
 /* ===== cart bar while shopping ===== */
 .cartbar { position: sticky; z-index: 20; bottom: calc(var(--tabbar) + 10px + env(safe-area-inset-bottom, 0px)); margin: 10px 0 0; background: var(--brand); color: var(--on-brand); border-radius: 18px; padding: 10px 16px 14px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / .22); overflow: hidden; }
@@ -905,14 +944,12 @@ html.big .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
     <p class="hero-sub" id="sub"><span class="sk-line"></span></p>
     <div class="hero-sum" id="heroSum">
       <button class="hello" id="hello" type="button" hidden></button>
-      <div>
-        <span class="lbl">סה"כ משוער</span>
-        <span class="total" id="total">₪0<small>.00</small></span>
-      </div>
-      <div class="tiles">
-        <div class="tile"><span>פריטים</span><b id="tItems">0</b></div>
-        <div class="tile"><span>בעגלה</span><b id="tCart">0</b></div>
-        <div class="tile" id="tThird"><span id="tThirdL">נשאר לקנות</span><b id="tThirdV">₪0</b></div>
+      <div class="sumrow">
+        <div>
+          <span class="lbl">סה"כ משוער</span>
+          <span class="total" id="total">₪0<small>.00</small></span>
+        </div>
+        <div class="savetile" id="saveTile" hidden><span>חסכתם במבצעים</span><b id="saveV">₪0</b></div>
       </div>
       <button class="budline" id="budLine" type="button" hidden></button>
       <button class="budline cmpline" id="cmpLine" type="button" hidden></button>
@@ -940,17 +977,16 @@ html.big .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
           <button class="mic" id="bcBtn" type="button" aria-label="סריקת ברקוד של מוצר">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M8 8.5v7M11 8.5v7M13.5 8.5v7M16.5 8.5v7"/></svg>
           </button>
-          <button class="go" type="submit" aria-label="הוספה לרשימה">
-            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-          </button>
         </form>
         <div class="suggest" id="suggest" hidden></div>
       </div>
     </div>
-    <form class="multiline" id="multiForm" autocomplete="off">
-      <textarea id="multiInput" rows="1" placeholder="מלל חופשי להרכבת רשימה" aria-label="מלל חופשי להרכבת רשימה – אפשר גם להדביק רשימה מוואטסאפ" enterkeyhint="go"></textarea>
-      <button type="submit">המשך</button>
-    </form>
+    <div class="addchips">
+      <button class="chip" id="pasteChip" type="button">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M9 11h6M9 15h4"/></svg>
+        הדבקת רשימה / מלל חופשי
+      </button>
+    </div>
     <section class="voice" id="voicePanel" aria-live="polite" hidden></section>
     <section class="whatsnew" id="whatsNew" aria-labelledby="wnTitle" hidden></section>
     <div class="favs" id="favs" hidden></div>
@@ -1127,7 +1163,7 @@ const WAS_VETERAN = read0(LS_KEY) != null || read0("history") != null || !/^(nul
 function read0(k) { try { return localStorage.getItem(k); } catch { return null; } }
 const fmt = n => "₪" + n.toFixed(2);
 const APP_VERSION = document.querySelector('meta[name="app-version"]').content;   // לעדכן ב-<head> בכל גרסה
-const WHATS_NEW_ID = "4.28";   // לשנות רק כשיש כרטיס "מה חדש" חדש להציג
+const WHATS_NEW_ID = "4.31";   // לשנות רק כשיש כרטיס "מה חדש" חדש להציג
 
 /* ---------- icons (one stroke style everywhere, instead of emoji) ---------- */
 const ICON_PATHS = {
@@ -1367,6 +1403,13 @@ function setQty(id, q) {
   if (q <= 0) return remove(id);
   it.qty = q; save(); renderAll();
 }
+// סימון כנקנה: הווי "קופץ", השורה מוריקה ומחליקה – ורק אז עוברת לעגלה
+function checkOff(li, it) {
+  if (it.done || matchMedia("(prefers-reduced-motion: reduce)").matches) return toggle(it.id);
+  if (li.classList.contains("popping")) return;
+  li.classList.add("popping");
+  setTimeout(() => toggle(it.id), 320);
+}
 function toggle(id) {
   const it = items.find(i => i.id === id); if (!it) return;
   it.done = !it.done; it.doneAt = it.done ? Date.now() : null; save(); renderAll();
@@ -1548,6 +1591,8 @@ function stepper(qty, p, onSet) {
   st.children[2].onclick = () => onSet(+(qty + stepOf(p)).toFixed(2));
   return st;
 }
+// שם להצגה בלבד: בלי כוכביות/נקודות בתחילת השם שמגיעות מהמחירון ("*ח.עוף" → "ח.עוף")
+function cleanName(n) { return (n || "").replace(/^[\s*.\-–_]+/, "") || n; }
 function row(it) {
   const p = product(it);
   const li = document.createElement("li"); li.className = "it" + (it.done ? " done" : "");
@@ -1556,21 +1601,21 @@ function row(it) {
   const chk = document.createElement("button"); chk.type = "button"; chk.className = "chk";
   chk.setAttribute("aria-label", (it.done ? "החזרה לרשימה: " : "סימון כנקנה: ") + it.name);
   chk.setAttribute("aria-pressed", it.done ? "true" : "false");
-  chk.innerHTML = `<span>${checkSvg}</span>`; chk.onclick = () => toggle(it.id);
+  chk.innerHTML = `<span>${checkSvg}</span>`; chk.onclick = () => checkOff(li, it);
   const cost = p ? lineCost(p, it.qty) : 0, regular = p ? p.p * it.qty : 0;
   const promoActive = p && p.pr && cost < regular - 0.005;
   if (p && p.pr && !it.done) pic.append(sticker(promoActive, p));
   pic.append(chk);
 
-  const body = document.createElement("button"); body.type = "button"; body.className = "body"; body.onclick = () => toggle(it.id);
+  const body = document.createElement("button"); body.type = "button"; body.className = "body"; body.onclick = () => checkOff(li, it);
   body.setAttribute("aria-label", (it.done ? "החזרה לרשימה: " : "סימון כנקנה: ") + it.name);
-  const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = it.name;
+  const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = cleanName(it.name);
   const meta = document.createElement("span"); meta.className = "meta";
   if (p) {
     meta.textContent = isKg(p) ? `${fmt(p.p)} לק"ג`
       : it.qty > 1 ? `${fmt(p.p)} ליח' × ${it.qty}`
       : (p.u && p.uu) ? `${fmt(p.u)} ל-${p.uu.trim()}` : "";
-    if (p.o) meta.append((meta.textContent ? " · " : ""), Object.assign(document.createElement("span"), { className: "onl", textContent: "מחיר מהאתר, לא מהסניף" }));
+    if (p.o) meta.append((meta.textContent ? " · " : ""), Object.assign(document.createElement("span"), { className: "onl tag", textContent: "מחיר אתר", title: "מחיר מהאתר, לא מהמחירון של הסניף" }));
   } else meta.textContent = catalog.products.length ? "פריט חופשי" : "";
   body.append(nm);
   const rec = !it.done && recOf(it);
@@ -1683,12 +1728,12 @@ function renderList() {
   $("total").textContent = "₪" + Number(whole).toLocaleString("he-IL");
   $("total").append(Object.assign(document.createElement("small"), { textContent: "." + cents }));
   $("total").setAttribute("aria-label", `סכום משוער ${fmt(total)}`);
-  $("tItems").textContent = all.length;
-  $("tCart").textContent = all.length ? `${done.length}/${all.length}` : "0";
+  // עד שהמחירים נטענים: פס אפור במקום "₪0.00"
+  if (pricesPending(all)) { $("total").innerHTML = '<span class="sk-amt big"></span>'; $("total").setAttribute("aria-label", "טוען מחירים"); }
+  // כמה חוסכים בסל בזכות מבצעים (פריטים/בעגלה/נשאר מוצגים בפס התחתון)
   const saving = listBase - total;
-  $("tThird").classList.toggle("lime", saving >= 0.05);
-  $("tThirdL").textContent = saving >= 0.05 ? "חוסכים במבצעים" : "נשאר לקנות";
-  $("tThirdV").textContent = saving >= 0.05 ? fmt(saving) : fmt(left);
+  $("saveTile").hidden = saving < 0.05;
+  $("saveV").textContent = fmt(saving);
   renderBudLine(total);
   renderCmpLine(all);
   renderCartBar(all, done, total, left);
@@ -1954,7 +1999,7 @@ function renderSuggest() {
   sgItems.forEach((p, i) => {
     const b = document.createElement("button"); b.type = "button"; b.className = "sg" + (i === sgIndex ? " on" : "");
     const col = document.createElement("span"); col.className = "col";
-    col.append(Object.assign(document.createElement("span"), { className: "nm", textContent: p.n }));
+    col.append(Object.assign(document.createElement("span"), { className: "nm", textContent: cleanName(p.n) }));
     const uc = unitCost(p);
     if (sgSort === "unit" && isFinite(uc)) col.append(Object.assign(document.createElement("span"), { className: "u", textContent: `${fmt(uc)} ${UNIT_TXT[(unitNorm(p) || { k: "g" }).k]}` }));
     if (p.pr) { const tb = promoTag(p); const t = document.createElement("span"); t.className = tb.className; t.innerHTML = tb.innerHTML; col.append(t); }
@@ -2049,7 +2094,7 @@ function cardFor(p) {
   const im = document.createElement("div"); im.className = "img";
   im.append(thumb(p)); if (p.pr) im.append(sticker(it && it.qty >= p.pr.q && promoOk(p.pr), p));
   im.onclick = () => openProduct(p); im.setAttribute("role", "button"); im.setAttribute("aria-label", "פרטי המוצר: " + p.n);
-  const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = p.n; nm.onclick = () => openProduct(p);
+  const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = cleanName(p.n); nm.onclick = () => openProduct(p);
   const r = document.createElement("div"); r.className = "row";
   const deal = p.pr && p.pr.q === 1 && !p.pr.m ? p.pr : null;   // מבצע פשוט: מציגים את מחיר המבצע עצמו
   const pr = document.createElement("div"); pr.className = "pr"; pr.textContent = fmt(deal ? deal.x : p.p);
@@ -2102,8 +2147,28 @@ function renderCatalog() {
   const res = catSort || !cq.trim() ? sortRes(search(cq, deptFilter)) : brandFirst(search(cq, deptFilter), cq);
   $("resinfo").textContent = catalog.products.length ? `${res.length.toLocaleString("he-IL")} מוצרים` : "טוען את מאגר המוצרים…";
   const grid = $("grid"); grid.textContent = "";
-  res.slice(0, catShown).forEach(p => grid.append(cardFor(p)));
-  $("more").hidden = res.length <= catShown;
+  let rest = res;
+  if (!cq.trim() && !deptFilter && !catSort) {
+    // בכניסה (בלי חיפוש): קודם המוצרים שלכם, אחר כך המבצע הכי משתלם מכל מחלקה, ואז כל המוצרים
+    const mine = [...new Set([...items.filter(i => !i.done).map(i => i.pid), ...frequent(1), ...favs])]
+      .map(id => byId.get(id)).filter(p => p && !p.o).slice(0, 6);
+    const shown = new Set(mine.map(p => p.id));
+    const disc = p => p.p > 0 ? 1 - (p.pr.x / p.pr.q) / p.p : 0;
+    const bestByDept = new Map();
+    for (const p of catalog.products) {
+      if (!p.pr || !p.i || p.o || !p.d || shown.has(p.id) || p.pr.m) continue;
+      const b = bestByDept.get(p.d); if (!b || disc(p) > disc(b)) bestByDept.set(p.d, p);
+    }
+    const deals = [...bestByDept.entries()].sort((a, b) => rank(a[0]) - rank(b[0])).map(x => x[1]).slice(0, 8);
+    deals.forEach(p => shown.add(p.id));
+    const head = t => Object.assign(document.createElement("h3"), { className: "vh sm ghd", textContent: t });
+    if (mine.length) { grid.append(head("מה שאתם קונים")); mine.forEach(p => grid.append(cardFor(p))); }
+    if (deals.length) { grid.append(head("המבצעים הכי משתלמים היום")); deals.forEach(p => grid.append(cardFor(p))); }
+    grid.append(head("כל המוצרים"));
+    rest = res.filter(p => !shown.has(p.id));
+  }
+  rest.slice(0, catShown).forEach(p => grid.append(cardFor(p)));
+  $("more").hidden = rest.length <= catShown;
 }
 let catTimer;
 $("catInput").addEventListener("input", () => { clearTimeout(catTimer); catTimer = setTimeout(() => { catShown = 40; renderCatalog(); }, 150); });
@@ -2827,7 +2892,7 @@ function dealRow(p) {
   const r = document.createElement("div"); r.className = "drow" + (it ? " inlist" : "");
   const deal = p.pr && p.pr.q === 1 && !p.pr.m ? p.pr : null;
   const col = document.createElement("div"); col.className = "col";
-  const dn = Object.assign(document.createElement("span"), { className: "nm", textContent: p.n }); dn.onclick = () => openProduct(p);
+  const dn = Object.assign(document.createElement("span"), { className: "nm", textContent: cleanName(p.n) }); dn.onclick = () => openProduct(p);
   col.append(dn);
   const tag = promoTag(p, it ? it.qty : null, !!deal); if (tag) col.append(tag);
   const end = document.createElement("div"); end.className = "end";
@@ -3315,18 +3380,32 @@ function renderWhatsNew() {
   if (read("whats-new") === WHATS_NEW_ID) return;
   if (FIRST_RUN) { store("whats-new", WHATS_NEW_ID); return; }   // לקוח חדש מקבל טיפים, לא "מה חדש"
   const box = $("whatsNew");
-  // מי שכבר ראה את החידושים של 4.21 – רואה את ההשוואה מול סופרים אחרים (4.28)
-  if (read("whats-new") === "4.21") {
-    box.innerHTML = `<div class="wn-hd"><span class="wn-badge">✨</span><h2 id="wnTitle">חדש: כמה המוצר עולה בסופרים אחרים</h2></div>
-      <p class="wn-txt">נכנסים למוצר (לוחצים על התמונה שלו) וגוללים למטה: רואים את המחיר שלו בסופרים באזור שלכם, מכל הרשתות – מהזול ליקר, כולל מבצעים.</p>
-      <p class="wn-txt">כשאין בסופר את אותו מוצר בדיוק, מוצג המוצר הכי דומה (מסומן ≈).</p>
+  // מי שכבר ראה את ההשוואה מול סופרים אחרים (4.28) – רואה את העיצוב המרענן (4.31)
+  if (read("whats-new") === "4.28") {
+    box.innerHTML = `<div class="wn-hd"><span class="wn-badge">חדש</span><h2 id="wnTitle">חדש: מראה מרענן ונקי יותר</h2></div>
+      <ul>
+        <li><b>רשימה נקייה</b> – שם המוצר בשורה רחבה, וכפתורי כמות גדולים ונוחים</li>
+        <li><b>"חסכתם במבצעים"</b> למעלה – כמה הסל שלכם חוסך בזכות מבצעים</li>
+        <li><b>מבצעים בכתום</b> – בולטים בכל מקום באפליקציה</li>
+        <li><b>הדבקת רשימה / מלל חופשי</b> – הכפתור מתחת לחיפוש</li>
+        <li><b>מסך המוצרים</b> מתחיל מהמוצרים שלכם ומהמבצעים הכי משתלמים</li>
+      </ul>
       <div class="acts"><button class="btn" type="button" data-a="ok">מעולה</button></div>`;
     box.querySelector('[data-a="ok"]').onclick = () => { store("whats-new", WHATS_NEW_ID); box.hidden = true; };
     box.hidden = false; return;
   }
+  // מי שכבר ראה את החידושים של 4.21 – רואה את ההשוואה מול סופרים אחרים (4.28)
+  if (read("whats-new") === "4.21") {
+    box.innerHTML = `<div class="wn-hd"><span class="wn-badge">חדש</span><h2 id="wnTitle">חדש: כמה המוצר עולה בסופרים אחרים</h2></div>
+      <p class="wn-txt">נכנסים למוצר (לוחצים על התמונה שלו) וגוללים למטה: רואים את המחיר שלו בסופרים באזור שלכם, מכל הרשתות – מהזול ליקר, כולל מבצעים.</p>
+      <p class="wn-txt">כשאין בסופר את אותו מוצר בדיוק, מוצג המוצר הכי דומה (מסומן ≈).</p>
+      <div class="acts"><button class="btn" type="button" data-a="ok">מעולה</button></div>`;
+    box.querySelector('[data-a="ok"]').onclick = () => { store("whats-new", "4.28"); box.hidden = true; };
+    box.hidden = false; return;
+  }
   // מי שכבר ראה את החידושים של 4.19 – רואה את החידושים של 4.21
   if (read("whats-new") === "4.19") {
-    box.innerHTML = `<div class="wn-hd"><span class="wn-badge">✨</span><h2 id="wnTitle">הוספנו דברים עבורכם</h2></div>
+    box.innerHTML = `<div class="wn-hd"><span class="wn-badge">חדש</span><h2 id="wnTitle">הוספנו דברים עבורכם</h2></div>
       <ul>
         <li><b>מלל חופשי להרכבת רשימה</b> – מתחת לחיפוש: כותבים "חלב לחם 2 קוטג" (או מדביקים מוואטסאפ) ומקבלים רשימה</li>
         <li><b>השוואה למוצרים דומים</b> בכרטיס המוצר: מה הכי משתלם, לפי מחיר ל-100 גרם</li>
@@ -3340,7 +3419,7 @@ function renderWhatsNew() {
   // מי שכבר ראה את כרטיס המוצר (4.18) – רואה את החידושים של 4.19
   if (read("whats-new") === "4.18") {
     const android = /android/i.test(navigator.userAgent);
-    box.innerHTML = `<div class="wn-hd"><span class="wn-badge">✨</span><h2 id="wnTitle">עוד כמה חידושים</h2></div>
+    box.innerHTML = `<div class="wn-hd"><span class="wn-badge">חדש</span><h2 id="wnTitle">עוד כמה חידושים</h2></div>
       <ul>
         <li><b>היסטוריית מחיר</b> בכרטיס המוצר: איך המחיר השתנה, ומתי היה הכי זול</li>
         <li><b>הסופרים הקרובים אליי</b> – בבחירת סופר, לפי המיקום. וגם השוואת הסל מתחילה מהסניפים הקרובים</li>
@@ -3354,7 +3433,7 @@ function renderWhatsNew() {
   }
   // מי שכבר ראה את כרטיס הסריקה (4.17) – רואה את כרטיס המוצר
   if (read("whats-new") === "4.17") {
-    box.innerHTML = `<div class="wn-hd"><span class="wn-badge">✨</span><h2 id="wnTitle">חדש: כל הפרטים על מוצר</h2></div>
+    box.innerHTML = `<div class="wn-hd"><span class="wn-badge">חדש</span><h2 id="wnTitle">חדש: כל הפרטים על מוצר</h2></div>
       <p class="wn-txt">לוחצים על תמונה של מוצר (או ⋯ ברשימה ← "פרטי המוצר") ורואים:</p>
       <ul>
         <li>המבצע, עד מתי הוא בתוקף וכמה יוצאת כל יחידה</li>
@@ -3368,7 +3447,7 @@ function renderWhatsNew() {
   }
   // מי שכבר ענה על ההזמנה לשתף (4.13) – רואה את החידוש: סריקת ברקוד
   if (read("whats-new") === "4.13") {
-    box.innerHTML = `<div class="wn-hd"><span class="wn-badge">✨</span><h2 id="wnTitle">חדש: סריקת ברקוד</h2></div>
+    box.innerHTML = `<div class="wn-hd"><span class="wn-badge">חדש</span><h2 id="wnTitle">חדש: סריקת ברקוד</h2></div>
       <p class="wn-txt">בכפתור הברקוד שליד המיקרופון: מכוונים את המצלמה לברקוד של מוצר ורואים מיד כמה הוא עולה בסניף שלכם, אם יש עליו מבצע – ומוסיפים לרשימה בלחיצה.</p>
       <p class="wn-txt">נוח במיוחד כשמשהו נגמר בבית: סורקים את האריזה הריקה וזהו.</p>
       <div class="acts"><button class="btn" type="button" data-a="try">לנסות עכשיו</button><button class="btn ghost" type="button" data-a="ok">הבנתי</button></div>`;
@@ -3394,6 +3473,14 @@ function renderWhatsNew() {
   box.hidden = false;
 }
 renderWhatsNew();
+// "מה חדש" כפס דק: כותרת + "לפרטים". לחיצה פותחת את כל הכרטיס (עם כפתור הסגירה שלו)
+(() => {
+  const box = $("whatsNew"); if (box.hidden || box.querySelector(".wn-more")) return;
+  const more = document.createElement("button"); more.type = "button"; more.className = "wn-more"; more.textContent = "לפרטים";
+  more.setAttribute("aria-expanded", "false");
+  more.onclick = () => { box.classList.add("open"); more.setAttribute("aria-expanded", "true"); };
+  box.append(more);
+})();
 
 /* ---------- boot ---------- */
 function loadError(box) {
@@ -4767,7 +4854,9 @@ function renderCartBar(all, done, total, left) {
   const b = document.createElement("span"); b.className = "cb-a end";
   b.append(Object.assign(document.createElement("span"), { className: "cb-l", textContent: "נשאר" }), Object.assign(document.createElement("b"), { textContent: fmt(left) }));
   bar.append(a, n, b, prog);
+  if (pricesPending(all)) bar.querySelectorAll(".cb-a b").forEach(x => x.innerHTML = '<span class="sk-amt"></span>');
 }
+function pricesPending(all) { return !loaded && !loadFailed && all.some(i => i.pid != null); }
 
 /* ---------- ניווט לסניף: Waze או גוגל מפות ---------- */
 async function openNav() {
@@ -4787,27 +4876,21 @@ async function openNav() {
 }
 
 // שורת המלל החופשי: "חלב לחם 2 קוטג ופסטה" → מסך בדיקה עם המוצרים (חברות מובילות קודם, והצעות זולות יותר)
-$("multiForm").addEventListener("submit", e => {
-  e.preventDefault();
-  const v = $("multiInput").value; if (!v.trim()) return;
-  const rows = multiRows(v) || textToRows(v);
-  if (!rows.length) { toast("לא נמצאו מוצרים בטקסט"); return; }
-  openMulti(rows);
-});
-// השורה גדלה עם הטקסט (הדבקה של רשימה מוואטסאפ), Enter = המשך, Shift+Enter = שורה חדשה
-const growMulti = () => { const t = $("multiInput"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 150) + "px"; t.style.overflowY = t.scrollHeight > 150 ? "auto" : "hidden"; };
-$("multiInput").addEventListener("input", growMulti);
-$("multiInput").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("multiForm").requestSubmit(); } });
+$("pasteChip").onclick = () => { sheetShow("scanPanel", "הדבקת רשימה"); $("sheetBack").hidden = true; openPaste(); };
 function openMulti(rows) {
-  track(/\n/.test($("multiInput").value) ? "paste" : "multi"); $("multiInput").value = ""; growMulti(); $("multiInput").blur();
+  track("multi");
   sheetShow("scanPanel", "מה מצאנו ברשימה"); $("sheetBack").hidden = true; showScanRows(rows);
 }
 function openPaste() {
   const box = $("scanPanel"); box.textContent = "";
-  const ta = document.createElement("textarea"); ta.className = "scan-txt"; ta.placeholder = "חלב\n2 לחם\nעגבניות, מלפפונים\nשמן קנולה"; ta.setAttribute("aria-label", "הרשימה");
+  const ta = document.createElement("textarea"); ta.className = "scan-txt"; ta.placeholder = "חלב לחם 2 קוטג ופסטה\nאו רשימה מוואטסאפ:\nעגבניות, מלפפונים\nשמן קנולה"; ta.setAttribute("aria-label", "הרשימה");
   const go = document.createElement("button"); go.type = "button"; go.className = "btn"; go.textContent = "המשך";
-  go.onclick = () => { const rows = textToRows(ta.value); if (!rows.length) { toast("לא נמצאו מוצרים בטקסט"); return; } showScanRows(rows); };
-  box.append(Object.assign(document.createElement("p"), { textContent: "קיבלתם רשימה בוואטסאפ או כתבתם בהערות? מדביקים אותה כאן – כל שורה או כל פסיק הוא מוצר." }), ta, go);
+  go.onclick = () => {
+    const v = ta.value; const rows = multiRows(v) || textToRows(v);
+    if (!rows.length) { toast("לא נמצאו מוצרים בטקסט"); return; }
+    track(/\n/.test(v) ? "paste" : "multi"); $("sheetTitle").textContent = "מה מצאנו ברשימה"; showScanRows(rows);
+  };
+  box.append(Object.assign(document.createElement("p"), { textContent: "כותבים כמה מוצרים יחד (\"חלב לחם 2 קוטג\"), או מדביקים רשימה מוואטסאפ או מההערות – ואנחנו מרכיבים ממנה רשימה." }), ta, go);
   $("sheetTitle").textContent = "הדבקת רשימה";
   setTimeout(() => ta.focus(), 50);
 }
@@ -4907,7 +4990,7 @@ function renderScanRows() {
 /* ---------- טיפים בכניסה הראשונה: 3 בועות קצרות במקום הסברים ארוכים ---------- */
 const TIPS = [
   ["addForm", "מחפשים מוצר כאן ומוסיפים לרשימה. אפשר גם בקול 🎤 או בסריקת ברקוד"],
-  ["multiForm", "כותבים כמה מוצרים יחד – או מדביקים רשימה מוואטסאפ – ואנחנו מרכיבים מהם רשימה"],
+  ["pasteChip", "כותבים כמה מוצרים יחד – או מדביקים רשימה מוואטסאפ – ואנחנו מרכיבים מהם רשימה"],
   ["menuBtn", "בהגדרות יש \"מצב פשוט\": טקסט גדול, רק רשימה וחיפוש"],
 ];
 function maybeTips() {
