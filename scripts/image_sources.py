@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""תמונות למוצרים שאין להם תמונה ברמי לוי או בשופרסל. רץ בלילה (com.shoppinglist.images), לא בזמן עדכון המחירים.
+"""תמונות למוצרים שאין להם תמונה ברמי לוי או בשופרסל. רץ ארבע פעמים ביום, 45 דקות כל פעם (com.shoppinglist.images),
+ממשיך מאיפה שעצר – לא בלילה, כי בלילה המחשב ישן (על סוללה הוא מתעורר לשניות בלבד).
 
 1. ויקטורי אונליין: בכל עמוד מוצר (≈10,500, מתוך sitemap/products.xml) יש ברקוד ("sku") וכתובת תמונה, בנתונים
    המובנים (schema.org). קוראים עמוד אחד בשנייה – robots.txt של האתר מתיר עמודי מוצר (רק /api חסום, ולא נוגעים בו).
@@ -144,7 +145,8 @@ def main():
     a = ap.parse_args()
     start = time.time()
     end = start + a.hours * 3600
-    pages = victory(end - (0 if a.only == "victory" else 0.5 * 3600)) if a.only != "off" else load("victory_pages.json", {})
+    # ויקטורי מקבלת 80% מהזמן, Open Food Facts את השאר (עד חצי שעה)
+    pages = victory(end - (0 if a.only == "victory" else min(0.5 * 3600, 0.2 * a.hours * 3600))) if a.only != "off" else load("victory_pages.json", {})
     out = {}
     for code, img, _ in pages.values():
         if is_barcode(code) and img:
