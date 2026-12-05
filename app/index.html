@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.31">
+<meta name="app-version" content="4.32">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -662,6 +662,12 @@ html.compact .it .meta { font-size: 0.8125rem; }
 #list .stepper button { width: 40px; font-size: 1.25rem; }
 #list .stepper .q { font-size: 0.94rem; }
 #list .rep { background: transparent; width: 36px; height: 40px; }
+/* כפתור ⋯ קבוע בפינה השמאלית-עליונה של השורה – לא מתכסה במחיר מבצע או בהצעת תחלופה */
+html.compact .it:not(.done) { position: relative; }
+html.compact #list .it:not(.done) .rep { position: absolute; top: 6px; inset-inline-end: 6px; width: 36px; height: 36px; border-radius: 10px; }
+html.compact #list .it:not(.done) .rep:not(.on):not(.has) { background: var(--sunk); color: var(--fg); }
+html.compact .it:not(.done) .body { padding-inline-end: 34px; }
+html.compact .it:not(.done) .price { flex-wrap: wrap; column-gap: 6px; row-gap: 0; min-width: 0; }
 html.compact .it .pic { grid-area: pic; display: flex; align-items: center; gap: 2px; align-self: start; }
 html.compact .it .thumb { width: 52px; height: 52px; aspect-ratio: auto; padding: 3px; border-radius: 12px; }
 html.compact .it .thumb.ph { font-size: 1.3rem; padding: 0; }
