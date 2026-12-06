@@ -5,11 +5,14 @@
 1. ויקטורי אונליין: בכל עמוד מוצר (≈10,500, מתוך sitemap/products.xml) יש ברקוד ("sku") וכתובת תמונה, בנתונים
    המובנים (schema.org). קוראים עמוד אחד בשנייה – robots.txt של האתר מתיר עמודי מוצר (רק /api חסום, ולא נוגעים בו).
    פעם ראשונה: כל העמודים (≈3 שעות). אחר כך: רק עמודים חדשים, ובדיקה מחדש של עמוד אחרי 30 יום.
-2. Open Food Facts (מאגר פתוח): לברקודים שעדיין חסרים (missing_images.json, נכתב בעדכון המחירים), לפי פופולריות.
+2. סופר-פארם אונליין: במפת האתר (sitemap, 6 קבצים) יש לכל מוצר תמונה ששמה הוא הברקוד –
+   superpharmstorage.blob.core.windows.net/hybris/products/desktop/small/<ברקוד>.jpg. אין צורך לפתוח עמודי מוצר.
+   נקרא פעם ב-3 ימים (superpharm_images.json – רשימת הברקודים). עיקר התרומה: טואלטיקה, קוסמטיקה ותינוקות.
+3. Open Food Facts (מאגר פתוח): לברקודים שעדיין חסרים (missing_images.json, נכתב בעדכון המחירים), לפי פופולריות.
    עד בקשה אחת בשנייה (המגבלה שלהם: 100 בדקה), ותשובה "אין" נבדקת שוב רק אחרי 60 יום.
 
 הפלט: ~/.shopping-list-updater/extra_images.json – {ברקוד: כתובת תמונה}. update_catalog.py משתמש בו.
-שימוש: image_sources.py [--hours 4] [--only victory|off]
+שימוש: image_sources.py [--hours 4] [--only victory|superpharm|off]
 """
 import argparse
 import json
@@ -28,6 +31,9 @@ UA = "SmartSal-images/1.0 (Israeli grocery price app)"
 BROWSER_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36"
 PRODUCT_RE = re.compile(r'<script type="application/ld\+json">(\{[^<]*?"@type":"Product"[^<]*\})</script>')
 REVISIT_DAYS, OFF_RETRY_DAYS = 30, 60
+SP_SITEMAP = "https://shop.super-pharm.co.il/sitemap.xml"
+SP_IMG = "https://superpharmstorage.blob.core.windows.net/hybris/products/desktop/small/{}.jpg"   # ~270px, ~13KB
+SP_REFRESH_DAYS = 3
 
 
 def log(*a):
@@ -103,6 +109,29 @@ def victory(deadline):
     return pages
 
 
+def superpharm():
+    """ברקודים שיש להם תמונה באתר סופר-פארם (ממפת האתר). נקרא מחדש פעם ב-SP_REFRESH_DAYS ימים."""
+    saved = load("superpharm_images.json", {})
+    if saved.get("codes") and time.time() - saved.get("at", 0) < SP_REFRESH_DAYS * 86400:
+        return set(saved["codes"])
+    try:
+        idx = get(SP_SITEMAP, BROWSER_UA, timeout=60)
+        codes = set()
+        for m in re.findall(r"<loc>([^<]*sitemap-products[^<]*)</loc>", idx):
+            x = get(m.replace("&amp;", "&"), BROWSER_UA, timeout=180)
+            for u in re.findall(r"<image:loc>[^<]*/hybris/products/[^<]*/(\d+)\.jpg</image:loc>", x):
+                if is_barcode(u):
+                    codes.add(u)
+            time.sleep(1)
+        if codes:
+            dump("superpharm_images.json", {"at": time.time(), "codes": sorted(codes)})
+        log(f"סופר-פארם: {len(codes)} ברקודים עם תמונה")
+        return codes or set(saved.get("codes", []))
+    except Exception as e:
+        log(f"סופר-פארם: מפת האתר לא זמינה – {e}")
+        return set(saved.get("codes", []))
+
+
 def off(deadline, have):
     """Open Food Facts לברקודים שעדיין חסרים -> {ברקוד: [תמונה או "", מתי נבדק]}"""
     seen = load("off_images.json", {})
@@ -141,22 +170,31 @@ def off(deadline, have):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--hours", type=float, default=4.5)
-    ap.add_argument("--only", choices=["victory", "off"])
+    ap.add_argument("--only", choices=["victory", "superpharm", "off"])
     a = ap.parse_args()
     start = time.time()
     end = start + a.hours * 3600
     # ויקטורי מקבלת 80% מהזמן, Open Food Facts את השאר (עד חצי שעה)
-    pages = victory(end - (0 if a.only == "victory" else min(0.5 * 3600, 0.2 * a.hours * 3600))) if a.only != "off" else load("victory_pages.json", {})
+    pages = victory(end - (0 if a.only == "victory" else min(0.5 * 3600, 0.2 * a.hours * 3600))) if a.only in (None, "victory") else load("victory_pages.json", {})
     out = {}
     for code, img, _ in pages.values():
         if is_barcode(code) and img:
             out[code] = img
-    seen = off(end, out) if a.only != "victory" else load("off_images.json", {})
+    # סופר-פארם: רק לברקודים שעדיין חסרים (ויקטורי קודמת)
+    if a.only in (None, "superpharm"):
+        need = set(load("missing_images.json", []))
+        sp = superpharm()
+        for code in sp & need:
+            out.setdefault(code, SP_IMG.format(code))
+    else:
+        old = load("extra_images.json", {})
+        out.update({c: u for c, u in old.items() if "superpharmstorage" in u and c not in out})
+    seen = off(end, out) if a.only not in ("victory", "superpharm") else load("off_images.json", {})
     for code, (img, _) in seen.items():
         if img and code not in out:
             out[code] = img
     dump("extra_images.json", out)
-    log(f"סה\"כ תמונות נוספות: {len(out)} (ויקטורי + Open Food Facts), {time.time() - start:.0f} שניות")
+    log(f"סה\"כ תמונות נוספות: {len(out)} (ויקטורי + סופר-פארם + Open Food Facts), {time.time() - start:.0f} שניות")
 
 
 if __name__ == "__main__":
