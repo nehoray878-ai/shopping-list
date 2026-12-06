@@ -2,9 +2,10 @@
 
 לכל רשת: רשימת הסניפים, הקובץ האחרון של "מחירים מלא" ו"מבצעים מלא" לכל סניף, והורדת קובץ.
 כל הרשתות מפרסמות באותו פורמט XML, רק האתרים שונים:
-- רמי לוי, יוחננוף, אושר עד: url.publishedprices.co.il (משתמש ציבורי בלי סיסמה)
+- רמי לוי, יוחננוף, אושר עד, פרשמרקט, טיב טעם, דור אלון (AM:PM), קשת טעמים, סטופ מרקט, סאלח דבאח, פוליצר:
+  url.publishedprices.co.il (משתמש ציבורי בלי סיסמה)
 - שופרסל: prices.shufersal.co.il
-- ויקטורי: laibcatalog.co.il (ממשק JSON)
+- ויקטורי, מחסני השוק: laibcatalog.co.il (ממשק JSON)
 - קרפור: prices.carrefour.co.il
 """
 import gzip
@@ -107,7 +108,7 @@ def _unescape(s):
     return re.sub(r"\s+", " ", s).strip()
 
 
-# ---------- url.publishedprices.co.il (רמי לוי, יוחננוף, אושר עד) ----------
+# ---------- url.publishedprices.co.il (רמי לוי, יוחננוף, אושר עד ועוד) ----------
 class Cerberus:
     BASE = "https://url.publishedprices.co.il"
 
@@ -195,7 +196,7 @@ class Shufersal:
             raise
 
 
-# ---------- ויקטורי (laibcatalog) ----------
+# ---------- ויקטורי, מחסני השוק (laibcatalog) ----------
 class Laib:
     BASE = "https://laibcatalog.co.il"
 
@@ -253,4 +254,12 @@ CHAINS = [
     ("yochananof", "יוחננוף", "#1f4e9c", lambda: Cerberus("yohananof")),
     ("osherad", "אושר עד", "#f39200", lambda: Cerberus("osherad")),
     ("carrefour", "קרפור", "#004e9f", lambda: PublishPrice("https://prices.carrefour.co.il")),
+    ("mahsaneiashuk", "מחסני השוק", "#d71920", lambda: Laib("7290661400001")),
+    ("freshmarket", "פרשמרקט", "#7ab929", lambda: Cerberus("freshmarket")),
+    ("tivtaam", "טיב טעם", "#c8102e", lambda: Cerberus("TivTaam")),
+    ("doralon", "דור אלון AM:PM", "#0072bc", lambda: Cerberus("doralon")),
+    ("keshet", "קשת טעמים", "#8e2c8a", lambda: Cerberus("Keshet")),
+    ("stopmarket", "סטופ מרקט", "#e4002b", lambda: Cerberus("Stop_Market")),
+    ("salachd", "סאלח דבאח", "#00a651", lambda: Cerberus("SalachD")),
+    ("politzer", "פוליצר", "#f7a600", lambda: Cerberus("politzer")),
 ]

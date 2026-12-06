@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.32">
+<meta name="app-version" content="4.33">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -1314,7 +1314,8 @@ function search(q, dept, limit) {
 
 // המותג של הרשת שנבחרה: עד שניים ממנו עולים למקומות 3–4, כדי שלא ייקברו מתחת לשמות קצרים יותר
 const OWN_BRAND = { ramilevy: ["רמי לוי"], shufersal: ["שופרסל"], victory: ["ויקטורי"], yochananof: ["יוחננוף"],
-  osherad: ["אושר עד", "קירקלנד", "kirkland"], carrefour: ["קרפור", "carrefour"] };   // אושר עד מוכרת את קירקלנד (המותג של קוסטקו)
+  osherad: ["אושר עד", "קירקלנד", "kirkland"], carrefour: ["קרפור", "carrefour"],
+  mahsaneiashuk: ["מחסני השוק"], freshmarket: ["פרשמרקט"], tivtaam: ["טיב טעם"], keshet: ["קשת טעמים"] };   // אושר עד מוכרת את קירקלנד (המותג של קוסטקו)
 const isOwn = p => { const s = " " + p._s + " "; return (OWN_BRAND[branch.chain] || []).some(b => s.includes(" " + b + " ")); };
 function brandFirst(list, q) {
   const toks = norm(q).split(" ").filter(Boolean);

@@ -395,7 +395,8 @@ def complete_name(name, c, longer, site=None):
 
 
 OWN_BRAND = {"ramilevy": "רמי לוי", "shufersal": "שופרסל", "victory": "ויקטורי",
-             "yochananof": "יוחננוף", "osherad": "אושר עד", "carrefour": "קרפור"}
+             "yochananof": "יוחננוף", "osherad": "אושר עד", "carrefour": "קרפור",
+             "mahsaneiashuk": "מחסני השוק", "freshmarket": "פרשמרקט", "tivtaam": "טיב טעם", "keshet": "קשת טעמים"}
 
 
 def restore_brand(name, chain):
@@ -584,7 +585,8 @@ EXTRA_IMAGES = {}                  # ברקוד -> כתובת תמונה מלא�
 MISSING_IMAGES = set()             # ברקודים שעדיין אין להם תמונה – image_sources.py מחפש להם
 OWN_MISSING = set()                # מתוכם: מוצרי הבית של הרשתות – נבדקים קודם (אין להם מקור תמונות אחר)
 OWN_WORDS = {"ramilevy": ("רמי לוי", "רמילוי"), "shufersal": ("שופרסל",), "victory": ("ויקטורי",), "yochananof": ("יוחננוף",),
-             "osherad": ("אושר עד", "קירקלנד", "kirkland"), "carrefour": ("קרפור", "carrefour")}
+             "osherad": ("אושר עד", "קירקלנד", "kirkland"), "carrefour": ("קרפור", "carrefour"),
+             "mahsaneiashuk": ("מחסני השוק",), "freshmarket": ("פרשמרקט",), "tivtaam": ("טיב טעם",), "keshet": ("קשת טעמים",)}
 POP_CHAINS = [0]
 
 
