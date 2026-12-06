@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.35">
+<meta name="app-version" content="4.36">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -3583,10 +3583,22 @@ function pidCode(pid) {
 }
 function relinkAll() {
   if (!catalog.products.length || !branch) return;
-  let idx = null;
-  const fix = pid => {
+  let idx = null, names = null;
+  const nk = n => norm(n).replace(/רמילוי/g, "רמי לוי");
+  // מזהה שלא מכירים בכלל (לא בבסיס ולא ברשימת המזהים הישנים): מחפשים לפי השם שנשמר כשהמוצר נוסף.
+  // רק התאמה יחידה: אותו שם בדיוק, או שם קטוע מהמחירון (לפחות 14 תווים) שהשם השמור מתחיל בו
+  const byName = name => {
+    const q = nk(name); if (q.length < 6) return null;
+    if (!names) { names = new Map(); for (const p of catalog.products) { const k = nk(p.n); names.set(k, names.has(k) ? null : p); } }
+    if (names.has(q)) return names.get(q);
+    let hit = null;
+    for (const [k, p] of names) if (k.length >= 14 && q.startsWith(k)) { if (hit || !p) return null; hit = p; }
+    return hit;
+  };
+  const fix = (pid, name) => {
     if (pid == null || byId.has(pid)) return pid;
-    const k = pidCode(pid); if (!k) return pid;
+    const k = pidCode(pid);
+    if (!k) { const p = typeof pid === "number" && name ? byName(name) : null; return p ? p.id : pid; }
     const only = k.only || (/^\d{1,4}$/.test(k.code) ? "ramilevy" : null);   // קוד קצר = קוד פנימי של רשת אחת. לא מתאימים בין רשתות
     if (only && only !== branch.chain) return pid;
     if (!idx) { idx = new Map(); for (const p of catalog.products) if (p.b && !idx.has(p.b)) idx.set(p.b, p); }
@@ -3594,10 +3606,10 @@ function relinkAll() {
     return p ? p.id : pid;
   };
   let li = 0, lr = 0, lh = 0, lb = 0;
-  for (const it of items) { const n = fix(it.pid); if (n !== it.pid) { it.pid = n; li++; } }
-  for (const r of recurring) { const n = fix(r.pid); if (n !== r.pid) { r.pid = n; r.key = "p" + n; lr++; } }
-  for (const t of history) for (const x of t.items || []) { const n = fix(x.pid); if (n !== x.pid) { x.pid = n; lh++; } }
-  for (const b of baskets) for (const x of b.items || []) { const n = fix(x.pid); if (n !== x.pid) { x.pid = n; lb++; } }
+  for (const it of items) { const n = fix(it.pid, it.name); if (n !== it.pid) { it.pid = n; li++; } }
+  for (const r of recurring) { const n = fix(r.pid, r.name); if (n !== r.pid) { r.pid = n; r.key = "p" + n; lr++; } }
+  for (const t of history) for (const x of t.items || []) { const n = fix(x.pid, x.name); if (n !== x.pid) { x.pid = n; lh++; } }
+  for (const b of baskets) for (const x of b.items || []) { const n = fix(x.pid, x.name); if (n !== x.pid) { x.pid = n; lb++; } }
   if (li) save();
   if (lr) saveRecurring();
   if (lh) saveJSON("history", history);
