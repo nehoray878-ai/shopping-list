@@ -846,8 +846,19 @@ def main():
         store_places(keep)
     except Exception as e:
         log("מיקום סניפים נכשל:", e)
+    # מזהה של מוצר בבסיס = המזהה באתר של רמי לוי. מוצר שיורד מהאתר ליום-יומיים מקבל בינתיים מזהה אחר ("s"+ברקוד),
+    # ומוצר ברשימה של משתמש שנשמר עם המזהה הישן "מאבד" את המחיר. לכן זוכרים כל מזהה שראינו ואת הברקוד שלו,
+    # ושולחים לאפליקציה את אלה שחסרים היום (gone) – כדי שתמצא את המוצר לפי הברקוד
+    ids_path = STATE / "ids.json"
+    ids = load(ids_path, {}) or {}
+    for p in online.values():
+        if p.get("b"):
+            ids[str(p["id"])] = p["b"]
+    dump(ids_path, ids)
+    now_ids = {str(p["id"]) for p in online.values()}
     dump(OUT / "base.json", {
         "imgBase": "https://img.rami-levy.co.il",
+        "gone": {i: b for i, b in ids.items() if i not in now_ids},
         "products": sorted(({k: p[k] for k in ("id", "b", "n", "p", "d", "g", "i", "k") if k in p} for p in online.values()),
                            key=lambda x: (x["i"] == "", x["n"])),
     })

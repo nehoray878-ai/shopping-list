@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.33">
+<meta name="app-version" content="4.34">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -3259,6 +3259,7 @@ async function connect(code, uploadLocal) {
   unsub = ref.onSnapshot({ includeMetadataChanges: true }, snap => {
     items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     last = new Map(items.map(i => [i.id, { ...i }]));
+    if (loaded) relinkAll();   // מוצר שנשמר אצל בן משפחה עם מזהה ישן
     saveLocal(); renderAll();
     setSync(snap.metadata.fromCache ? "offline" : "on");
   }, () => setSync("offline"));
@@ -3531,10 +3532,47 @@ function applyCatalog(d) {
   renderSub();
   const br = d.branch;
   $("note").textContent = `${d.products.length.toLocaleString("he-IL")} מוצרים · מחירים ומבצעים מהמחירון הרשמי של ${br.chainName} ${br.name}` + (br.at ? ` (פורסם על ידי הרשת ${br.at})` : "") + `. מבצעי מועדון לא כלולים.`;
+  relinkAll();
   renderStoreBtn(); renderDepts(); renderAll(); runRecurring();
   setTimeout(openIncoming, 300);
   setTimeout(runStartAct, 350);
   setTimeout(maybeTips, 900);
+}
+
+/* ---------- מוצר שהמזהה שלו השתנה: מוצאים אותו שוב לפי הברקוד ----------
+   המזהה של מוצר תלוי באתר של רמי לוי: מוצר שיורד מהאתר ליום מקבל מזהה "s"+ברקוד, וכשהוא חוזר – שוב המזהה של האתר.
+   בלי זה, מוצר ברשימה/בסל/בהיסטוריה "מאבד" את המחיר ונראה כפריט חופשי. goneCodes: מזהים ישנים -> ברקוד (מ-base.json) */
+let goneCodes = {};
+function pidCode(pid) {
+  if (pid == null) return null;
+  if (typeof pid === "string" && pid[0] === "s") {
+    const m = pid.slice(1).match(/^([a-z]+):(.+)$/);
+    return m ? { code: m[2], only: m[1] } : { code: pid.slice(1) };
+  }
+  const c = (baseCodes.has(pid) && baseCodes.get(pid) !== String(pid)) ? baseCodes.get(pid) : goneCodes[pid];
+  return c ? { code: c } : null;
+}
+function relinkAll() {
+  if (!catalog.products.length || !branch) return;
+  let idx = null;
+  const fix = pid => {
+    if (pid == null || byId.has(pid)) return pid;
+    const k = pidCode(pid); if (!k) return pid;
+    const only = k.only || (/^\d{1,4}$/.test(k.code) ? "ramilevy" : null);   // קוד קצר = קוד פנימי של רשת אחת. לא מתאימים בין רשתות
+    if (only && only !== branch.chain) return pid;
+    if (!idx) { idx = new Map(); for (const p of catalog.products) if (p.b && !idx.has(p.b)) idx.set(p.b, p); }
+    const p = idx.get(k.code);
+    return p ? p.id : pid;
+  };
+  let li = 0, lr = 0, lh = 0, lb = 0;
+  for (const it of items) { const n = fix(it.pid); if (n !== it.pid) { it.pid = n; li++; } }
+  for (const r of recurring) { const n = fix(r.pid); if (n !== r.pid) { r.pid = n; r.key = "p" + n; lr++; } }
+  for (const t of history) for (const x of t.items || []) { const n = fix(x.pid); if (n !== x.pid) { x.pid = n; lh++; } }
+  for (const b of baskets) for (const x of b.items || []) { const n = fix(x.pid); if (n !== x.pid) { x.pid = n; lb++; } }
+  if (li) save();
+  if (lr) saveRecurring();
+  if (lh) saveJSON("history", history);
+  if (lb) saveBaskets();
 }
 
 /* ---------- chain + branch: every person picks their own (saved on the phone) ---------- */
@@ -3604,7 +3642,7 @@ function loadCatalog() {
   const sel = branch, seq = ++loadSeq;
   loadFailed = false; renderAll();
   return Promise.all([getJSON("data/base.json"), getJSON(`data/chains/${sel.chain}.json`), getJSON(`data/branches/${sel.chain}/${sel.id}.json`), getJSON("data/pop.json").catch(() => ({}))])
-    .then(([base, chain, br, pop]) => { baseCodes = new Map(base.products.map(p => [p.id, p.b || String(p.id)])); baseInfo = new Map(base.products.map(p => [p.b || String(p.id), [p.n, p.k ? 1 : 0]])); return buildCatalog(base, chain, br, sel, pop); })
+    .then(([base, chain, br, pop]) => { goneCodes = base.gone || {}; baseCodes = new Map(base.products.map(p => [p.id, p.b || String(p.id)])); baseInfo = new Map(base.products.map(p => [p.b || String(p.id), [p.n, p.k ? 1 : 0]])); return buildCatalog(base, chain, br, sel, pop); })
     .catch(err => {
       // גיבוי: הקובץ הישן של רמי לוי עפולה
       if (sel.chain !== LEGACY_BRANCH.chain || sel.id !== LEGACY_BRANCH.id) throw err;
@@ -3936,7 +3974,7 @@ function basketEntries() {
   for (const it of mineAll()) {
     if (it.pid == null) continue;
     const p = product(it);
-    let code = p ? (p.b || String(p.id)) : baseCodes.get(it.pid), only = null;
+    let code = p ? (p.b || String(p.id)) : (baseCodes.get(it.pid) || goneCodes[it.pid]), only = null;
     if (!code && typeof it.pid === "string" && it.pid[0] === "s") {
       const m = it.pid.slice(1).match(/^([a-z]+):(.+)$/);
       if (m) { only = m[1]; code = m[2]; } else code = it.pid.slice(1);
