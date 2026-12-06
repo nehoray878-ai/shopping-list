@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.38">
+<meta name="app-version" content="4.39">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -1185,7 +1185,7 @@ const WAS_VETERAN = read0(LS_KEY) != null || read0("history") != null || !/^(nul
 function read0(k) { try { return localStorage.getItem(k); } catch { return null; } }
 const fmt = n => "₪" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });   // ₪1,234.50 – עם פסיק אלפים, כמו הסכום הגדול
 const APP_VERSION = document.querySelector('meta[name="app-version"]').content;   // לעדכן ב-<head> בכל גרסה
-const WHATS_NEW_ID = "4.35";   // לשנות רק כשיש כרטיס "מה חדש" חדש להציג
+const WHATS_NEW_ID = "4.39";   // לשנות רק כשיש כרטיס "מה חדש" חדש להציג
 
 /* ---------- icons (one stroke style everywhere, instead of emoji) ---------- */
 const ICON_PATHS = {
@@ -3405,12 +3405,12 @@ function renderWhatsNew() {
   if (read("whats-new") === WHATS_NEW_ID) return;
   if (FIRST_RUN) { store("whats-new", WHATS_NEW_ID); return; }   // לקוח חדש מקבל טיפים, לא "מה חדש"
   const box = $("whatsNew");
-  // מי שכבר ראה את העיצוב המרענן (4.31) – רואה את הרשתות החדשות (4.35)
-  if (read("whats-new") === "4.31") {
-    box.innerHTML = `<div class="wn-hd"><span class="wn-badge">חדש</span><h2 id="wnTitle">15 רשתות נוספות</h2></div>
-      <p class="wn-txt">עכשיו 21 רשתות וכ-1,700 סניפים, עם המחירים והמבצעים הרשמיים של כל סניף:</p>
-      <p class="wn-txt"><b>מחסני השוק, חצי חינם, טיב טעם, פרשמרקט, זול ובגדול, קינג סטור, מעיין 2000, AM:PM, קשת טעמים, סטופ מרקט, סאלח דבאח, פוליצר</b> – וגם <b>סופר-פארם, BE וגוד פארם</b> למוצרי טואלטיקה ותינוקות.</p>
-      <p class="wn-txt">אפשר לבחור אותם כסניף שלכם ולהשוות אליהם את הסל.</p>
+  // מי שכבר ראה את העיצוב המרענן (4.31) או את 15 הרשתות (4.35) – רואה את כל 27 הרשתות בכרטיס אחד (4.39)
+  if (read("whats-new") === "4.31" || read("whats-new") === "4.35") {
+    box.innerHTML = `<div class="wn-hd"><span class="wn-badge">חדש</span><h2 id="wnTitle">27 רשתות וכ-1,900 סניפים</h2></div>
+      <p class="wn-txt">המחירים והמבצעים הרשמיים של כל סניף, ב-27 רשתות:</p>
+      <p class="wn-txt"><b>רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד, קרפור, מחסני השוק, חצי חינם, נתיב החסד (כולל ברכל), סופר ספיר, טיב טעם, פרשמרקט, זול ובגדול, קינג סטור, מעיין 2000, סיטי מרקט, שוק העיר, שפע ברכת השם, ברקת, AM:PM, קשת טעמים, סטופ מרקט, סאלח דבאח, פוליצר</b> – וגם <b>סופר-פארם, BE וגוד פארם</b> למוצרי טואלטיקה ותינוקות.</p>
+      <p class="wn-txt">אפשר לבחור כל אחת מהן כסניף שלכם ולהשוות אליה את הסל.</p>
       <div class="acts"><button class="btn" type="button" data-a="ok">מעולה</button></div>`;
     box.querySelector('[data-a="ok"]').onclick = () => { store("whats-new", WHATS_NEW_ID); box.hidden = true; };
     box.hidden = false; return;
