@@ -182,7 +182,8 @@ def main():
             out[code] = img
     # סופר-פארם: רק לברקודים שעדיין חסרים (ויקטורי קודמת)
     if a.only in (None, "superpharm"):
-        need = set(load("missing_images.json", []))
+        # חסרים עכשיו + מה שכבר קיבל תמונה מסופר-פארם (אחרת בעדכון הבא הם "לא חסרים" ונשמטים)
+        need = set(load("missing_images.json", [])) | {c for c, u in load("extra_images.json", {}).items() if "superpharmstorage" in u}
         sp = superpharm()
         for code in sp & need:
             out.setdefault(code, SP_IMG.format(code))
