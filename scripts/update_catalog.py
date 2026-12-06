@@ -816,6 +816,15 @@ def main():
     cities = city_names()
     images = shufersal_images()
     EXTRA_IMAGES.update(load(STATE / "extra_images.json", {}) or {})
+    # תמונות של רמי לוי לפי ברקוד – נשמרות גם אחרי שמוצר יורד מהאתר שלהם (אחרת מוצר שחוזר כ"מוצר מהמחירון" מאבד את התמונה)
+    rl_path = STATE / "rl_images.json"
+    rl = load(rl_path, {}) or {}
+    for p in online.values():
+        if p.get("b") and p.get("i", "").startswith("/"):
+            rl[p["b"]] = "https://img.rami-levy.co.il" + p["i"]
+    dump(rl_path, rl)
+    for c, u in rl.items():
+        EXTRA_IMAGES.setdefault(c, u)
     log(f"תמונות נוספות (ויקטורי / Open Food Facts): {len(EXTRA_IMAGES)}")
     longer = long_names([c[0] for c in sources.CHAINS])
     site = load(STATE / "shufersal_names.json", {})
