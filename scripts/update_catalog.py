@@ -396,7 +396,8 @@ def complete_name(name, c, longer, site=None):
 
 OWN_BRAND = {"ramilevy": "רמי לוי", "shufersal": "שופרסל", "victory": "ויקטורי",
              "yochananof": "יוחננוף", "osherad": "אושר עד", "carrefour": "קרפור",
-             "mahsaneiashuk": "מחסני השוק", "freshmarket": "פרשמרקט", "tivtaam": "טיב טעם", "keshet": "קשת טעמים"}
+             "mahsaneiashuk": "מחסני השוק", "freshmarket": "פרשמרקט", "tivtaam": "טיב טעם", "keshet": "קשת טעמים",
+             "hazihinam": "חצי חינם", "superpharm": "סופר-פארם"}
 
 
 def restore_brand(name, chain):
@@ -586,7 +587,8 @@ MISSING_IMAGES = set()             # ברקודים שעדיין אין להם �
 OWN_MISSING = set()                # מתוכם: מוצרי הבית של הרשתות – נבדקים קודם (אין להם מקור תמונות אחר)
 OWN_WORDS = {"ramilevy": ("רמי לוי", "רמילוי"), "shufersal": ("שופרסל",), "victory": ("ויקטורי",), "yochananof": ("יוחננוף",),
              "osherad": ("אושר עד", "קירקלנד", "kirkland"), "carrefour": ("קרפור", "carrefour"),
-             "mahsaneiashuk": ("מחסני השוק",), "freshmarket": ("פרשמרקט",), "tivtaam": ("טיב טעם",), "keshet": ("קשת טעמים",)}
+             "mahsaneiashuk": ("מחסני השוק",), "freshmarket": ("פרשמרקט",), "tivtaam": ("טיב טעם",), "keshet": ("קשת טעמים",),
+             "hazihinam": ("חצי חינם",), "superpharm": ("סופר-פארם", "סופר פארם", "לייף", "life")}
 POP_CHAINS = [0]
 
 
@@ -872,7 +874,8 @@ def main():
         dump(OUT / "pop.json", {c: v for c, v in pop.items() if v >= 17})
     dump(OUT / "stores.json", {
         "updated": datetime.datetime.now().strftime("%d/%m %H:%M"),
-        "chains": [{"key": k, "name": n, "color": c} for k, n, c, _ in sources.CHAINS if k in keep],
+        "chains": [{"key": k, "name": n, "color": c, **({"pharm": 1} if k in sources.PHARM else {})}
+                   for k, n, c, _ in sources.CHAINS if k in keep],
         "stores": keep,
     })
     legacy_catalog(online, rev, today)

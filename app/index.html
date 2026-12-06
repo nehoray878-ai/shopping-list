@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.34">
+<meta name="app-version" content="4.35">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -34,6 +34,7 @@
   --font: "Rubik", "Arial Hebrew", system-ui, sans-serif;
   --tabbar: 78px;
   --r-lg: 20px; --r-md: 14px; --r-sm: 10px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);   /* עקומה חזקה: מגיב מיד ונרגע לאט */
   color-scheme: light;
 }
 /* מצב כהה: html[data-theme="dark"] נקבע לפני שהדף מצויר (לפי ההגדרה באפליקציה, או לפי הטלפון ב"אוטומטי") */
@@ -51,6 +52,7 @@
 /* ===== base ===== */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; }
+html { -webkit-text-size-adjust: 100%; }   /* בלי הגדלת טקסט אוטומטית כשמסובבים את הטלפון */
 body {
   background: var(--bg); color: var(--fg);
   font-family: var(--font); font-size: 1rem; line-height: 1.45;
@@ -59,6 +61,14 @@ body {
 }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--brand); }
 button { font: inherit; cursor: pointer; color: inherit; }
+/* מרגיש כמו אפליקציה: תגובה ברגע שהאצבע נוגעת (לא כשהיא עוזבת), בלי השהיית 300ms של "אולי לחיצה כפולה",
+   ולחיצה ארוכה על כפתור לא מסמנת את הטקסט שלו */
+button, a, select, label, summary, [role="button"], [role="tab"] { touch-action: manipulation; }
+button, [role="button"], [role="tab"], summary { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+button { transition: transform 120ms var(--ease-out), opacity 120ms var(--ease-out); }
+button:not(:disabled):active { transform: scale(0.96); }
+/* שורות רחבות לא מתכווצות (נראה מוזר) – הן מתעמעמות קצת במקום */
+.ghead:active, .sg:active, .trip > button:active, .mi:active, .hello:active { transform: none; opacity: .65; }
 button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 2.5px solid var(--brand); outline-offset: 2px; }
 img { max-width: 100%; }
 [hidden] { display: none !important; }
@@ -75,7 +85,7 @@ img { max-width: 100%; }
 .lpick { position: relative; display: flex; min-width: 0; }
 .lpick select {
   appearance: none; -webkit-appearance: none; min-width: 0; max-width: 62vw;
-  font: inherit; font-size: 0.95rem; font-weight: 500; color: var(--on-brand); background: transparent;
+  font: inherit; font-size: max(16px, 0.95rem); font-weight: 500; color: var(--on-brand); background: transparent;
   border: 1.5px solid rgb(255 255 255 / .38); border-radius: 99px; padding: 7px 14px 7px 34px; text-overflow: ellipsis;
 }
 .lpick select option { color: #171717; background: #fff; }
@@ -84,13 +94,15 @@ img { max-width: 100%; }
 .hero-acts { display: flex; gap: 6px; }
 .ibtn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--brand-glass); color: var(--on-brand); display: grid; place-items: center; padding: 0; }
 .hero-sub { margin: 0; font-size: 0.82rem; color: var(--on-brand-muted); }
+/* עד שהסניף נטען: שלד בגודל של כפתור הסניף, כדי שהמחיר מתחת לא יקפוץ למטה */
+.hero-sub > .sk-line { height: 38px; width: 58%; border-radius: 99px; }
 .hero-sum { display: flex; flex-direction: column; gap: 10px; }
 .hello { margin: 0 0 -4px; border: 0; background: transparent; color: var(--on-brand); font: inherit; font-size: 1rem; font-weight: 800; padding: 0; text-align: start; cursor: pointer; }
 .hello bdi { color: var(--lime); }
 .hero-sum .lbl { font-size: 0.88rem; color: var(--on-brand-muted); display: block; }
 .total { font-size: 2.6rem; font-weight: 900; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
 .total small { font-size: 1.3rem; font-weight: 700; letter-spacing: 0; }
-.sumrow { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.sumrow { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 12px; }   /* סכום ארוך / טקסט גדול: ריבוע החיסכון יורד שורה במקום לדחוף את המסך הצידה */
 .savetile { background: var(--lime); color: var(--on-lime); border-radius: var(--r-md); padding: 8px 12px; display: flex; flex-direction: column; flex: none; }
 .savetile span { font-size: 0.75rem; font-weight: 600; color: var(--lime-muted); }
 .savetile b { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -158,7 +170,8 @@ img { max-width: 100%; }
 }
 .sg { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: transparent; text-align: start; padding: 8px 12px; border-top: 1px solid var(--line); }
 .sg:first-child { border-top: 0; }
-.sg:hover, .sg.on { background: var(--sunk); }
+.sg.on { background: var(--sunk); }
+@media (hover: hover) and (pointer: fine) { .sg:hover { background: var(--sunk); } }   /* בטלפון "ריחוף" נתקע אחרי לחיצה */
 .sg .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .sg .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .sg .pr { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -342,7 +355,7 @@ ul.items { list-style: none; margin: 0; padding: 0; display: grid; grid-template
 .sortrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .resinfo { color: var(--muted); font-size: 0.9rem; }
 .sortsel { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.9rem; position: relative; }
-.sortsel select { appearance: none; -webkit-appearance: none; font: inherit; color: var(--fg); background: var(--surface); border: 2px solid var(--line); border-radius: 12px; padding: 7px 12px 7px 30px; font-weight: 700; }
+.sortsel select { appearance: none; -webkit-appearance: none; font: inherit; font-size: max(16px, 1em); color: var(--fg); background: var(--surface); border: 2px solid var(--line); border-radius: 12px; padding: 7px 12px 7px 30px; font-weight: 700; }
 .sortsel .ico { position: absolute; inset-inline-end: 9px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; pointer-events: none; color: var(--fg); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .card { background: var(--surface); border-radius: var(--r-lg); padding: 10px; display: flex; flex-direction: column; gap: 6px; min-width: 0; position: relative; }
@@ -643,6 +656,9 @@ html.sheet-open, html.sheet-open body { overflow: hidden; overscroll-behavior: n
 .note { color: var(--muted); font-size: 0.8rem; text-align: center; margin: 0; }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabbar) + 14px + env(safe-area-inset-bottom, 0px)); background: #171717; color: #fff; padding: 11px 16px; border-radius: 14px; font-size: 0.95rem; display: flex; gap: 14px; align-items: center; z-index: 40; max-width: calc(100% - 32px); box-shadow: 0 10px 30px rgb(0 0 0 / .2); }
 .toast button { border: 0; background: transparent; color: var(--lime); font-weight: 800; }
+/* ההודעה עולה מעט ומופיעה (200ms) במקום לקפוץ בבת אחת; בהודעה חדשה מעל קיימת – בלי אנימציה נוספת */
+.toast { transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); }
+@starting-style { .toast { opacity: 0; transform: translate(-50%, 10px); } }
 
 /* ===== compact list (one row per item) ===== */
 html.compact ul.items { grid-template-columns: minmax(0, 1fr); gap: 6px; }
@@ -722,7 +738,7 @@ ul.items.cartlist { grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .rrow { display: flex; align-items: center; gap: 8px; background: var(--surface); border-radius: 14px; padding: 6px 8px; }
 .rrow .thumb { width: 40px; height: 40px; }
 .rrow .n { flex: 1; min-width: 0; font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rrow select { font: inherit; font-size: 0.88rem; padding: 7px 8px; border: 2px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg); }
+.rrow select { font: inherit; font-size: max(16px, 0.88rem); padding: 7px 8px; border: 2px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg); }
 .recsug .hd strong .ico { width: 18px; height: 18px; }
 .recsug .arow .go { border: 0; background: var(--ink); color: var(--on-ink); font: inherit; font-weight: 700; font-size: 0.82rem; border-radius: 10px; padding: 8px 10px; flex: none; }
 
@@ -732,7 +748,7 @@ ul.items.cartlist { grid-template-columns: minmax(0, 1fr); gap: 6px; }
 /* כותרות בתוך רשת המוצרים */
 .ghd { grid-column: 1 / -1; margin: 6px 2px 0; }
 /* סימון כנקנה */
-.it.popping { animation: rowout .32s ease-in forwards; }
+.it.popping { animation: rowout .32s var(--ease-out) forwards; }
 .it.popping .chk span { background: var(--brand); border-color: var(--brand); animation: pop .32s ease-out; }
 .it.popping .chk svg { opacity: 1; }
 @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.3); box-shadow: 0 0 0 7px rgb(30 90 60 / .2); } 100% { transform: scale(1.1); box-shadow: 0 0 0 14px rgb(30 90 60 / 0); } }
@@ -916,6 +932,8 @@ html.big .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 .qk-deal { position: absolute; bottom: 0; inset-inline: 0; background: var(--deal); color: var(--on-deal); font-size: 0.75rem; font-weight: 800; text-align: center; line-height: 1.5; }
 .qk-nm { font-size: 0.8125rem; line-height: 1.2; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; width: 100%; }
 .qk:active .qk-pic { transform: scale(.94); }
+.qk:active { transform: none; }   /* התמונה כבר מתכווצת – לא פעמיים */
+.qk-sk { border-radius: 18px; background: var(--sunk); animation: pulse 1.2s ease-in-out infinite; }
 /* ===== cart bar while shopping ===== */
 .cartbar { position: sticky; z-index: 20; bottom: calc(var(--tabbar) + 10px + env(safe-area-inset-bottom, 0px)); margin: 10px 0 0; background: var(--brand); color: var(--on-brand); border-radius: 18px; padding: 10px 16px 14px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / .22); overflow: hidden; }
 .cartbar .cb-a { display: flex; flex-direction: column; line-height: 1.15; }
@@ -1167,9 +1185,9 @@ const FIRST_RUN = read0(LS_KEY) == null && read0("history") == null;   // לקו
 // ("favs" ריק = "[]" נכתב לכל מי שפתח את האפליקציה פעם אחת, גם בלי לבחור סופר – זה לא לקוח ותיק)
 const WAS_VETERAN = read0(LS_KEY) != null || read0("history") != null || !/^(null|\[\])?$/.test(read0("favs") || "");
 function read0(k) { try { return localStorage.getItem(k); } catch { return null; } }
-const fmt = n => "₪" + n.toFixed(2);
+const fmt = n => "₪" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });   // ₪1,234.50 – עם פסיק אלפים, כמו הסכום הגדול
 const APP_VERSION = document.querySelector('meta[name="app-version"]').content;   // לעדכן ב-<head> בכל גרסה
-const WHATS_NEW_ID = "4.31";   // לשנות רק כשיש כרטיס "מה חדש" חדש להציג
+const WHATS_NEW_ID = "4.35";   // לשנות רק כשיש כרטיס "מה חדש" חדש להציג
 
 /* ---------- icons (one stroke style everywhere, instead of emoji) ---------- */
 const ICON_PATHS = {
@@ -1315,7 +1333,8 @@ function search(q, dept, limit) {
 // המותג של הרשת שנבחרה: עד שניים ממנו עולים למקומות 3–4, כדי שלא ייקברו מתחת לשמות קצרים יותר
 const OWN_BRAND = { ramilevy: ["רמי לוי"], shufersal: ["שופרסל"], victory: ["ויקטורי"], yochananof: ["יוחננוף"],
   osherad: ["אושר עד", "קירקלנד", "kirkland"], carrefour: ["קרפור", "carrefour"],
-  mahsaneiashuk: ["מחסני השוק"], freshmarket: ["פרשמרקט"], tivtaam: ["טיב טעם"], keshet: ["קשת טעמים"] };   // אושר עד מוכרת את קירקלנד (המותג של קוסטקו)
+  mahsaneiashuk: ["מחסני השוק"], freshmarket: ["פרשמרקט"], tivtaam: ["טיב טעם"], keshet: ["קשת טעמים"],
+  hazihinam: ["חצי חינם"], superpharm: ["סופר-פארם", "סופר פארם", "לייף", "life"] };   // אושר עד מוכרת את קירקלנד (המותג של קוסטקו)
 const isOwn = p => { const s = " " + p._s + " "; return (OWN_BRAND[branch.chain] || []).some(b => s.includes(" " + b + " ")); };
 function brandFirst(list, q) {
   const toks = norm(q).split(" ").filter(Boolean);
@@ -3388,6 +3407,16 @@ function renderWhatsNew() {
   if (read("whats-new") === WHATS_NEW_ID) return;
   if (FIRST_RUN) { store("whats-new", WHATS_NEW_ID); return; }   // לקוח חדש מקבל טיפים, לא "מה חדש"
   const box = $("whatsNew");
+  // מי שכבר ראה את העיצוב המרענן (4.31) – רואה את הרשתות החדשות (4.35)
+  if (read("whats-new") === "4.31") {
+    box.innerHTML = `<div class="wn-hd"><span class="wn-badge">חדש</span><h2 id="wnTitle">חדש: 15 רשתות נוספות</h2></div>
+      <p class="wn-txt">עכשיו 21 רשתות וכ-1,700 סניפים, עם המחירים והמבצעים הרשמיים של כל סניף:</p>
+      <p class="wn-txt"><b>מחסני השוק, חצי חינם, טיב טעם, פרשמרקט, זול ובגדול, קינג סטור, מעיין 2000, AM:PM, קשת טעמים, סטופ מרקט, סאלח דבאח, פוליצר</b> – וגם <b>סופר-פארם, BE וגוד פארם</b> למוצרי טואלטיקה ותינוקות.</p>
+      <p class="wn-txt">אפשר לבחור אותם כסניף שלכם ולהשוות אליהם את הסל.</p>
+      <div class="acts"><button class="btn" type="button" data-a="ok">מעולה</button></div>`;
+    box.querySelector('[data-a="ok"]').onclick = () => { store("whats-new", WHATS_NEW_ID); box.hidden = true; };
+    box.hidden = false; return;
+  }
   // מי שכבר ראה את ההשוואה מול סופרים אחרים (4.28) – רואה את העיצוב המרענן (4.31)
   if (read("whats-new") === "4.28") {
     box.innerHTML = `<div class="wn-hd"><span class="wn-badge">חדש</span><h2 id="wnTitle">חדש: מראה מרענן ונקי יותר</h2></div>
@@ -3399,7 +3428,7 @@ function renderWhatsNew() {
         <li><b>מסך המוצרים</b> מתחיל מהמוצרים שלכם ומהמבצעים הכי משתלמים</li>
       </ul>
       <div class="acts"><button class="btn" type="button" data-a="ok">מעולה</button></div>`;
-    box.querySelector('[data-a="ok"]').onclick = () => { store("whats-new", WHATS_NEW_ID); box.hidden = true; };
+    box.querySelector('[data-a="ok"]').onclick = () => { store("whats-new", "4.31"); box.hidden = true; };
     box.hidden = false; return;
   }
   // מי שכבר ראה את החידושים של 4.21 – רואה את ההשוואה מול סופרים אחרים (4.28)
@@ -3935,13 +3964,14 @@ function defaultCmp() {
     const per = {}, out = [];
     for (const { c, r } of branchesNear(at, 25)) {
       if (c.key === branch.chain && r[0] === branch.id) continue;
+      if (c.pharm && !chainOf(branch.chain).pharm) continue;   // פארם: מעט מוצרי מכולת – לא בהשוואה האוטומטית (אפשר להוסיף ידנית)
       if ((per[c.key] = (per[c.key] || 0) + 1) > 3) continue;
       out.push([c.key, r[0]]); if (out.length >= 8) break;
     }
     if (out.length >= 3) return out;
   }
   const city = cityKey(me ? me[2] || me[1] : branch.name);
-  const byChain = storesIdx.chains.map(c => (storesIdx.stores[c.key] || [])
+  const byChain = storesIdx.chains.filter(c => !c.pharm || chainOf(branch.chain).pharm).map(c => (storesIdx.stores[c.key] || [])
     .filter(r => !(c.key === branch.chain && r[0] === branch.id) && city && (cityKey(r[2]) === city || (!r[2] && cityKey(r[1]).includes(city))))
     .map(r => [c.key, r[0]]));
   const out = [];
@@ -4866,8 +4896,14 @@ function quickItems() {
 function renderQuick() {
   const box = $("quick"); box.textContent = "";
   $("quickBtn").setAttribute("aria-checked", read("quick-off") ? "false" : "true");
+  // עד שהמוצרים נטענים: מקום שמור בגובה שהשורה תפסה בפעם הקודמת, כדי שהרשימה מתחת לא תקפוץ למטה
+  if (!loaded && !loadFailed && !read("quick-off") && +read("quick-h") > 0) {
+    box.hidden = false;
+    const sk = Object.assign(document.createElement("div"), { className: "qk-sk" }); sk.style.height = read("quick-h") + "px";
+    box.append(sk); return;
+  }
   const qs = loaded ? quickItems() : [];
-  if (qs.length < 4 || read("quick-off")) { box.hidden = true; return; }
+  if (qs.length < 4 || read("quick-off")) { box.hidden = true; if (loaded) store("quick-h", null); return; }
   box.hidden = false;
   const hd = document.createElement("div"); hd.className = "qk-hd";
   hd.append(Object.assign(document.createElement("strong"), { textContent: "קונים הרבה · לחיצה מוסיפה" }));
@@ -4885,6 +4921,7 @@ function renderQuick() {
     row.append(b);
   }
   box.append(hd, row);
+  store("quick-h", Math.round(box.getBoundingClientRect().height) || null);
 }
 
 /* ---------- cart bar while shopping: how much is already in the cart ---------- */

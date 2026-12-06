@@ -7,6 +7,8 @@
 - שופרסל: prices.shufersal.co.il
 - ויקטורי, מחסני השוק: laibcatalog.co.il (ממשק JSON)
 - קרפור: prices.carrefour.co.il
+- חצי חינם: shop.hazi-hinam.co.il · סופר-פארם: prices.super-pharm.co.il · BE: אתר שופרסל
+- גוד פארם, קינג סטור, זול ובגדול, מעיין 2000: <רשת>.binaprojects.com
 """
 import gzip
 import http.cookiejar
@@ -89,7 +91,7 @@ def parse_stores(text):
         m = re.search(r"(?i)<SubChainID>\s*(\d+)", sub)
         sub_id = str(int(m.group(1))) if m else ""
         for st in re.findall(r"(?is)<Store>(.*?)</Store>", sub):
-            f = {k.lower(): v.strip() for k, v in re.findall(r"(?s)<(\w+)>([^<]*)</\1>", st)}
+            f = {k.lower(): v.strip() for k, v in re.findall(r"(?s)<(\w+)\s*>([^<]*)</\1\s*>", st)}   # חצי חינם: <StoreName >
             if not f.get("storeid", "").strip().isdigit():
                 continue
             out.append({
@@ -246,6 +248,111 @@ class PublishPrice:
         return _read(self.op, f"{self.base}/{path}/{urllib.parse.quote(name)}" if path else f"{self.base}/{name}", timeout=180)
 
 
+def _recent_days(n=2):
+    """היום ואתמול (בפורמט dd/mm/yyyy) – סניף שעוד לא פרסם היום משתמש בקובץ של אתמול."""
+    now = time.time()
+    return [time.strftime("%d/%m/%Y", time.localtime(now - i * 86400)) for i in range(n)]
+
+
+# ---------- שופרסל BE (פארם) ----------
+class ShufersalBE(Shufersal):
+    """אותו אתר כמו שופרסל, רק תת-הרשת 5 (BE)."""
+    def stores(self):
+        names = sorted(self._list(5))
+        return [s for s in parse_stores(xml_text(self.download(names[-1]))) if s["sub"] == "5"]
+
+
+# ---------- חצי חינם ----------
+class HaziHinam:
+    BASE = "https://shop.hazi-hinam.co.il/Prices"
+    BLOB = "https://hazihinamprod01.blob.core.windows.net/regulatories/"
+
+    def __init__(self):
+        self.op = _opener(BROWSER_UA)
+
+    def _list(self, kind, day=""):
+        out, p = [], 1
+        while p < 100:
+            h = _read(self.op, f"{self.BASE}?p={p}&s=&f=&t={kind}&d={day}").decode("utf-8", "replace")
+            names = re.findall(r'regulatories/([^"?]+)"', h)
+            if not names or names[0] in out:
+                break
+            out += names
+            p += 1
+        return out
+
+    def files(self):
+        days = [time.strftime("%Y-%m-%d", time.strptime(d, "%d/%m/%Y")) for d in _recent_days()]
+        return latest_by_store([n for k in ("1", "2") for d in days for n in self._list(k, d)])
+
+    def stores(self):
+        names = sorted(self._list("3"))
+        return parse_stores(xml_text(self.download(names[-1])))
+
+    def download(self, name):
+        return _read(self.op, self.BLOB + urllib.parse.quote(name), timeout=180)
+
+
+# ---------- סופר-פארם ----------
+class SuperPharm:
+    BASE = "https://prices.super-pharm.co.il/"
+
+    def __init__(self):
+        self.op = _opener(BROWSER_UA)
+        self.links = {}
+
+    def _list(self, cat, day=None):
+        out, page, pages = [], 1, 1
+        while page <= pages:
+            q = f"?Category-equals={cat}" + (f"&Date-equals={day}" if day else "") + f"&page={page}"
+            h = _read(self.op, self.BASE + q).decode("utf-8", "replace")
+            total = re.search(r'data-total-rows="(\d+)"', h)
+            pages = min(200, -(-int(total.group(1)) // 20)) if total else 1
+            for link in re.findall(r'href="(/Download/[^"]+)"', h):
+                link = link.replace("&amp;", "&")
+                name = link.split("?")[0].rsplit("/", 1)[-1]
+                out.append(name)
+                self.links[name] = link
+            page += 1
+        return out
+
+    def files(self):
+        return latest_by_store([n for c in ("PriceFull", "PromoFull") for d in _recent_days() for n in self._list(c, d)])
+
+    def stores(self):
+        names = sorted(self._list("Stores", _recent_days()[0]) or self._list("Stores"))
+        return parse_stores(xml_text(self.download(names[-1])))
+
+    def download(self, name):
+        link = self.links.get(name) or f"/Download/{name}?bucketName=sp_transparency_output_prod_v2"
+        return _read(self.op, self.BASE.rstrip("/") + link, timeout=180)
+
+
+# ---------- binaprojects (קינג סטור, זול ובגדול, מעיין 2000, גוד פארם) ----------
+class Bina:
+    def __init__(self, host):
+        self.base = f"https://{host}.binaprojects.com/"
+        self.op = _opener(BROWSER_UA)
+        self.lock = threading.Lock()
+
+    def _list(self, kind, day=""):
+        raw = _read(self.op, self.base + "MainIO_Hok.aspx", urllib.parse.urlencode(
+            {"WStore": "", "WDate": day, "WFileType": kind}).encode(), timeout=90)
+        return [x["FileNm"] for x in json.loads(raw)]
+
+    def files(self):
+        # 4 = מחירים מלא, 5 = מבצעים מלא
+        return latest_by_store([n for k in ("4", "5") for d in _recent_days() for n in self._list(k, d)])
+
+    def stores(self):
+        names = sorted(self._list("1", _recent_days()[0]) or self._list("1"))
+        return parse_stores(xml_text(self.download(names[-1])))
+
+    def download(self, name):
+        info = json.loads(_read(self.op, self.base + "Download.aspx?FileNm=" + urllib.parse.quote(name), b"", timeout=60))
+        return _read(self.op, info[0]["SPath"], timeout=180)
+
+
 # key, שם בעברית, צבע, יוצר המקור
 CHAINS = [
     ("ramilevy", "רמי לוי", "#e30613", lambda: Cerberus("RamiLevi")),
@@ -262,4 +369,13 @@ CHAINS = [
     ("stopmarket", "סטופ מרקט", "#e4002b", lambda: Cerberus("Stop_Market")),
     ("salachd", "סאלח דבאח", "#00a651", lambda: Cerberus("SalachD")),
     ("politzer", "פוליצר", "#f7a600", lambda: Cerberus("politzer")),
+    ("hazihinam", "חצי חינם", "#e30613", HaziHinam),
+    ("kingstore", "קינג סטור", "#f5a800", lambda: Bina("kingstore")),
+    ("zolvebegadol", "זול ובגדול", "#e2231a", lambda: Bina("zolvebegadol")),
+    ("maayan2000", "מעיין 2000", "#0067b1", lambda: Bina("maayan2000")),
+    # פארם – אחרונים ברשימה, ולא נכנסים להשוואת הסל האוטומטית (מעט מוצרי מכולת)
+    ("superpharm", "סופר-פארם", "#00205b", SuperPharm),
+    ("be", "BE", "#e5007d", ShufersalBE),
+    ("goodpharm", "גוד פארם", "#00a3e0", lambda: Bina("goodpharm")),
 ]
+PHARM = {"superpharm", "be", "goodpharm"}
