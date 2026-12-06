@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.37">
+<meta name="app-version" content="4.38">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -77,6 +77,8 @@ img { max-width: 100%; }
 
 /* ===== header (hero) ===== */
 .hero { background: var(--brand); color: var(--on-brand); border-radius: 0 0 24px 24px; }
+/* הצבע של הרשת שבחרו: פס דק מתחת לכותרת ונקודה ליד שם הסופר. הירוק של SmartSal נשאר */
+.hero.chain { box-shadow: 0 4px 0 var(--chain), 0 8px 0 var(--chain2, var(--chain)); }   /* שני פסים: הצבע הראשי ומתחתיו השני */
 .hero-in {
   max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px;
   padding: 16px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px));
@@ -522,6 +524,7 @@ html.sheet-open, html.sheet-open body { overflow: hidden; overscroll-behavior: n
 .hero-sub.tap { cursor: pointer; }
 .hero-sub .storepill { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 6px 6px 6px 12px; border-radius: 999px; background: var(--brand-glass); color: var(--on-brand); font-weight: 600; font-size: 0.92rem; }
 .hero-sub .storepill .ico { width: 16px; height: 16px; flex: none; }
+.hero-sub .storepill .cdot { width: 10px; height: 10px; border-radius: 50%; background: linear-gradient(90deg, var(--chain) 50%, var(--chain2, var(--chain)) 50%); box-shadow: 0 0 0 2px #fff; flex: none; margin-inline: 4px 2px; }
 .hero-sub .storepill .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .hero-sub .chg { flex: none; padding: 3px 10px; border-radius: 999px; background: var(--lime); color: var(--on-lime); font-size: 0.82rem; font-weight: 600; }
 .hero-sub .fresh { display: block; margin-top: 6px; }
@@ -3530,6 +3533,8 @@ function priceAgeDays(at) {
   return Math.max(0, Math.floor((now - t) / 864e5));
 }
 // שורת הסניף בכותרת. אזהרת "המחירים לא עודכנו" – רק למנהל (משתמשים רגילים לא רואים אותה)
+// צבע כל רשת (כמו ב-stores.json) – כדי לא לטעון את כל רשימת הסניפים רק בשביל הצבע
+const CHAIN_COLOR = { ramilevy: "#e30613 #1e5bc6", shufersal: "#e2001a", victory: "#f47920", yochananof: "#ffcc00 #e30613", osherad: "#1d3a7c #e30613", carrefour: "#004e9f #e43018", mahsaneiashuk: "#d71920", freshmarket: "#7ab929", tivtaam: "#2f6b3f", doralon: "#48a8c0", keshet: "#8e2c8a", stopmarket: "#e4002b", salachd: "#00a651", politzer: "#f7a600", hazihinam: "#e30613", kingstore: "#f5a800", zolvebegadol: "#e2231a", maayan2000: "#0067b1", superpharm: "#00205b #e2001a", be: "#e5007d", goodpharm: "#00a3e0" };   // רשת עם שני צבעים: "צבע1 צבע2"
 function renderSub() {
   if (!catalog.branch) return;
   const br = catalog.branch;
@@ -3541,6 +3546,12 @@ function renderSub() {
   const pill = document.createElement("span"); pill.className = "storepill";
   pill.innerHTML = ico("pin", "ico") + '<span class="nm"></span><span class="chg">החלפה ▾</span>';
   pill.querySelector(".nm").textContent = `${br.chainName} ${br.name}`;
+  const cc = branch ? CHAIN_COLOR[branch.chain] || (storesIdx && chainOf(branch.chain).color) || "" : "";
+  const [c1, c2] = (cc || "transparent").split(" ");
+  document.documentElement.style.setProperty("--chain", c1);
+  document.documentElement.style.setProperty("--chain2", c2 || c1);
+  document.querySelector(".hero").classList.toggle("chain", !!cc);
+  if (cc) pill.querySelector(".ico").replaceWith(Object.assign(document.createElement("span"), { className: "cdot" }));
   const nav = document.createElement("button"); nav.type = "button"; nav.className = "navbtn";
   nav.innerHTML = ico("nav", "ico") + "ניווט"; nav.setAttribute("aria-label", `ניווט לסניף ${br.chainName} ${br.name}`);
   nav.onclick = e => { e.stopPropagation(); openNav(); };
