@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.39">
+<meta name="app-version" content="4.40">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -4034,7 +4034,7 @@ function basketEntries() {
   return out;
 }
 /* ---------- מוצר דומה בסניף אחר: כשאין אותו ברקוד (ירקות, ביצים ועוף בקוד פנימי של הרשת, או אריזה אחרת של אותו מוצר) ---------- */
-const SIZE_RE = /(\d+(?:\.\d+)?)\s*(ק"?ג|קילו|גרם|גר|ג'|ג|ליטר|לי|ל'|ל|מ"?ל|מל|יח'?|יחידות)(?=[\s'"]|$)/;
+const SIZE_RE = /(\d+(?:\.\d+)?)\s*(ק"?ג|קילו|גרם|גר|ג'|ג|ליטר|לי|ל'|ל|מ"?ל|מל|יח'?|יחידות|גלילים|גליל)(?=[\s'"]|$)/;
 function sizeOf(n) {
   const m = SIZE_RE.exec(n.replace(/(\d)(?=[א-ת])/g, "$1 ")); if (!m) return null;
   const v = +m[1], u = m[2].replace(/['"]/g, "");
@@ -4045,11 +4045,22 @@ function sizeOf(n) {
   return { v, k: "u" };
 }
 // מילים להשוואה: בלי מספרים, יחידות ושמות הרשתות ("כרוב לבן רמי לוי" = "כרוב לבן"), ובלי סיומת רבים
-const subToks = n => norm(n).replace(/\d+(\.\d+)?/g, " ").split(" ").filter(w => w.length > 1 && !/^(גר|גרם|ליטר|לי|מל|יח|קג|בדצ|בדץ|ארוז|במשקל|מהדרין|ישראל|רמי|לוי|רמילוי|שופרסל|ויקטורי|יוחננוף|קרפור|אושר|עד)$/.test(w))
+const SUB_STOP = /^(גר|גרם|ליטר|לי|מל|יח|קג|בדצ|בדץ|ארוז|במשקל|מהדרין|ישראל|טרי|טריה|טריים|פרימיום|גודל|מידה|קלאסי|רמי|לוי|רמילוי|שופרסל|ויקטורי|יוחננוף|קרפור|אושר|עד)$/;
+const subToks = n => norm(n).replace(/\d+(\.\d+)?/g, " ").split(" ").filter(w => w.length > 1 && !SUB_STOP.test(w))
   .map(w => loose(w).replace(/(ת|מ)$/, "") || loose(w));
+// בדיקה מחמירה יותר למוצר של מילה אחת (ירק, עשב תיבול): משאירים את י ו-ו, כדי ששמיר ≠ שמרים; רק סיומות רבים/נקבה יורדות
+const subStem = w => w.replace(/(.)\1+/g, "$1").replace(/(יות|ות|ים|יה|ה|ת)$/, "").replace(/[ךםןףץ]/g, c => FINALS[c]);
+const subStems = n => norm(n).replace(/\d+(\.\d+)?/g, " ").split(" ").filter(w => w.length > 1 && !SUB_STOP.test(w)).map(subStem);
 const subIdx = new WeakMap();
 const PACK = ["צנצנת", "שקית", "בקבוק", "פחית", "קרטון"];
-const SUB_OTHER = /צ.?יפס|חטיף|מיובש|קפוא|מעושן|ממרח|במילוי|ירושלמי|מטוגן|תרכיז|אבקה|אבקת|אורגני|דינוזאור/;
+// מילה שיש רק במוצר המוצע ולא במוצר שלך = מוצר אחר (מלפפון ≠ מלפפון בחומץ, חזה עוף ≠ חזה עוף טחון, חלב ≠ חלב עיזים)
+const SUB_OTHER = /צ.?יפס|חטיף|מיובש|קפוא|מעושן|ממרח|במילוי|ירושלמי|מטוגן|תרכיז|אבקה|אבקת|אורגני|דינוזאור|חומץ|חמוצ|במלח|כבוש|קצוץ|טחון|בגריל|צלוי|חריף|חופש|אומגה|עיזים|עזים|כבשים|קינדר|הפתעה|סורפרייז|שוקולד/;
+// סוגים שלא מחליפים זה את זה: שמן קנולה ≠ חמניות, אורז פרסי ≠ בסמטי, טונה במים ≠ בשמן
+const SUB_KINDS = [/קנולה|חמניות|תירס|סויה/g, /פרסי|בסמטי|יסמין|עגול|תאילנדי|סושי/g, /במים|בשמן/g];
+// כמה יחידות באריזה, כשכתוב במפורש (שישייה, 6*1.5, 4*140) – אחרת 0
+const packOf = n => { if (/שישי/.test(n)) return 6; if (/רביעי/.test(n)) return 4; if (/שלישי/.test(n)) return 3;
+  const m = /(\d+(?:\.\d+)?)\s*\*\s*(\d+(?:\.\d+)?)/.exec(n); if (!m) return 0;
+  const k = [+m[1], +m[2]].filter(v => Number.isInteger(v) && v <= 24); return k.length ? Math.min(...k) : 0; };   // 140*4 = 4, 6*1.5 = 6
 function subIndex(chain, br) {
   if (subIdx.has(br)) return subIdx.get(br);
   const miss = new Set(br.miss.map(i => chain.codes[i])), idx = new Map();
@@ -4067,7 +4078,7 @@ function subIndex(chain, br) {
 function findSub(e, chain, br, look) {
   const t = subToks(e.name); if (!t.length) return null;
   const s = sizeOf(e.name), want = new Set(t), pct = (/(\d+(?:\.\d+)?)%/.exec(e.name) || [])[1];
-  const en = norm(e.name);
+  const en = norm(e.name), oneStem = t.length === 1 ? subStems(e.name) : [];
   let best = null, bs = 0;
   for (const x of subIndex(chain, br).get(t[0]) || []) {
     if (!!x.k !== !!e.k && (x.s || s)) continue;   // במשקל מול ארוז עם משקל – לא אותו דבר
@@ -4075,10 +4086,18 @@ function findSub(e, chain, br, look) {
     if (s && x.s && s.k === x.s.k && (x.s.v / s.v > lim || s.v / x.s.v > lim)) continue;   // גודל שונה מדי
     if (SUB_OTHER.test(x.n) && !SUB_OTHER.test(en)) continue;   // בננה ≠ בננה צ'יפס, חזה עוף טרי ≠ קפוא
     if (s && x.s && s.k !== x.s.k) continue;
-    const shared = x.t.filter(w => want.has(w)).length;
     const xp = (/(\d+(?:\.\d+)?)%/.exec(x.n) || [])[1];
-    if (PACK.some(w => en.includes(w) !== norm(x.n).includes(w))) continue;   // צנצנת מול שקית, בקבוק מול קרטון
-    const sc = shared / t.length - (x.t.length - shared) * 0.06 + (s && x.s ? 0.1 : 0) - (pct && xp && pct !== xp ? 0.25 : 0);   // 3% מול 1%
+    if (pct && xp && pct !== xp) continue;   // 24% מול 5%, יוגורט 3% מול 1.5% – מוצר אחר
+    const xn = norm(x.n);
+    if (SUB_KINDS.some(re => { const a = en.match(re), b = xn.match(re); return a && b && a[0] !== b[0]; })) continue;
+    const pa = packOf(e.name), pb = packOf(x.n);
+    if (pa > 1 ? pa !== pb && (pb || !/מארז/.test(xn)) : pb > 1 && pa) continue;   // שישייה מול בקבוק אחד
+    // אצלך יש גודל, אצלם מספר בלי יחידה: ביצים 30 מול 18, מלח 500 מול 250
+    if (s && !x.s) { const m = /(?:^|\s|\*)(\d{1,4})(?=[\s/]|$)/.exec(x.n); if (m && (s.k === "u" ? +m[1] !== s.v : +m[1] >= 20 && (+m[1] / s.v > 1.35 || s.v / +m[1] > 1.35))) continue; }
+    if (t.length === 1 && !subStems(x.n).some(w => oneStem.includes(w))) continue;
+    const xs = new Set(x.t), shared = t.filter(w => xs.has(w)).length;   // כל מילה נספרת פעם אחת (לחם … לחם חמניות)
+    if (PACK.some(w => en.includes(w) !== xn.includes(w))) continue;   // צנצנת מול שקית, בקבוק מול קרטון
+    const sc = shared / t.length - (new Set(x.t).size - shared) * 0.06 + (s && x.s ? 0.1 : 0);
     if (sc > bs) { bs = sc; best = x; }
   }
   // מילה אחת ("עגבניה", "בננה") – מספיקה התאמה של המילה. שם ארוך – לפחות חצי מהמילים
