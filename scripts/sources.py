@@ -8,7 +8,8 @@
 - ויקטורי, מחסני השוק: laibcatalog.co.il (ממשק JSON)
 - קרפור: prices.carrefour.co.il
 - חצי חינם: shop.hazi-hinam.co.il · סופר-פארם: prices.super-pharm.co.il · BE: אתר שופרסל
-- גוד פארם, קינג סטור, זול ובגדול, מעיין 2000: <רשת>.binaprojects.com
+- גוד פארם, קינג סטור, זול ובגדול, מעיין 2000, סופר ספיר, סיטי מרקט, שוק העיר, שפע ברכת השם, ברקת: <רשת>.binaprojects.com
+- נתיב החסד (כולל ברכל): app.netiv-hesed.com
 """
 import gzip
 import http.cookiejar
@@ -330,8 +331,9 @@ class SuperPharm:
 
 # ---------- binaprojects (קינג סטור, זול ובגדול, מעיין 2000, גוד פארם) ----------
 class Bina:
-    def __init__(self, host):
+    def __init__(self, host, skip=None):
         self.base = f"https://{host}.binaprojects.com/"
+        self.skip = skip                      # ביטוי לשמות סניפים שלא נכנסים (למשל נקודות משלוח של וולט)
         self.op = _opener(BROWSER_UA)
         self.lock = threading.Lock()
 
@@ -346,11 +348,37 @@ class Bina:
 
     def stores(self):
         names = sorted(self._list("1", _recent_days()[0]) or self._list("1"))
-        return parse_stores(xml_text(self.download(names[-1])))
+        return [st for st in parse_stores(xml_text(self.download(names[-1])))
+                if not (self.skip and re.search(self.skip, st["name"]))]
 
     def download(self, name):
         info = json.loads(_read(self.op, self.base + "Download.aspx?FileNm=" + urllib.parse.quote(name), b"", timeout=60))
         return _read(self.op, info[0]["SPath"], timeout=180)
+
+
+# ---------- נתיב החסד (כולל ברכל) ----------
+class NetivHesed:
+    """עמוד אחד עם כל הקבצים של היום. סניף שעוד לא פרסם היום – נשאר עם הקובץ הקודם (cache)."""
+    BASE = "https://app.netiv-hesed.com/"
+
+    def __init__(self):
+        self.op = _opener(BROWSER_UA)
+
+    def _names(self):
+        if not hasattr(self, "_cache"):
+            h = _read(self.op, self.BASE).decode("utf-8", "replace")
+            self._cache = re.findall(r'fileName=([^"&]+)', h)
+        return self._cache
+
+    def files(self):
+        return latest_by_store(self._names())
+
+    def stores(self):
+        names = sorted(n for n in self._names() if n.lower().startswith("stores"))
+        return parse_stores(xml_text(self.download(names[-1])))
+
+    def download(self, name):
+        return _read(self.op, self.BASE + "Prices/Download?fileName=" + urllib.parse.quote(name), timeout=180)
 
 
 # key, שם בעברית, צבע, יוצר המקור
@@ -373,6 +401,12 @@ CHAINS = [
     ("kingstore", "קינג סטור", "#f5a800", lambda: Bina("kingstore")),
     ("zolvebegadol", "זול ובגדול", "#e2231a", lambda: Bina("zolvebegadol")),
     ("maayan2000", "מעיין 2000", "#0067b1", lambda: Bina("maayan2000")),
+    ("netivhesed", "נתיב החסד", "#1b5e20", NetivHesed),
+    ("supersapir", "סופר ספיר", "#0054a6", lambda: Bina("supersapir", skip="וולט")),   # בלי נקודות המשלוח של וולט
+    ("citymarket", "סיטי מרקט", "#ec008c", lambda: Bina("citymarketkiryatgat")),
+    ("shukhayir", "שוק העיר", "#f26522", lambda: Bina("shuk-hayir")),
+    ("shefa", "שפע ברכת השם", "#8dc63f", lambda: Bina("shefabirkathashem")),
+    ("bareket", "ברקת (עוף והודו)", "#a3195b", lambda: Bina("superbareket")),
     # פארם – אחרונים ברשימה, ולא נכנסים להשוואת הסל האוטומטית (מעט מוצרי מכולת)
     ("superpharm", "סופר-פארם", "#00205b", SuperPharm),
     ("be", "BE", "#e5007d", ShufersalBE),
