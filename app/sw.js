@@ -1,6 +1,6 @@
 // שומר את האפליקציה במכשיר כדי שתיפתח מהר וגם בלי אינטרנט בסופר.
 // כשמעלים גרסה חדשה: מעלים את VERSION, והטלפונים יתעדכנו בפתיחה הבאה.
-const VERSION = "v63";
+const VERSION = "v64";
 const SHELL = "shell-" + VERSION;
 const DATA = "data-v1";       // הקטלוג: לא נמחק בין גרסאות, כדי שתמיד יהיו מחירים
 const IMG = "img-v1";
@@ -28,7 +28,8 @@ self.addEventListener("fetch", e => {
   const url = new URL(req.url);
 
   if (url.hostname === "img.rami-levy.co.il" || (url.hostname === "res.cloudinary.com" && url.pathname.startsWith("/shufersal/"))
-    || url.hostname === "dlv1nnscfbvda.cloudfront.net" || url.hostname === "images.openfoodfacts.org") return e.respondWith(cacheFirst(req, IMG, true));
+    || url.hostname === "dlv1nnscfbvda.cloudfront.net" || url.hostname === "images.openfoodfacts.org"
+    || url.hostname === "superpharmstorage.blob.core.windows.net") return e.respondWith(cacheFirst(req, IMG, true));
   if (url.hostname === "www.gstatic.com" && url.pathname.startsWith("/firebasejs/")) return e.respondWith(cacheFirst(req, IMG, false));
   if (url.hostname === "fonts.gstatic.com") return e.respondWith(cacheFirst(req, FONTS, false));
   if (url.hostname === "fonts.googleapis.com") return e.respondWith(staleWhileRevalidate(req, FONTS, e));
