@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.40">
+<meta name="app-version" content="4.41">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -21,19 +21,24 @@
 <style>
 /* ===== tokens ===== */
 :root {
-  --bg: #FBF7EE; --surface: #FFFFFF; --sunk: #F2EBDC; --line: #E8E0CF;
-  --fg: #171717; --muted: #5E5A50;
-  --brand: #1E5A3C; --on-brand: #FFFFFF; --on-brand-muted: #CFE3D6; --brand-glass: rgb(255 255 255 / .12);
-  --lime: #D7F25C; --on-lime: #171717; --lime-muted: #3A4A12;
-  --sticker: #FFD84D; --promo-bg: #FFF4CC; --promo-fg: #5C4400;
+  --bg: #F6F3EA; --surface: #FFFFFF; --sunk: #F1EDE1; --line: #E8E1CF;
+  --fg: #1D2B22; --muted: #6B6A5E;
+  --brand: #173F2C; --on-brand: #FFFFFF; --on-brand-muted: #BFD8C8; --brand-glass: rgb(255 255 255 / .12);
+  --lime: #E3B23C; --on-lime: #173F2C; --lime-muted: #5A4300;   /* זהב (השם "lime" נשאר מהעיצוב הקודם) */
+  --sticker: #E3B23C; --promo-bg: #FFF4CC; --promo-fg: #5C4400;
   --deal: #FF8A3D; --deal-strong: #F97316; --on-deal: #171717; --deal-price: #C2410C;   /* מבצע: כתום בהיר עם טקסט כהה */
-  --ink: #171717; --on-ink: #FFFFFF; --ink-accent: #D7F25C;
+  --ink: #173F2C; --on-ink: #FFFFFF; --ink-accent: #E3B23C;
   --danger: #B42318; --down: #1E7A4C;
   --done-bg: #D6EDD3; --done-fg: #14532D;   /* מוצר שכבר בעגלה */
   --tile-tints: #E9F3E1;
   --font: "Rubik", "Arial Hebrew", system-ui, sans-serif;
   --tabbar: 78px;
-  --r-lg: 20px; --r-md: 14px; --r-sm: 10px;
+  --r-lg: 24px; --r-md: 16px; --r-sm: 12px;
+  /* עיצוב "גן" (4.41): כותרת בהירה, כרטיס סכום ירוק עם זהב, כרטיסים לבנים רכים */
+  --head: #173F2C; --card-green: #173F2C; --gold: #E3B23C; --gold-soft: #F7EBC6; --on-gold-soft: #5A4300;
+  --tint: #EAF1E3; --thumb-bg: #F6F3EA; --chip-bg: #FFFFFF; --chk-line: #B9CDBE;
+  --tabbar-bg: #173F2C; --tab-fg: #9DBBA9;
+  --shadow: 0 1px 2px rgb(23 63 44 / .04), 0 6px 18px rgb(23 63 44 / .06);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);   /* עקומה חזקה: מגיב מיד ונרגע לאט */
   color-scheme: light;
 }
@@ -46,6 +51,10 @@
   --ink: #F3EFE6; --on-ink: #11130F; --ink-accent: #1E5A3C;
   --danger: #FF8A7A; --down: #7FD9A4;
   --done-bg: #1F3A27; --done-fg: #A8E6BC;
+  --head: #CFE3D6; --card-green: #1E5A3C; --gold-soft: #3A3216; --on-gold-soft: #FFE58A;
+  --tint: #24301F; --thumb-bg: #23271F; --chip-bg: #1B1E19; --chk-line: #4A5244;
+  --tabbar-bg: #1B1E19; --tab-fg: #B3AD9F;
+  --shadow: 0 0 0 1px #2E3229;
   color-scheme: dark;
 }
 
@@ -496,9 +505,9 @@ html.sheet-open, html.sheet-open body { overflow: hidden; overscroll-behavior: n
 .mi > .ico { color: var(--brand); }
 .mi .lbl { flex: 1; }
 .mi .chev { color: var(--muted); width: 18px; height: 18px; }
-.adv:not([hidden]) { display: contents; }
-#advBtn[aria-expanded="true"] .chev { transform: rotate(180deg); }
-#advMenu .mi { background: var(--sunk); }
+.menus { display: flex; flex-direction: column; gap: 8px; }
+.mhd { margin: 10px 6px 0; font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+.mhd:first-child { margin-top: 0; }
 .switch { width: 46px; height: 28px; border-radius: 99px; background: var(--line); position: relative; flex: none; transition: background .15s; }
 .switch::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .2); transition: inset-inline-start .15s; }
 .mi[aria-checked="true"] .switch { background: var(--brand); }
@@ -779,11 +788,7 @@ ul.items.cartlist { grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .whatsnew .btn.ghost { background: transparent; color: #171717; border-color: #171717; }
 
 /* ===== big text ===== */
-html.big, html.simple { font-size: 19px; }
-html.simple #quick, html.simple #alerts, html.simple #recSug, html.simple #favs[data-kind="tip"], html.simple #whatsNew,
-html.simple #install, html.simple #cmpLine, html.simple #budLine, html.simple .sgsort, html.simple .hero-sub .navbtn { display: none !important; }
-html.simple ul.items { grid-template-columns: minmax(0, 1fr); }
-html.simple .stepper button { width: 44px; height: 44px; }
+html.big { font-size: 19px; }
 html.big ul.items { grid-template-columns: minmax(0, 1fr); }
 html.big .it .thumb { aspect-ratio: 2.2; }
 html.big .stepper button { width: 44px; height: 44px; }
@@ -942,6 +947,135 @@ html.big .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 .cartbar .cb-n { flex: 1; text-align: center; font-weight: 600; font-size: 0.85rem; }
 .cartbar .cb-prog { position: absolute; bottom: 0; inset-inline: 0; height: 5px; background: rgb(255 255 255 / .15); }
 .cartbar .cb-prog::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--p); background: var(--lime); }
+
+/* ===== עיצוב "גן" (4.41) – רק מראה; המבנה והפעולות כמו קודם ===== */
+body::before { background: var(--bg); }
+body { padding-bottom: calc(var(--tabbar) + 18px + env(safe-area-inset-bottom, 0px)); }
+/* כותרת בהירה; הסכום בכרטיס ירוק עם עיגולי זהב */
+:root .hero { background: var(--bg); color: var(--fg); border-radius: 0; --on-brand: var(--head); --brand-glass: var(--chip-bg); --on-brand-muted: var(--muted); }
+:root .hero.chain { box-shadow: none; }
+:root .hero-in { gap: 12px; padding-bottom: 4px; }
+:root .vtitle { font-size: 1.75rem; font-weight: 700; color: var(--head); }
+:root .lpick select { background: var(--chip-bg); border: 0; box-shadow: var(--shadow); font-weight: 600; }
+:root .lpick select option { color: var(--fg); background: var(--surface); }
+:root .ibtn { box-shadow: var(--shadow); }
+:root .hero-sub .storepill { box-shadow: var(--shadow), inset 0 -3px 0 var(--chain, transparent); }
+:root .hero-sub .navbtn { box-shadow: var(--shadow); }
+:root .hero-sum {
+  --on-brand: #FFFFFF; --brand-glass: rgb(255 255 255 / .13); --on-brand-muted: #BFD8C8;
+  color: #fff; border-radius: 28px; padding: 18px 18px 16px; position: relative; overflow: hidden; isolation: isolate;
+  background:
+    radial-gradient(circle at 0 calc(100% + 26px), #E3B23C 0 78px, transparent 79px),
+    radial-gradient(circle at 104px calc(100% + 56px), rgb(255 255 255 / .09) 0 72px, transparent 73px),
+    radial-gradient(circle at 100% 0, rgb(255 255 255 / .06) 0 90px, transparent 91px),
+    var(--card-green);
+  box-shadow: 0 14px 30px rgb(23 63 44 / .22);
+}
+:root .hero.chain .hero-sum { box-shadow: 0 4px 0 -1px var(--chain), 0 8px 0 -3px var(--chain2, var(--chain)), 0 16px 30px rgb(23 63 44 / .2); }
+:root .hello { color: #fff; font-size: 1.05rem; }
+:root .hello bdi { color: #E3B23C; }
+:root .total { font-size: 2.9rem; }
+:root .savetile { border-radius: 16px; }
+:root .budline { border-radius: 99px; padding: 9px 14px; }
+/* חיפוש והוספה */
+:root .search { border: 0; border-radius: 20px; min-height: 58px; box-shadow: var(--shadow); }
+:root .search:focus-within { box-shadow: 0 0 0 2px var(--head), var(--shadow); }
+:root .search .mic { background: var(--tint); color: var(--head); border-radius: 14px; }
+:root .search > .ico { color: var(--head); }
+:root .addchips .chip { background: var(--chip-bg); box-shadow: var(--shadow); }
+:root .addchips .chip .ico { background: var(--tint); border-radius: 8px; padding: 3px; width: 24px; height: 24px; color: var(--head); }
+/* כרטיס "מה חדש" */
+:root .whatsnew { background: var(--gold-soft); color: var(--on-gold-soft); }
+:root .whatsnew .wn-badge { background: var(--ink); color: var(--gold); }
+:root[data-theme="dark"] .whatsnew .wn-badge { background: var(--gold); color: #173F2C; }
+:root .whatsnew .btn { background: var(--ink); color: var(--on-ink); }
+:root .wn-more { background: var(--ink); color: var(--on-ink); border-radius: 99px; }
+:root .whatsnew .btn.ghost { background: transparent; color: var(--on-gold-soft); border-color: currentColor; }
+/* "קונים הרבה": עיגולים */
+:root .qk-hd strong { font-size: 1rem; font-weight: 700; color: var(--head); }
+:root .qk { width: 76px; }
+:root .qk-pic { width: 68px; height: 68px; border-radius: 50%; box-shadow: 0 0 0 3px var(--tint), var(--shadow); }
+:root .qk-pic .thumb { width: 50px; height: 50px; }
+:root .qk-pic .thumb.ph { width: 68px; height: 68px; }
+:root .qk-deal { background: var(--gold); color: #173F2C; }
+:root .qk-sk { border-radius: 50%; }
+/* קטגוריות ברשימה */
+:root .ghead .t { font-size: 1.2rem; font-weight: 700; color: var(--head); }
+:root .ghead .n { background: var(--gold-soft); color: var(--on-gold-soft); border-radius: 99px; padding: 3px 10px; font-weight: 600; font-size: 0.8rem; }
+:root .ghead .chev { background: var(--chip-bg); box-shadow: var(--shadow); }
+:root .group.closed .ghead { background: var(--surface); box-shadow: var(--shadow); border-radius: 20px; }
+:root .group.closed .ghead .chev { background: var(--tint); box-shadow: none; }
+/* שורת מוצר */
+:root .it { border-radius: 24px; box-shadow: var(--shadow); }
+:root.compact .it { border-radius: 24px; box-shadow: var(--shadow); }
+:root.compact .it:not(.done) { padding: 12px 12px 12px 10px; }
+:root .it .thumb { background: var(--thumb-bg); border-radius: 18px; }
+:root.compact .it .thumb { width: 60px; height: 60px; padding: 5px; border-radius: 18px; }
+:root .it .thumb.ph { background: var(--gold-soft); color: var(--on-gold-soft); }
+:root .price b { color: var(--head); font-weight: 700; }
+:root .it.done .price b { color: var(--done-fg); }
+:root .chk span { border-color: var(--chk-line); border-width: 2.5px; }
+:root.compact #list .it:not(.done) .rep { border-radius: 50%; }
+:root.compact #list .it:not(.done) .rep:not(.on):not(.has) { background: var(--thumb-bg); }
+:root .stepper { background: var(--thumb-bg); border-radius: 99px; padding: 3px; }
+:root .stepper button { color: var(--head); }
+:root .stepper button:last-child, :root[data-theme="dark"] .stepper button:last-child { background: var(--ink); color: var(--on-ink); border-radius: 50%; width: 34px; height: 34px; }
+:root #list .stepper button:last-child { width: 36px; height: 36px; }
+:root .promo { border-radius: 99px; padding-inline: 10px; }
+:root .alt { background: var(--thumb-bg); border-radius: 16px; }
+:root .alt .t .ico { color: #C99700; }
+:root .alt .sw { border-radius: 99px; }
+:root .sticker { border-radius: 99px; transform: none; }
+/* כפתורים: גלולה */
+:root .btn { border-radius: 99px; }
+/* מוצרים */
+:root .dchip { background: var(--chip-bg); box-shadow: var(--shadow); }
+:root .dchip.on { background: var(--ink); color: var(--on-ink); box-shadow: 0 6px 14px rgb(23 63 44 / .25); }
+:root .sortsel select { border: 0; box-shadow: var(--shadow); border-radius: 99px; }
+:root .card { border-radius: 26px; padding: 8px 8px 12px; box-shadow: var(--shadow); }
+:root .card.inlist { box-shadow: inset 0 0 0 2.5px var(--gold), var(--shadow); }
+:root .card .img { border-radius: 20px; box-shadow: inset 0 0 0 1px var(--line); }
+:root .card .nm, :root .card .row { padding-inline: 4px; }
+:root .card .pr { color: var(--head); font-weight: 700; }
+:root .card .add { border-radius: 50%; }
+:root .star { box-shadow: var(--shadow); }
+:root .star.on { color: #fff; background: var(--gold); }
+/* מבצעים */
+:root .vh, :root .dslide h3 { font-weight: 700; color: var(--head); }
+:root .drow { border-radius: 22px; box-shadow: var(--shadow); padding: 10px 12px 10px 10px; }
+:root .drow.inlist { box-shadow: inset 0 0 0 2.5px var(--gold), var(--shadow); }
+:root .drow .thumb { background: var(--thumb-bg); border-radius: 16px; }
+:root .drow .price b { color: var(--head); }
+:root .drow .add { border-radius: 50%; }
+:root .linkall { color: var(--head); }
+/* היסטוריה */
+:root .budget, :root .panel, :root .trip { box-shadow: var(--shadow); border-radius: 24px; }
+:root .budget .meter i { background: var(--gold); }
+:root .field { background: var(--thumb-bg); border-color: transparent; border-radius: 99px; padding-inline: 16px; }
+:root .field:focus { border-color: var(--head); }
+:root .stat { border-radius: 20px; box-shadow: var(--shadow); }
+:root .stats .stat:first-child { background: var(--card-green); color: #fff; }
+:root .stats .stat:first-child .l { color: #BFD8C8; }
+:root .stats .stat:first-child .v { color: #E3B23C; }
+:root .trip .t { color: var(--head); }
+/* הגדרות */
+:root .sheet { border-radius: 30px 30px 0 0; }
+:root .menu { box-shadow: var(--shadow); border-radius: 24px; }
+:root .mi { border-top-color: var(--sunk); }
+:root .mi > .ico:not(.chev) { width: 36px; height: 36px; padding: 8px; border-radius: 12px; background: var(--tint); color: var(--head); }
+:root .mi[aria-checked="true"] .switch { background: var(--gold); }
+:root .seg button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+/* סרגל תחתון צף */
+:root .tabbar { inset: auto 14px calc(12px + env(safe-area-inset-bottom, 0px)); border-radius: 28px; background: var(--tabbar-bg); padding-bottom: 8px; box-shadow: 0 12px 30px rgb(23 63 44 / .32); }
+:root[data-theme="dark"] .tabbar { box-shadow: 0 0 0 1px #2E3229, 0 12px 30px rgb(0 0 0 / .5); }
+:root .tab { color: var(--tab-fg); }
+:root .tab.on { background: var(--gold); color: #173F2C; border-radius: 20px; }
+:root .tab.on .badge { background: #173F2C; color: var(--gold); }
+:root .cartbar { border-radius: 24px; }
+/* הסרגל צף 12px מעל התחתית – מה שיושב מעליו עולה בהתאם */
+:root .cartbar { bottom: calc(var(--tabbar) + 22px + env(safe-area-inset-bottom, 0px)); }
+:root .toast { bottom: calc(var(--tabbar) + 26px + env(safe-area-inset-bottom, 0px)); }
+:root .tipbox { bottom: calc(var(--tabbar) + 28px + env(safe-area-inset-bottom, 0px)); }
 </style>
 </head>
 <body>
@@ -1098,8 +1232,16 @@ html.big .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
     <button class="x" id="sheetX" type="button" aria-label="סגירה"></button>
   </div>
   <div class="sheet-body">
-    <div class="menu" id="sheetMenu">
+    <div class="menus" id="sheetMenu">
+      <h3 class="mhd">הרשימה שלי</h3>
+      <div class="menu">
       <button class="mi" id="storeBtn" type="button"></button>
+      <button class="mi" id="miShare" type="button" hidden></button>
+      <button class="mi" id="listEdit" type="button"></button>
+      <button class="mi" id="orderBtn" type="button"></button>
+      </div>
+      <h3 class="mhd">תצוגה</h3>
+      <div class="menu">
       <div class="mi themerow" role="group" aria-labelledby="themeLbl">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
       <span class="lbl" id="themeLbl">מראה</span>
@@ -1109,24 +1251,19 @@ html.big .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
         <button type="button" data-t="auto" aria-pressed="false">אוטומטי</button>
       </div>
       </div>
-      <button class="mi" id="simpleBtn" type="button" role="switch" aria-checked="false"></button>
       <button class="mi" id="bigBtn" type="button" role="switch" aria-checked="false"></button>
-      <button class="mi" id="miShare" type="button" hidden></button>
-      <button class="mi" id="listEdit" type="button"></button>
+      </div>
+      <h3 class="mhd">עוד</h3>
+      <div class="menu">
       <button class="mi" id="recurBtn" type="button"></button>
+      <button class="mi" id="awakeBtn" type="button" role="switch" aria-checked="false" hidden></button>
+      <button class="mi" id="backupBtn" type="button"></button>
       <button class="mi" id="shareAppBtn" type="button"></button>
       <button class="mi" id="feedbackBtn" type="button"></button>
       <button class="mi" id="aboutBtn" type="button"></button>
-      <button class="mi" id="advBtn" type="button" aria-expanded="false" aria-controls="advMenu"></button>
-      <div class="adv" id="advMenu" hidden>
-        <button class="mi" id="orderBtn" type="button"></button>
-        <button class="mi" id="compactBtn" type="button" role="switch" aria-checked="false"></button>
-        <button class="mi" id="quickBtn" type="button" role="switch" aria-checked="true"></button>
-        <button class="mi" id="awakeBtn" type="button" role="switch" aria-checked="false" hidden></button>
-        <button class="mi" id="backupBtn" type="button"></button>
-      </div>
       <button class="mi" id="adminBtn" type="button" hidden></button>
       <button class="mi" id="accountBtn" type="button" hidden></button>
+      </div>
     </div>
     <div class="spanel" id="storePanel" hidden></div>
     <div class="spanel" id="cmpPanel" hidden></div>
@@ -1185,7 +1322,7 @@ const WAS_VETERAN = read0(LS_KEY) != null || read0("history") != null || !/^(nul
 function read0(k) { try { return localStorage.getItem(k); } catch { return null; } }
 const fmt = n => "₪" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });   // ₪1,234.50 – עם פסיק אלפים, כמו הסכום הגדול
 const APP_VERSION = document.querySelector('meta[name="app-version"]').content;   // לעדכן ב-<head> בכל גרסה
-const WHATS_NEW_ID = "4.39";   // לשנות רק כשיש כרטיס "מה חדש" חדש להציג
+const WHATS_NEW_ID = "4.41";   // לשנות רק כשיש כרטיס "מה חדש" חדש להציג
 
 /* ---------- icons (one stroke style everywhere, instead of emoji) ---------- */
 const ICON_PATHS = {
@@ -2803,7 +2940,7 @@ function tripEditor(t) {
 }
 
 /* ---------- backup & restore ---------- */
-const BACKUP_KEYS = ["shopping-list-v2", "lists", "cur-list", "favs", "history", "dept-order", "big-text", "closed-groups", "budget", "cat-sort", "seen-deals", "compact-view", "sg-sort", "keep-awake", "simple-mode", "recurring", "recur-dismissed", "theme", "branch", "cmp-branches", "baskets"];
+const BACKUP_KEYS = ["shopping-list-v2", "lists", "cur-list", "favs", "history", "dept-order", "big-text", "closed-groups", "budget", "cat-sort", "seen-deals", "compact-view", "sg-sort", "keep-awake", "recurring", "recur-dismissed", "theme", "branch", "cmp-branches", "baskets"];
 function backupPanel() {
   const panel = document.createElement("div"); panel.className = "panel";
   panel.innerHTML = "<h3>גיבוי ושחזור</h3><p>כל הנתונים (רשימות, קבועים והיסטוריה) שמורים רק בטלפון הזה. כדאי לשמור גיבוי מדי פעם: בקובץים, בדרייב או בהודעה לעצמכם בוואטסאפ.</p>";
@@ -3018,7 +3155,6 @@ function menuItem(btn, icon, label, end = ico("chev", "ico chev")) {
 }
 menuItem($("listEdit"), "pencil", "שינוי שם או מחיקה של הרשימה");
 menuItem($("orderBtn"), "sort", "סדר המחלקות בסניף");
-menuItem($("compactBtn"), "rows", "תצוגה צפופה (שורה לכל מוצר)", '<span class="switch" aria-hidden="true"></span>');
 menuItem($("bigBtn"), "text", "טקסט גדול", '<span class="switch" aria-hidden="true"></span>');
 menuItem($("awakeBtn"), "sun", "המסך נשאר דלוק בזמן קנייה", '<span class="switch" aria-hidden="true"></span>');
 menuItem($("recurBtn"), "repeat", "מוצרים חוזרים");
@@ -3026,10 +3162,7 @@ menuItem($("backupBtn"), "save", "גיבוי ושחזור");
 menuItem($("shareAppBtn"), "share", "שתפו את האפליקציה עם חברים");
 menuItem($("feedbackBtn"), "chat", "שליחת משוב: רעיון או תקלה");
 menuItem($("aboutBtn"), "info", "אודות ומקור המחירים");
-menuItem($("simpleBtn"), "sun", "מצב פשוט: טקסט גדול, רק רשימה וחיפוש", '<span class="switch" aria-hidden="true"></span>');
-menuItem($("advBtn"), "dots", "הגדרות מתקדמות", ico("down", "ico chev"));
 // הגדרות שרוב האנשים לא צריכים – מקופלות
-$("advBtn").onclick = () => { const m = $("advMenu"), open = m.hidden; m.hidden = !open; $("advBtn").setAttribute("aria-expanded", String(open)); };
 function sheetShow(id, title) {
   for (const p of SHEET_PANELS) $(p).hidden = p !== id;
   $("sheetTitle").textContent = title;
@@ -3089,10 +3222,9 @@ function renderAbout() {
 }
 
 /* ---------- big text ---------- */
-// מצב פשוט: טקסט גדול, ובלי הצעות, התראות, אייקונים וכרטיסים – רק הרשימה והחיפוש
-function applySimple(on) { document.documentElement.classList.toggle("simple", on); $("simpleBtn").setAttribute("aria-checked", on ? "true" : "false"); }
-applySimple(loadJSON("simple-mode", false));
-$("simpleBtn").onclick = () => { const on = !document.documentElement.classList.contains("simple"); saveJSON("simple-mode", on); applySimple(on); track(on ? "simpleOn" : "simpleOff"); };
+// "מצב פשוט" הוסר. מי שהשתמש בו ממשיך עם טקסט גדול (זה מה שהוא נתן)
+if (loadJSON("simple-mode", false)) saveJSON("big-text", true);
+try { localStorage.removeItem("simple-mode"); } catch {}
 function applyBig(on) { document.documentElement.classList.toggle("big", on); $("bigBtn").setAttribute("aria-checked", on ? "true" : "false"); }
 applyBig(loadJSON("big-text", false));
 /* ---------- appearance: light / dark / automatic (follows the phone) ---------- */
@@ -3106,11 +3238,8 @@ function applyTheme() {
 darkMQ.addEventListener("change", applyTheme);
 $("themeSeg").querySelectorAll("button").forEach(b => b.onclick = () => { themeChoice = b.dataset.t; saveJSON("theme", themeChoice); applyTheme(); });
 applyTheme();
-function applyCompact(on) { document.documentElement.classList.toggle("compact", on); $("compactBtn").setAttribute("aria-checked", on ? "true" : "false"); }
-applyCompact(loadJSON("compact-view", true));   // ברירת מחדל: שורה לכל מוצר
-menuItem($("quickBtn"), "star", "\"קונים הרבה\" – אייקונים להוספה מהירה", '<span class="switch" aria-hidden="true"></span>');
-$("quickBtn").onclick = () => { store("quick-off", read("quick-off") ? null : "1"); renderQuick(); };
-$("compactBtn").onclick = () => { const on = !document.documentElement.classList.contains("compact"); saveJSON("compact-view", on); applyCompact(on); };
+// תמיד שורה לכל מוצר (המתג "תצוגה צפופה" הוסר מההגדרות)
+document.documentElement.classList.add("compact");
 /* ---------- keep the screen on while shopping (list open, items left to buy) ---------- */
 async function updateWake() {
   if (!("wakeLock" in navigator)) return;
@@ -3405,6 +3534,17 @@ function renderWhatsNew() {
   if (read("whats-new") === WHATS_NEW_ID) return;
   if (FIRST_RUN) { store("whats-new", WHATS_NEW_ID); return; }   // לקוח חדש מקבל טיפים, לא "מה חדש"
   const box = $("whatsNew");
+  // מי שכבר ראה את 27 הרשתות (4.39) – רואה את העיצוב החדש וההגדרות המסודרות (4.41)
+  if (read("whats-new") === "4.39") {
+    box.innerHTML = `<div class="wn-hd"><span class="wn-badge">חדש</span><h2 id="wnTitle">עיצוב חדש לאפליקציה</h2></div>
+      <ul>
+        <li><b>מראה חדש</b> – כרטיסים רכים, הסכום בכרטיס ירוק-זהב, וסרגל תחתון צף. הכל נשאר באותו מקום</li>
+        <li><b>הגדרות מסודרות</b> – 3 קבוצות ברורות: הרשימה שלי, תצוגה ועוד</li>
+      </ul>
+      <div class="acts"><button class="btn" type="button" data-a="ok">מעולה</button></div>`;
+    box.querySelector('[data-a="ok"]').onclick = () => { store("whats-new", WHATS_NEW_ID); box.hidden = true; };
+    box.hidden = false; return;
+  }
   // מי שכבר ראה את העיצוב המרענן (4.31) או את 15 הרשתות (4.35) – רואה את כל 27 הרשתות בכרטיס אחד (4.39)
   if (read("whats-new") === "4.31" || read("whats-new") === "4.35") {
     box.innerHTML = `<div class="wn-hd"><span class="wn-badge">חדש</span><h2 id="wnTitle">27 רשתות וכ-1,900 סניפים</h2></div>
@@ -3412,7 +3552,7 @@ function renderWhatsNew() {
       <p class="wn-txt"><b>רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד, קרפור, מחסני השוק, חצי חינם, נתיב החסד (כולל ברכל), סופר ספיר, טיב טעם, פרשמרקט, זול ובגדול, קינג סטור, מעיין 2000, סיטי מרקט, שוק העיר, שפע ברכת השם, ברקת, AM:PM, קשת טעמים, סטופ מרקט, סאלח דבאח, פוליצר</b> – וגם <b>סופר-פארם, BE וגוד פארם</b> למוצרי טואלטיקה ותינוקות.</p>
       <p class="wn-txt">אפשר לבחור כל אחת מהן כסניף שלכם ולהשוות אליה את הסל.</p>
       <div class="acts"><button class="btn" type="button" data-a="ok">מעולה</button></div>`;
-    box.querySelector('[data-a="ok"]').onclick = () => { store("whats-new", WHATS_NEW_ID); box.hidden = true; };
+    box.querySelector('[data-a="ok"]').onclick = () => { store("whats-new", "4.39"); box.hidden = true; };
     box.hidden = false; return;
   }
   // מי שכבר ראה את ההשוואה מול סופרים אחרים (4.28) – רואה את העיצוב המרענן (4.31)
@@ -3445,7 +3585,6 @@ function renderWhatsNew() {
         <li><b>מלל חופשי להרכבת רשימה</b> – מתחת לחיפוש: כותבים "חלב לחם 2 קוטג" (או מדביקים מוואטסאפ) ומקבלים רשימה</li>
         <li><b>השוואה למוצרים דומים</b> בכרטיס המוצר: מה הכי משתלם, לפי מחיר ל-100 גרם</li>
         <li><b>השוואת סל משופרת</b> – ירקות, פירות, עוף ומוצרים באריזה אחרת נמצאים עכשיו גם ברשתות האחרות</li>
-        <li><b>מצב פשוט</b> בהגדרות: טקסט גדול, רק רשימה וחיפוש</li>
       </ul>
       <div class="acts"><button class="btn" type="button" data-a="ok">מעולה</button></div>`;
     box.querySelector('[data-a="ok"]').onclick = () => { store("whats-new", "4.21"); box.hidden = true; };
@@ -4932,7 +5071,6 @@ function quickItems() {
 }
 function renderQuick() {
   const box = $("quick"); box.textContent = "";
-  $("quickBtn").setAttribute("aria-checked", read("quick-off") ? "false" : "true");
   // עד שהמוצרים נטענים: מקום שמור בגובה שהשורה תפסה בפעם הקודמת, כדי שהרשימה מתחת לא תקפוץ למטה
   if (!loaded && !loadFailed && !read("quick-off") && +read("quick-h") > 0) {
     box.hidden = false;
@@ -4945,7 +5083,7 @@ function renderQuick() {
   const hd = document.createElement("div"); hd.className = "qk-hd";
   hd.append(Object.assign(document.createElement("strong"), { textContent: "קונים הרבה · לחיצה מוסיפה" }));
   const off = Object.assign(document.createElement("button"), { type: "button", className: "linkbtn", textContent: "הסתרה" });
-  off.onclick = () => { store("quick-off", "1"); renderQuick(); toast("הוסתר. אפשר להחזיר בהגדרות", "להחזיר", () => { store("quick-off", null); renderQuick(); }); };
+  off.onclick = () => { store("quick-off", "1"); renderQuick(); toast("\"קונים הרבה\" הוסתר", "להחזיר", () => { store("quick-off", null); renderQuick(); }); };
   hd.append(off);
   const row = document.createElement("div"); row.className = "qk-row";
   for (const p of qs) {
@@ -5110,7 +5248,7 @@ function renderScanRows() {
 const TIPS = [
   ["addForm", "מחפשים מוצר כאן ומוסיפים לרשימה. אפשר גם בקול או בסריקת ברקוד"],
   ["pasteChip", "כותבים כמה מוצרים יחד – או מדביקים רשימה מוואטסאפ – ואנחנו מרכיבים מהם רשימה"],
-  ["menuBtn", "בהגדרות יש \"מצב פשוט\": טקסט גדול, רק רשימה וחיפוש"],
+  ["menuBtn", "בהגדרות: טקסט גדול, מצב כהה ושיתוף הרשימה עם המשפחה"],
 ];
 function maybeTips() {
   if (!FIRST_RUN || read("tips-done") || view !== "list" || $("sheet").open || !$("gate").hidden || $("tipBox")) return;
