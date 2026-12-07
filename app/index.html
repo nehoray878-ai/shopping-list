@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.42">
+<meta name="app-version" content="4.43">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -3180,7 +3180,7 @@ function renderAbout() {
       P("מבצעי מועדון לקוחות וקופונים לא כלולים. המחיר בקופה עשוי להיות שונה, והסכום ברשימה הוא הערכה בלבד.")),
     card("פרטיות",
       P(FIREBASE_CONFIG
-        ? "נשמרים כתובת המייל שכתבת, פרטי כניסה ומכשיר, הרשת והעיר, ומספרי שימוש (למשל כמה קניות סיימתם) – כדי לשפר את האפליקציה. מוצרים שמוסיפים נספרים בסיכום כללי בלי קשר למשתמש. הרשימות, התקציב, ההיסטוריה והסניף המדויק נשארים בטלפון הזה. (אם תפעילו רשימה משותפת, היא נשמרת גם בענן כדי שתופיע אצל מי שקיבל את הקוד.) אין פרסומות."
+        ? "נשמרים כתובת המייל שכתבת, פרטי כניסה ומכשיר, הרשת והעיר, ומספרי שימוש (למשל כמה קניות סיימתם) – כדי לשפר את האפליקציה. מוצרים שמוסיפים נספרים בסיכום כללי בלי קשר למשתמש. הרשימות, התקציב, ההיסטוריה והסניף המדויק נשארים בטלפון הזה. (אם תפעילו רשימה משפחתית, היא נשמרת גם בענן כדי שתופיע אצל מי שקיבל את הקוד.) אין פרסומות."
         : "הרשימות, הקבועים, התקציב וההיסטוריה נשמרים רק בטלפון הזה. אין הרשמה, אין מעקב ואין פרסומות."),
       P("כדי לא לאבד נתונים כשמחליפים טלפון, כדאי לשמור גיבוי מדי פעם (בתפריט ההגדרות).")),
     card("", P("האפליקציה פרטית ואינה קשורה לאף רשת שיווק. תמונות המוצרים לפי ברקוד מאתרי הרשתות (רמי לוי אונליין ושופרסל אונליין) – ברשת שיש לה תמונות משלה מוצגת התמונה שלה. המחירים מהמחירונים הרשמיים של כל סניף."),
@@ -3353,7 +3353,7 @@ save = function () {
 
 function setSync(state) {
   syncState = state;
-  menuItem($("miShare"), "share", listCode ? "רשימה משותפת" : "שיתוף הרשימה עם המשפחה", `<span class="dot${state === "on" ? " on" : ""}"></span>`);
+  menuItem($("miShare"), "share", "רשימה משפחתית", `<span class="dot${state === "on" ? " on" : ""}"></span>`);
   if (!$("sharePanel").hidden) renderSharePanel();
 }
 
@@ -3387,47 +3387,41 @@ async function connect(code, uploadLocal) {
 }
 
 function newCode() { let c = ""; const r = crypto.getRandomValues(new Uint32Array(10)); for (const x of r) c += CODE_ABC[x % CODE_ABC.length]; return c; }
-// קישור להצטרפות לרשימה המשותפת. לא shareLink – זה השם של קישור "הרשימה כמוצרים", ושם כפול דורס את הפונקציה
-function familyLink() { return location.origin + location.pathname + "?list=" + listCode; }
 
 function renderSharePanel() {
   const panel = $("sharePanel"); panel.textContent = "";
   const h = document.createElement("h3"); const p = document.createElement("p");
   if (listCode) {
-    h.textContent = "הרשימה משותפת";
+    h.textContent = "הרשימה המשפחתית שלכם";
     p.textContent = syncState === "on" ? "מסונכרן ✓ כל שינוי מופיע מיד אצל כל מי שהצטרף." : syncState === "offline" ? "אין חיבור כרגע. השינויים נשמרים בטלפון ויישלחו כשהחיבור יחזור." : "מתחבר…";
-    const code = document.createElement("div"); code.className = "code"; code.textContent = listCode;
-    const p2 = document.createElement("p"); p2.textContent = "כדי לצרף את אמא או בן משפחה: שלחו את הקישור. אם האפליקציה כבר מותקנת אצלם, הם יכולים גם להקליד את הקוד תחת \"שיתוף הרשימה\".";
-    const row = document.createElement("div"); row.className = "row2";
-    const wa = document.createElement("a"); wa.className = "btn"; wa.style.textDecoration = "none"; wa.textContent = "שליחה בוואטסאפ";
-    wa.href = "https://wa.me/?text=" + encodeURIComponent(`הצטרפו לרשימת הקניות שלנו ב-SmartSal 🛒\n${familyLink()}\nקוד הרשימה: ${listCode}`);
-    wa.target = "_blank"; wa.rel = "noopener";
-    const cp = document.createElement("button"); cp.type = "button"; cp.className = "btn ghost"; cp.textContent = "העתקת קישור";
-    cp.onclick = async () => { try { await navigator.clipboard.writeText(familyLink()); toast("הקישור הועתק"); } catch { toast(familyLink()); } };
-    row.append(wa, cp);
-    const leave = document.createElement("button"); leave.type = "button"; leave.className = "linkbtn"; leave.textContent = "יציאה מהרשימה המשותפת";
+    // הקוד מוצג בשתי קבוצות של 5 – קל יותר להקריא ולהקליד (הרווח לא נחשב בהצטרפות)
+    const code = document.createElement("div"); code.className = "code"; code.textContent = listCode.replace(/^(.{5})(?=.)/, "$1 ");
+    const p2 = document.createElement("p"); p2.textContent = "כדי לצרף בן משפחה: העתיקו את הקוד ושלחו לו. הוא נכנס ב\"רשימה משפחתית\" ומדביק את הקוד.";
+    const cp = document.createElement("button"); cp.type = "button"; cp.className = "btn"; cp.textContent = "העתקת הקוד";
+    cp.onclick = async () => { try { await navigator.clipboard.writeText(listCode); toast("הקוד הועתק"); } catch { toast(listCode); } };
+    const leave = document.createElement("button"); leave.type = "button"; leave.className = "linkbtn"; leave.textContent = "יציאה מהרשימה המשפחתית";
     let sure = false;
     leave.onclick = () => {
       if (!sure) { sure = true; leave.textContent = "בטוח? הרשימה תישאר רק בטלפון הזה"; leave.classList.add("confirm"); return; }
       if (unsub) unsub(); unsub = null; listCode = ""; last = new Map();
       store("list-code", null);
-      setSync("off"); renderSharePanel(); toast("יצאת מהרשימה המשותפת");
+      setSync("off"); renderSharePanel(); toast("יצאת מהרשימה המשפחתית");
     };
-    panel.append(h, p, code, p2, row, leave);
+    panel.append(h, p, code, cp, p2, leave);
   } else {
-    h.textContent = "רשימה משותפת למשפחה";
+    h.textContent = "רשימה משפחתית";
     p.textContent = "מה שמוסיפים בטלפון אחד מופיע מיד בטלפון השני, וגם מה שכבר בעגלה.";
-    const create = document.createElement("button"); create.type = "button"; create.className = "btn"; create.textContent = "יצירת רשימה משותפת מהרשימה שלי";
+    const create = document.createElement("button"); create.type = "button"; create.className = "btn"; create.textContent = "יצירת רשימה משפחתית מהרשימה שלי";
     const err = document.createElement("div"); err.className = "err";
-    create.onclick = async () => { create.disabled = true; try { await connect(newCode(), true); toast("נוצרה רשימה משותפת"); } catch { err.textContent = "אין חיבור לאינטרנט. נסו שוב בעוד רגע."; create.disabled = false; } };
-    const p2 = document.createElement("p"); p2.textContent = "קיבלתם קוד ממישהו במשפחה? הקלידו אותו כאן:";
+    create.onclick = async () => { create.disabled = true; try { await connect(newCode(), true); toast("נוצרה רשימה משפחתית"); } catch { err.textContent = "אין חיבור לאינטרנט. נסו שוב בעוד רגע."; create.disabled = false; } };
+    const p2 = document.createElement("p"); p2.textContent = "קיבלתם קוד ממישהו במשפחה? הדביקו או הקלידו אותו כאן:";
     const row = document.createElement("form"); row.className = "joinrow";
-    row.innerHTML = '<input class="field" id="joinCode" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="ABCD2345EF" aria-label="קוד רשימה"><button class="btn" type="submit">הצטרפות</button>';
+    row.innerHTML = '<input class="field" id="joinCode" maxlength="16" autocomplete="off" autocapitalize="characters" placeholder="ABCD2345EF" aria-label="קוד רשימה"><button class="btn" type="submit">הצטרפות</button>';
     row.onsubmit = async e => {
       e.preventDefault();
       const c = row.querySelector("input").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (c.length < 8) { err.textContent = "הקוד קצר מדי. בדקו שהקלדתם את כל התווים."; return; }
-      try { await connect(c, true); toast("הצטרפת לרשימה המשותפת"); } catch { err.textContent = "לא הצלחנו להתחבר. בדקו את החיבור לאינטרנט ונסו שוב."; }
+      try { await connect(c, true); toast("הצטרפת לרשימה המשפחתית"); } catch { err.textContent = "לא הצלחנו להתחבר. בדקו את החיבור לאינטרנט ונסו שוב."; }
     };
     panel.append(h, p, create, p2, row, err);
   }
@@ -3435,12 +3429,12 @@ function renderSharePanel() {
 
 function startShared() {
   $("miShare").hidden = false;
-  $("miShare").onclick = () => { track("share"); renderSharePanel(); sheetShow("sharePanel", "רשימה משותפת"); };
+  $("miShare").onclick = () => { track("share"); renderSharePanel(); sheetShow("sharePanel", "רשימה משפחתית"); };
   setSync("off");
   const fromLink = new URLSearchParams(location.search).get("list");
   if (fromLink) {
     window.history.replaceState(null, "", location.pathname);
-    connect(fromLink.toUpperCase().replace(/[^A-Z0-9]/g, ""), true).then(() => toast("הצטרפת לרשימה המשותפת")).catch(() => {});
+    connect(fromLink.toUpperCase().replace(/[^A-Z0-9]/g, ""), true).then(() => toast("הצטרפת לרשימה המשפחתית")).catch(() => {});
   } else if (listCode) connect(listCode, false).catch(() => setSync("offline"));
 }
 
@@ -3611,7 +3605,7 @@ function renderWhatsNew() {
       <li>המחירים והמבצעים של הסניף שלהם</li>
       <li>השוואת סלים: איפה הקנייה יוצאת הכי זולה</li>
       <li>חלופות זולות יותר למוצרים, בלחיצה</li>
-      <li>רשימה משותפת לכל המשפחה</li>
+      <li>רשימה משפחתית</li>
     </ul>
     <p class="wn-txt">שיתוף אחד שלכם עוזר יותר מכל פרסומת</p>
     <div class="acts"><button class="btn" type="button" data-a="share">${ico("share", "ico")} הזמנת חברים</button><button class="btn ghost" type="button" data-a="ok">אולי אחר כך</button></div>`;
@@ -5190,7 +5184,7 @@ function renderScanRows() {
 const TIPS = [
   ["addForm", "מחפשים מוצר כאן ומוסיפים לרשימה. אפשר גם בקול או בסריקת ברקוד"],
   ["pasteChip", "כותבים כמה מוצרים יחד – או מדביקים רשימה מוואטסאפ – ואנחנו מרכיבים מהם רשימה"],
-  ["menuBtn", "בהגדרות: טקסט גדול, מצב כהה ושיתוף הרשימה עם המשפחה"],
+  ["menuBtn", "בהגדרות: טקסט גדול, מצב כהה ורשימה משפחתית"],
 ];
 function maybeTips() {
   if (!FIRST_RUN || read("tips-done") || view !== "list" || $("sheet").open || !$("gate").hidden || $("tipBox")) return;
@@ -5308,8 +5302,8 @@ function openPrivacy() {
     "אין סיסמה, אין מעקב אחרי מיקום (ב\"הסופרים הקרובים אליי\" המיקום נבדק רק בטלפון ולא נשלח), אין פרסומות, והנתונים לא נמכרים ולא מועברים לאף אחד.");
   card("ספירת מוצרים אנונימית",
     "כשמוסיפים מוצר מהקטלוג, מתווסף אחד לסיכום הכללי של אותו מוצר. הסיכום לא שומר מייל או מזהה משתמש, ולכן גם לא נמחק עם מחיקת הנתונים. טקסט שהקלדתם בעצמכם לא נשלח.");
-  card("רשימה משותפת",
-    "רק אם תפעילו רשימה משותפת עם המשפחה, הפריטים שבה נשמרים גם בענן, כדי שיופיעו אצל כל מי שקיבל את הקוד.");
+  card("רשימה משפחתית",
+    "רק אם תפעילו רשימה משפחתית, הפריטים שבה נשמרים גם בענן, כדי שיופיעו אצל כל מי שקיבל את הקוד.");
   card("איפה ומי רואה",
     "הנתונים שמורים ב-Google Firebase (שרתים באירופה). רק מנהל האפליקציה רואה את רשימת המיילים, ומשתמש בנתונים רק כדי לדעת מי משתמש באפליקציה ולשפר אותה.",
     "הנתונים נשמרים עד שתמחקו אותם.");
@@ -5429,7 +5423,7 @@ function drawDash(root, data) {
 
   bars("מוצרים שנוספו הכי הרבה", products.map(p => [p.n, p.c]), "(אנונימי, כל הזמן)");
   const NAMES = { search: "חיפוש", catalog: "מסך מוצרים", voice: "הוספה בקול", paste: "הדבקת רשימה", basket: "סל קבוע", deals: "הוספה ממבצעים", dealsView: "צפייה במבצעים",
-    history: "הוספה מהיסטוריה", historyView: "צפייה בהיסטוריה", compare: "השוואת סל", whatsapp: "שליחה בוואטסאפ", share: "רשימה משותפת",
+    history: "הוספה מהיסטוריה", historyView: "צפייה בהיסטוריה", compare: "השוואת סל", whatsapp: "שליחה בוואטסאפ", share: "רשימה משפחתית",
     barcode: "הוספה בסריקת ברקוד", productCard: "כרטיס מוצר", productCompare: "השוואת מוצר בין סניפים", nearMe: "הסופרים הקרובים אליי", quick: "הוספה מ\"קונים הרבה\"", start_scan: "קיצור: סריקה", start_deals: "קיצור: מבצעים", start_search: "קיצור: חיפוש", start_share: "שיתוף לאפליקציה", barcodeHit: "ברקוד שנמצא", barcodeMiss: "ברקוד שלא נמצא" };
   bars("שימוש בתכונות", Object.entries(total(otherDocs, "use")).sort((a, b) => b[1] - a[1]).map(([k, n]) => [NAMES[k] || k, n]), "(מאז גרסה 4.11)");
 
