@@ -9,7 +9,7 @@
    superpharmstorage.blob.core.windows.net/hybris/products/desktop/small/<ברקוד>.jpg. אין צורך לפתוח עמודי מוצר.
    נקרא פעם ב-3 ימים (superpharm_images.json – רשימת הברקודים). עיקר התרומה: טואלטיקה, קוסמטיקה ותינוקות.
 3. Open Food Facts (מאגר פתוח): לברקודים שעדיין חסרים (missing_images.json, נכתב בעדכון המחירים), לפי פופולריות.
-   עד בקשה אחת בשנייה (המגבלה שלהם: 100 בדקה), ותשובה "אין" נבדקת שוב רק אחרי 60 יום.
+   בקשה כל 4 שניות (בפועל הם חוסמים אחרי ~18 בדקה; כשמבקשים להאט – מחכים דקה וממשיכים), ותשובה "אין" נבדקת שוב רק אחרי 60 יום.
 
 הפלט: ~/.shopping-list-updater/extra_images.json – {ברקוד: כתובת תמונה}. update_catalog.py משתמש בו.
 שימוש: image_sources.py [--hours 4] [--only victory|superpharm|off]
@@ -31,6 +31,7 @@ UA = "SmartSal-images/1.0 (Israeli grocery price app)"
 BROWSER_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36"
 PRODUCT_RE = re.compile(r'<script type="application/ld\+json">(\{[^<]*?"@type":"Product"[^<]*\})</script>')
 REVISIT_DAYS, OFF_RETRY_DAYS = 30, 60
+OFF_GAP = 4.0   # שניות בין בקשות ל-Open Food Facts: בפועל הם חוסמים אחרי ~18 בקשות בדקה
 SP_SITEMAP = "https://shop.super-pharm.co.il/sitemap.xml"
 SP_IMG = "https://superpharmstorage.blob.core.windows.net/hybris/products/desktop/small/{}.jpg"   # ~270px, ~13KB
 SP_REFRESH_DAYS = 3
@@ -139,10 +140,10 @@ def off(deadline, have):
     now = time.time()
     todo = [c for c in missing if c not in have and (c not in seen or (not seen[c][0] and now - seen[c][1] > OFF_RETRY_DAYS * 86400))]
     log(f"Open Food Facts: {len(todo)} ברקודים לבדיקה")
-    done = hits = 0
-    for c in todo:
-        if time.time() > deadline:
-            break
+    done = hits = slow = 0
+    i = 0
+    while i < len(todo) and time.time() < deadline:
+        c = todo[i]
         t0 = time.time()
         try:
             d = json.loads(get(OFF_API.format(c), UA))
@@ -154,14 +155,25 @@ def off(deadline, have):
             if e.code == 404:
                 seen[c] = ["", now]
             elif e.code == 429:
-                log("Open Food Facts: ביקשו להאט – עוצרים להלילה")
-                break
+                # ביקשו להאט: מחכים כמה שביקשו (בד"כ דקה) ומנסים שוב את אותו ברקוד; 3 פעמים ברצף – עוצרים לסבב הזה
+                slow += 1
+                if slow >= 3:
+                    log("Open Food Facts: ביקשו להאט 3 פעמים ברצף – עוצרים לסבב הזה")
+                    break
+                try:
+                    wait = int(e.headers.get("Retry-After") or 60)
+                except ValueError:
+                    wait = 60
+                time.sleep(min(max(wait, 10), 300))
+                continue
         except Exception:
             pass
+        slow = 0
+        i += 1
         done += 1
-        if done % 300 == 0:
+        if done % 100 == 0:
             dump("off_images.json", seen)
-        time.sleep(max(0, 1.1 - (time.time() - t0)))
+        time.sleep(max(0, OFF_GAP - (time.time() - t0)))
     dump("off_images.json", seen)
     log(f"Open Food Facts: נבדקו {done}, {hits} תמונות חדשות")
     return seen
