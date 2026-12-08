@@ -186,7 +186,7 @@ def main():
     a = ap.parse_args()
     start = time.time()
     end = start + a.hours * 3600
-    # ויקטורי מקבלת 80% מהזמן, Open Food Facts את השאר (עד חצי שעה)
+    # ויקטורי: עד כל הזמן פחות 20% (עד חצי שעה) – שמור לסופר-פארם / Open Food Facts
     pages = victory(end - (0 if a.only == "victory" else min(0.5 * 3600, 0.2 * a.hours * 3600))) if a.only in (None, "victory") else load("victory_pages.json", {})
     out = {}
     for code, img, _ in pages.values():
@@ -202,7 +202,9 @@ def main():
     else:
         old = load("extra_images.json", {})
         out.update({c: u for c, u in old.items() if "superpharmstorage" in u and c not in out})
-    seen = off(end, out) if a.only not in ("victory", "superpharm") else load("off_images.json", {})
+    # Open Food Facts כבוי בסבבים הרגילים (12-2026: רק ~3% מהמוצרים הישראליים נמצאים שם, והם חוסמים אחרי ~18 בקשות בדקה).
+    # התמונות שכבר נמצאו נשארות. הרצה ידנית: --only off
+    seen = off(end, out) if a.only == "off" else load("off_images.json", {})
     for code, (img, _) in seen.items():
         if img and code not in out:
             out[code] = img
