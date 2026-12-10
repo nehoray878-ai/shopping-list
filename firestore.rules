@@ -11,6 +11,14 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('blocked', false) == true;
     }
 
+    // משוב ודיווח תקלה: אם יש מזהה משתמש – הוא חייב להיות של השולח
+    function mine() { return !('uid' in request.resource.data) || request.resource.data.uid == request.auth.uid; }
+    // מסמך שהמשתמש עצמו שלח (רק מסמכים חדשים, שנשמר בהם המזהה)
+    function ownDoc() { return signedIn() && resource.data.get('uid', '') == request.auth.uid; }
+
+    // מחרוזת קצרה, או שהשדה לא קיים
+    function shortStr(d, k, n) { return !(k in d) || d[k] == null || (d[k] is string && d[k].size() <= n); }
+
     function validProduct() {
       return request.resource.data.keys().hasOnly(['n', 'c'])
         && request.resource.data.n is string && request.resource.data.n.size() <= 120 && request.resource.data.c is int;
@@ -19,11 +27,13 @@ service cloud.firestore {
     // משתמשים: כל אחד רואה ומעדכן רק את עצמו (בלי אפשרות לבטל חסימה), המנהל רואה את כולם וחוסם
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
-      allow create: if signedIn() && request.auth.uid == uid && !('blocked' in request.resource.data);
+      allow create: if signedIn() && request.auth.uid == uid && !('blocked' in request.resource.data)
+        && shortStr(request.resource.data, 'email', 200);
       allow update: if isAdmin()
         || (signedIn() && request.auth.uid == uid
             && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['blocked', 'first']));
-      allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);   // כל אחד יכול למחוק את עצמו
+      // כל אחד יכול למחוק את עצמו – חוץ ממי שנחסם (אחרת המחיקה הייתה מבטלת את החסימה)
+      allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid && !resource.data.get('blocked', false));
     }
 
     // מיילים חסומים: כל מחובר יכול לבדוק מייל מסוים (לא לקבל רשימה), רק המנהל משנה
@@ -32,19 +42,26 @@ service cloud.firestore {
       allow list, write: if isAdmin();
     }
 
-    // תקלות מהטלפונים: כל מחובר יכול לדווח (רק להוסיף, בגודל סביר), רק המנהל קורא ומוחק
+    // תקלות מהטלפונים: כל מחובר יכול לדווח (רק להוסיף, בגודל סביר), רק המנהל קורא – והשולח יכול למחוק את שלו
     match /errors/{id} {
-      allow create: if signedIn() && request.resource.data.keys().hasOnly(['msg', 'where', 't', 'version', 'email', 'ua', 'standalone'])
-        && request.resource.data.msg is string && request.resource.data.msg.size() <= 300;
-      allow read, delete: if isAdmin();
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['msg', 'where', 't', 'version', 'email', 'ua', 'standalone', 'uid'])
+        && mine()
+        && request.resource.data.msg is string && request.resource.data.msg.size() <= 300
+        && shortStr(request.resource.data, 'where', 200) && shortStr(request.resource.data, 'email', 200)
+        && shortStr(request.resource.data, 'version', 20) && shortStr(request.resource.data, 'ua', 300);
+      allow read, delete: if isAdmin() || ownDoc();   // כל משתמש יכול למחוק את מה שהוא שלח ("מחיקת הנתונים שלי")
     }
 
-    // משוב מהמשתמשים: כל מחובר שלא נחסם יכול לשלוח (עד 1000 תווים), רק המנהל קורא ומוחק
+    // משוב מהמשתמשים: כל מחובר שלא נחסם יכול לשלוח (עד 1000 תווים), רק המנהל קורא – והשולח יכול למחוק את שלו
     match /feedback/{id} {
       allow create: if signedIn() && !blocked()
-        && request.resource.data.keys().hasOnly(['kind', 'text', 't', 'email', 'version', 'branch', 'ua'])
-        && request.resource.data.text is string && request.resource.data.text.size() <= 1000;
-      allow read, delete: if isAdmin();
+        && request.resource.data.keys().hasOnly(['kind', 'text', 't', 'email', 'version', 'branch', 'ua', 'uid'])
+        && mine()
+        && request.resource.data.text is string && request.resource.data.text.size() <= 1000
+        && shortStr(request.resource.data, 'kind', 20) && shortStr(request.resource.data, 'email', 200)
+        && shortStr(request.resource.data, 'version', 20) && shortStr(request.resource.data, 'branch', 100)
+        && shortStr(request.resource.data, 'ua', 300);
+      allow read, delete: if isAdmin() || ownDoc();   // כל משתמש יכול למחוק את מה שהוא שלח ("מחיקת הנתונים שלי")
     }
 
     // ספירת מוצרים אנונימית: רק שם המוצר ומונה שעולה (עד 50 בכל פעם). בלי מייל ובלי מזהה. רק המנהל קורא
@@ -55,9 +72,19 @@ service cloud.firestore {
       allow read, delete: if isAdmin();
     }
 
-    // רשימה משותפת: רק למחוברים שלא נחסמו (מי שיודע את קוד הרשימה)
+    // רשימה משותפת: רק למחוברים שלא נחסמו, שיודעים את קוד הרשימה (10 תווים אקראיים – אי אפשר לנחש).
+    // כל פריט: רק השדות של האפליקציה, ובגודל סביר – כדי שאי אפשר יהיה להציף רשימה של מישהו
+    function validItem() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['list', 'pid', 'name', 'qty', 'done', 'createdAt', 'doneAt', 'note'])
+        && d.name is string && d.name.size() <= 200
+        && d.qty is number && d.qty >= 0 && d.qty <= 1000
+        && shortStr(d, 'list', 60) && shortStr(d, 'note', 300)
+        && (!('pid' in d) || d.pid == null || d.pid is int || (d.pid is string && d.pid.size() <= 60));
+    }
     match /lists/{code}/items/{item} {
-      allow read, write: if signedIn() && !blocked();
+      allow read, delete: if signedIn() && !blocked() && code.size() == 10;
+      allow create, update: if signedIn() && !blocked() && code.size() == 10 && item.size() <= 40 && validItem();
     }
   }
 }

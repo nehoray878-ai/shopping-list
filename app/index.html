@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.45">
+<meta name="app-version" content="4.46">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -5395,8 +5395,8 @@ function openFeedback() {
     send.disabled = true; err.textContent = "";
     try {
       if (!FIREBASE_CONFIG) throw new Error("no firebase");
-      await authReady();
-      await db.collection("feedback").add({ kind, text, t: Date.now(), email: myEmail(), version: APP_VERSION,
+      const u = await authReady();
+      await db.collection("feedback").add({ kind, text, t: Date.now(), email: myEmail(), uid: u.uid, version: APP_VERSION,
         branch: branch ? `${branch.chainName} ${branch.name}` : "", ua: navigator.userAgent.slice(0, 160) });
       closeSheet(); toast("תודה, המשוב נשלח");
     } catch (e) { console.warn("feedback", e); err.textContent = "השליחה לא הצליחה. בדקו את החיבור לאינטרנט ונסו שוב."; send.disabled = false; }
@@ -5430,7 +5430,7 @@ function openPrivacy() {
   card("איפה ומי רואה",
     "הנתונים שמורים ב-Google Firebase (שרתים באירופה). רק מנהל האפליקציה רואה את רשימת המיילים, ומשתמש בנתונים רק כדי לדעת מי משתמש באפליקציה ולשפר אותה.",
     "הנתונים נשמרים עד שתמחקו אותם.");
-  const del = card("מחיקת הנתונים שלי", "מוחק את המייל ואת פרטי הכניסה שלך מהענן ומוציא אותך מהאפליקציה. הרשימות בטלפון נשארות.");
+  const del = card("מחיקת הנתונים שלי", "מוחק מהענן את המייל, פרטי הכניסה, המשוב ודיווחי התקלות שלך, ומוציא אותך מהאפליקציה. הרשימות בטלפון נשארות.");
   if (FIREBASE_CONFIG && me) {
     const b = document.createElement("button"); b.type = "button"; b.className = "btn ghost"; b.textContent = "למחוק את הנתונים שלי";
     let sure = false;
@@ -5438,6 +5438,11 @@ function openPrivacy() {
       if (!sure) { sure = true; b.textContent = "בטוח? ללחוץ שוב כדי למחוק"; return; }
       b.disabled = true;
       try {
+        // קודם המשוב ודיווחי התקלות ששלחת (אלה שנשמר בהם המזהה שלך), ואז הפרטים שלך
+        for (const col of ["feedback", "errors"]) {
+          const mine = await db.collection(col).where("uid", "==", me.uid).get().catch(() => null);
+          if (mine) await Promise.all(mine.docs.map(d => d.ref.delete().catch(() => {})));
+        }
         await db.collection("users").doc(me.uid).delete();
         store("auth-email", null); store("auth-uid", null); clearTimeout(statsTimer); store(STATS_KEY, null);
         if (me.isAnonymous) await me.delete().catch(() => {}); else await firebase.auth().signOut();
@@ -5458,7 +5463,7 @@ function logError(msg, where) {
     msg = String(msg || "").slice(0, 300);
     if (!msg || errSent.size >= 5 || errSent.has(msg) || !db || !me) return;
     errSent.add(msg);
-    db.collection("errors").add({ msg, where: String(where || "").slice(0, 200), t: Date.now(), version: APP_VERSION, email: myEmail(),
+    db.collection("errors").add({ msg, where: String(where || "").slice(0, 200), t: Date.now(), version: APP_VERSION, email: myEmail(), uid: me.uid,
       ua: navigator.userAgent.slice(0, 160), standalone: !!standalone }).catch(() => {});
   } catch {}
 }
