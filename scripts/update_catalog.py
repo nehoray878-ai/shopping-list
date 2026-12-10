@@ -169,16 +169,30 @@ def parse_prices(xml):
     return out
 
 
+def club_kind(club):
+    """0 = מבצע לכל הלקוחות, 1 = מבצע מועדון / כרטיס האשראי של הרשת, None = לא לציבור (מועדון עובדים)."""
+    club = " ".join((club or "0").split())
+    if any(w in club for w in ("עובד", "פלטינום", "זהב", "V.I.P", "VIP")):
+        return None                            # מועדון עובדים, או דרגה מיוחדת שרוב חברי המועדון לא מקבלים
+    if "כלל הלקוחות" in club or re.fullmatch(r"0\s*=?\s*(אין)?", club):
+        return 0
+    if "מועדון" in club or "אשראי" in club or "אפליקציה" in club:
+        return 1
+    m = re.match(r"\W*(\d+)", club)
+    return 0 if not m or int(m.group(1)) == 0 else 1
+
+
 def parse_promos(xml):
-    """כל המבצעים האפשריים, עם תאריכים. מסננים לפי היום רק בזמן הבנייה."""
+    """כל המבצעים האפשריים, עם תאריכים. מסננים לפי היום רק בזמן הבנייה.
+    מבצע מועדון (רק לבעלי הכרטיס של הרשת) מסומן "c": 1 – מוצג רק למי שסימן שיש לו את הכרטיס."""
     out = {}
     for _, el in ET.iterparse(sources.io.BytesIO(xml)):
         if el.tag.split("}")[-1] != "Promotion":
             continue
-        club = re.match(r"\s*(\d*)", el.findtext("ClubID") or "0").group(1) or "0"
+        club = club_kind(el.findtext("ClubID"))
         items = el.findall(".//PromotionItem")
         desc = (el.findtext("PromotionDescription") or "").strip()
-        if club != "0" or not 0 < len(items) <= MAX_PROMO_ITEMS or any(w in desc for w in SKIP_WORDS):
+        if club is None or not 0 < len(items) <= MAX_PROMO_ITEMS or any(w in desc for w in SKIP_WORDS):
             el.clear()
             continue
         start = (el.findtext("PromotionStartDateTime") or "")[:10]
@@ -203,6 +217,8 @@ def parse_promos(xml):
             if x <= 0 or not code:
                 continue
             cand = {"t": desc, "q": q, "x": round(x, 2), "s": start, "e": end}
+            if club:
+                cand["c"] = 1
             if min_buy:
                 cand["m"] = min_buy
             if limit:
@@ -212,8 +228,11 @@ def parse_promos(xml):
     return out
 
 
-def best_promo(cands, price, today):
+def best_promo(cands, price, today, club=False):
+    """המבצע הכי משתלם. club=True: רק מבצעי מועדון; אחרת רק מבצעים לכל הלקוחות."""
     def ok(pr):
+        if bool(pr.get("c")) != club:
+            return False
         if not pr["s"] <= today <= pr["e"]:
             return False
         unit = pr["x"] / pr["q"]
@@ -660,6 +679,25 @@ def build_chain(key, stores, online, rev, today, images=None, longer=None, site=
     for (c, prj), k in pcount.most_common():
         if k >= n * COMMON and c not in chain_promos:
             chain_promos[c] = json.loads(prj)
+    # מבצעי מועדון / כרטיס אשראי של הרשת – לכל סניף לפי הקובץ שלו, ורק אם זול יותר מהמבצע הרגיל באותו סניף.
+    # כמו במבצעים הרגילים: המבצע הנפוץ נשמר בקובץ הרשת, וסניף שונה שומר רק את ההבדלים
+    branch_club, ccount = {}, collections.Counter()
+    for sid, (at, items, promos, ch) in branches.items():
+        bc = branch_club[sid] = {}
+        for c, cands in promos.items():
+            if not any(x.get("c") for x in cands):
+                continue
+            # רק מוצר שיש לו מחיר במחירון של הסניף (לא מחיר מהאתר): אחרת אי אפשר לאמת כמה חוסכים, ואולי הוא לא נמכר שם
+            price = items[c][1] if c in items else None
+            pr = best_promo(cands, price, today, club=True) if price else None
+            reg = branch_promos[sid].get(c)
+            if pr and (not reg or reg.get("m") or pr["x"] / pr["q"] < reg["x"] / reg["q"] - 0.005):
+                bc[c] = pr
+                ccount[(c, json.dumps(pr, sort_keys=True, ensure_ascii=False))] += 1
+    club_promos = {}
+    for (c, prj), k in ccount.most_common():
+        if k >= n * COMMON and c not in club_promos:
+            club_promos[c] = json.loads(prj)
 
     try:
         update_history(key, branches, today, chain_promos)
@@ -684,6 +722,7 @@ def build_chain(key, stores, online, rev, today, images=None, longer=None, site=
     unit_names = sorted({uu for _, uu in units.values()})
     uidx = {u: i for i, u in enumerate(unit_names)}
     cpl, cpr = table(chain_promos)
+    kpl, kpr = table(club_promos)
     # תמונה ממאגר שופרסל למוצרים שאין להם תמונה ברמי לוי. קוד קצר הוא קוד פנימי – רק בשופרסל עצמה
     im = {}
     # בשופרסל עצמה – תמונה של שופרסל לכל מוצר שיש לו (גם אם יש תמונה ברמי לוי); ברשתות אחרות רק למוצרים בלי תמונה
@@ -705,6 +744,7 @@ def build_chain(key, stores, online, rev, today, images=None, longer=None, site=
         "codes": common, "price": [mode[c] for c in common],
         "units": unit_names, "u": {c: [r, uidx[uu]] for c, (r, uu) in units.items()},
         "names": names, "pl": cpl, "pr": cpr,
+        **({"kpl": kpl, "kpr": kpr} if kpr else {}),
         "imgBase": SHUF_IMG, "im": im, "imOwn": key == "shufersal",
     })
 
@@ -718,11 +758,16 @@ def build_chain(key, stores, online, rev, today, images=None, longer=None, site=
         prd.update({c: 0 for c in chain_promos if c not in bp and (c in items or key == "ramilevy" and c in online)})
         pl, pr = table(prd)
         out = {"at": at, "p": diff, "miss": miss, "pl": pl, "pr": pr}
+        bc = branch_club[sid]
+        kd = {c: k for c, k in bc.items() if club_promos.get(c) != k}
+        kd.update({c: 0 for c in club_promos if c not in bc})      # מבצע מועדון ברשת, אבל לא בסניף הזה
+        if kd:
+            out["kpl"], out["kpr"] = table(kd)
         if ch:
             out["ch"] = ch
         dump(OUT / "branches" / key / f"{sid}.json", out)
         built.append(sid)
-    log(f"{key}: קובץ רשת עם {len(common)} מוצרים נפוצים, {len(names)} מוצרים בלי דף באתר ({len(im)} עם תמונה משופרסל), {len(chain_promos)} מבצעים נפוצים")
+    log(f"{key}: קובץ רשת עם {len(common)} מוצרים נפוצים, {len(names)} מוצרים בלי דף באתר ({len(im)} עם תמונה משופרסל), {len(chain_promos)} מבצעים נפוצים, {len(club_promos)} מבצעי מועדון")
     return built
 
 
