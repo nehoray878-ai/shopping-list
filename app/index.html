@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.46">
+<meta name="app-version" content="4.47">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -1420,15 +1420,35 @@ const SEARCH_SYN = [[/(^| )קפה שחור( |$)/, "$1קפה טורקי$2"], [/(^
   // מילים שאנשים כותבים אבל לא מופיעות בשם המוצר: "דג סלמון" → סלמון (השם: "פילה סלמון שלם טרי"), "קפוא" (מחלקה, לא בשם), זבל → אשפה
   [/(^| )דג (סלמון|טונה|אמנון|מושט|לברק|דניס|בורי|נסיכה|הרינג|מקרל|סול|פילה|קוד|הייק|מרלוזה|ברמונדי|טילפיה|פורל|אנשובי|סרדין|לוקוס|פלמידה)( |$)/, "$1$2$3"],
   [/ (קפוא|קפואה|קפואים|קפואות|מוקפא|מוקפאת|מוקפאים)(?= |$)/g, ""], [/(^| )זבל( |$)/, "$1אשפה$2"],
-  [/(^| )ל?(חתול|כלב)(ים)?( |$)/, "$1$2$4"], [/(^| )(מנקה|נוזל|נוזל לניקוי) רצפ(ה|ות)( |$)/, "$1רצפ$4"],
+  [/(^| )(אוכל|מזון) (?=ל?(חתול|כלב))/, "$1"], [/(^| )(שישי|רביעי|שלישי)(י?ה|יות)( |$)/, "$1$2$4"], [/(^| )ל?(חתול|כלב)(ים)?( |$)/, "$1$2$4"], [/(^| )(מנקה|נוזל|נוזל לניקוי) רצפ(ה|ות)( |$)/, "$1רצפ$4"],
   [/(^| )מגור(ד|ר)(ת|ות|ים)?( |$)/, "$1מגור$4"], [/(^| )ביצים גדול(ות|ה)?( |$)/, "$1ביצים l$3"], [/(^| )ביצים בינוני(ות|ה)?( |$)/, "$1ביצים m$3"],
   [/(^| )סטייק (אנטריקוט|אנטרקוט|סינטה)( |$)/, "$1$2$3"],
   [/(\d+(?:\.\d+)?) ?(אחוז|אחוזים)(?= |$)/g, "$1%"], [/(^| )משקאות( |$)/, "$1משקה$2"], [/(^| )מטאטאים( |$)/, "$1מטאטא$2"]];   // "חלב 3 אחוז" → 3%
 // אין אף תוצאה? מנסים בלי מילות תיאור ("עגבניות טריות", "פיתות מלאות", "צלחות חד פעמיות") ובלי ל- ("תבלין לעוף")
+// דגים שקונים בעיקר טריים/קפואים: "סלמון" לבד → הדג עצמו (פילה, מנות), לא שימורים, מעושן או סלט
+const FISH_N = /^(סלמון|סלומון|אמנון|מושט|לברק|דניס|בורי|נסיכה|פורל|הייק|מרלוזה|קוד|ברמונדי|טילפיה|לוקוס|פלמידה|סול)$/;
+const FISH_PROC = /מעושן|בעישון|בשמן|במים|ברוטב|מיקס|סטארקיסט|ויליגר|סלט|פטה|ממרח|מומלח|מלוח|הרינג|איקרה|כבוש|במיץ|טבעול|טבעוני|נאגטס|כדורי|חטיף|קוביות|בטעם|קציצות|נגיסי|שניצל|אצבעות|קרפצ'יו|טחון|ראשי|עצמות/;
+const FISH_RAW = /פילה|מנות|נתחי|שלם|טרי|קפוא|שקיל|לפי משקל|במשקל|נורבגי|נורווגי|ק"ג|ק״ג|לק"ג/;
+const isFishQ = q => { const t = norm(q).split(" ").filter(Boolean); return /(^| )(דג|פילה|טרי|טריה|טרייה|טריים|טריות)( |$)/.test(norm(q)) || (t.length > 0 && FISH_N.test(t[0]) && !t.some(w => FISH_PROC.test(w))); };
 const SOFT_RE = /^(טרי|טריה|טרייה|טריים|טריות|מלא|מלאה|מלאות|מלאים|חד|פעמי|פעמית|פעמיות|פעמיים)$/;
 const softQuery = toks => toks.filter(t => !SOFT_RE.test(t)).map(t => t.replace(/^ל(עוף|בשר|דגים|דג|סלט|אורז|פסטה|מרק|ילדים|תינוק|תינוקות|כביסה|כלים|שיער|גוף|פנים|ידיים)$/, "$1")).join(" ");
 // חיפושים שהקטגוריה שלהם לא ברורה מהשמות
 const GROUP_HINT = { "נס קפה": "קפה נמס", "קפה טורקי": "קפה שחור", "משחת שיניים": "משחות שיניים מבוגרים", "משחות שיניים": "משחות שיניים מבוגרים", "מברשת שיניים": "מברשות שיניים", "שמפו": "שמפו ומרכך", "ריבת": "ריבות וקונפיטורה", "גבינה": "גבינה לבנה וקוטג'", "גבינה לבנה": "גבינה לבנה וקוטג'" };
+// מילה בלי הבדלי כתיב – מתחילת מילה, אפשר עם ו/ה/מ/ב/ל/ש לפני ("רסק" ימצא "מרוסקות", לא "אמנון" → "ראמן"). מילה קצרה (2 אותיות) – רק כמילה שלמה
+const looseRe = new Map(), LOOSE_AT = t => {
+  if (!looseRe.has(t)) looseRe.set(t, new RegExp("(^| )[ומהבלשכ]{0,2}" + t.replace(/[.*+()|[\]\\]/g, "\\$&") + (t.length < 3 ? "( |$)" : "")));
+  return looseRe.get(t);
+};
+// ירק או פרי טרי (במשקל): גם ברשתות שבהן אין למוצר מחלקה, וגם כשחיפשו ברבים ("עגבניות" → "עגבניה", "מלפפונים" → "מלפפון")
+const FRESH_X = /צ.?יפס|מיובש|כבוש|קפוא|מטוגן|קצוץ|בחומץ|במלח|ממרח|רסק|מרוסק|משקה|מיץ|טעם|מחית|סלט|רוטב/;
+// ברשתות אחרות למוצר אין מחלקה – מזהים ירק/פרי לפי המילה הראשונה בשם
+const PRODUCE_W = new Set(("עגבניה עגבנייה עגבניות מלפפון בצל שום תפוח תפוחים בטטה גזר סלק צנון צנונית קישוא חציל פלפל חסה כרוב כרובית ברוקולי תרד מנגולד סלרי שומר " +
+  "פטרוזיליה פטרוזליה כוסברה שמיר נענע בזיליקום ג'ינג'ר פטריות תירס דלעת דלורית קולורבי לוף אפונה שעועית במיה ארטישוק כרשה בצלצלי נבטים רוקט " +
+  "אבטיח ענבים ענב תפוז תפוזים קלמנטינה לימון ליים אפרסק נקטרינה שזיף משמש דובדבן דובדבנים תות פטל אוכמניות מנגו אננס קיווי פפאיה רימון תאנה תאנים " +
+  "תמר תמרים אגס אבוקדו בננה בננות מלון פומלה פומלית אשכולית אפרסמון גויאבה ליצ'י פסיפלורה").split(" "));
+const isFresh = p => p.k && (/פירות|ירקות/.test(p.d || "") || (!p.d && PRODUCE_W.has(norm(p.n).split(" ")[0]))) && !FRESH_X.test(p.n);
+const stem = w => { const l = loose(w); return l.length > 3 && /[מת]$/.test(l) ? l.slice(0, -1) : l; };
+const firstStem = p => p._f || (p._f = stem(norm(p.n).split(" ")[0] || ""));
 function search(q, dept, limit, orig) {
   const q0 = orig || q;
   q = SEARCH_SYN.reduce((s, [re, to]) => s.replace(re, to), norm(q));
@@ -1441,13 +1461,29 @@ function search(q, dept, limit, orig) {
   }
   // (לפני החיפוש בלי הבדלי כתיב – שלא יתפוס "טרי" בתוך "איטריות")
   if (!out.length && toks.length > 1) { const q2 = softQuery(toks); if (q2 && q2 !== toks.join(" ")) return search(q2, dept, limit, q0); }
+  const exact = new Set(out);
+  // הירק/הפרי הטרי עצמו, גם אם נכתב ביחיד/ברבים אחרת מבחיפוש
+  if (toks.length && toks.length <= 2 && !dept) {
+    const st0 = stem(toks[0]), rest = toks.slice(1).map(stem);
+    if (st0.length > 1) for (const p of catalog.products) if (!exact.has(p) && isFresh(p) && firstStem(p) === st0) {
+      if (!p._l) p._l = loose(p.n);
+      if (rest.every(t => p._l.includes(t))) { out.push(p); exact.add(p); }
+    }
+  }
   // מעט תוצאות? מחפשים שוב בלי הבדלי כתיב
   if (toks.length && out.length < 5) {
-    const lt = toks.map(t => { const l = loose(t); return l.length > 3 && /[מת]$/.test(l) ? l.slice(0, -1) : l; }).filter(Boolean), seen = new Set(out);   // גם יחיד/רבים: חיתולים → חיתול
-    for (const p of catalog.products) {
+    // מילה שהתקצרה בלי הבדלי כתיב ל-3 אותיות או פחות ("פורל" → "פרל" = "פרילי", "חתול" → "חתל" = "חיתולי") – רק יחיד/רבים מדויק ("בירות" → "בירה")
+    const seen = new Set(out), preds = toks.map(t => {
+      const l = loose(t), n = norm(t);
+      if (l.length > 3 || (l.length >= 2 && n.length === l.length)) { const lt = l.length > 3 && /[מת]$/.test(l) ? l.slice(0, -1) : l; return p => LOOSE_AT(lt).test(p._l + " "); }
+      // אחרת – המילה עצמה מתחילת מילה, ביחיד/ברבים, ובלי ל- ("לעוף" → "עוף")
+      const vs = [n, ...(/(ות|ים)$/.test(n) && n.length > 3 ? [n.slice(0, -2) + "ה", n.slice(0, -2), n.slice(0, -2) + "ת"] : []), ...(n[0] === "ל" && n.length > 3 ? [n.slice(1)] : [])];
+      return p => vs.some(v => (" " + p._s + " ").includes(" " + v + (v.length < 4 && v !== n ? " " : "")));   // "דגים" → "דג" כמילה שלמה, לא "דגני"
+    });
+    if (preds.length) for (const p of catalog.products) {
       if (seen.has(p) || (dept && p.d !== dept)) continue;
       if (!p._l) p._l = loose(p.n);
-      if (lt.every(t => p._l.includes(t))) out.push(p);
+      if (preds.every(f => f(p))) out.push(p);   // מתחילת מילה (אפשר עם ו/ה/מ/ב/ל/ש לפני): "אמנון" לא ימצא "ראמן", "רסק" ימצא "מרוסקות"
     }
   }
   if (toks.length) {
@@ -1468,10 +1504,14 @@ function search(q, dept, limit, orig) {
     const petQ = /חתול|כלב/.test(q), pet = p => !petQ && PET_RE.test(p._s) ? 1 : 0;
     // "דג סלמון" / "פילה סלמון": דג טרי או מחלקת הדגים קודם, לא שימורים וסלטים
     // "עגבניות טריות": ירקות ופירות טריים קודם, לא רסק
-    const fishQ = /(^| )(דג|פילה|טרי|טריה|טרייה|טריים|טריות)( |$)/.test(norm(q0)), fish = p => fishQ && (p.d === "בשר עוף ודגים" || (p.k && /פירות|ירקות/.test(p.d || "")) || / טרי( |$)/.test(" " + p._s + " ")) ? 1 : 0;
+    // "סלמון" / "אמנון" לבד: הדג עצמו קודם (פילה, מנות, שקיל), ושימורים, מעושן וסלטים אחריו
+    const fishQ = isFishQ(q0), fishN = fishQ && toks.some(t => FISH_N.test(t)) && !toks.some(t => /^(עוף|הודו|בקר|עגל|כבש|חזה|ירקות|פירות)$/.test(t));
+    const proc = p => fishN && (FISH_PROC.test(p._s) || !tier.get(p)) ? 1 : 0;   // גם "בורי" בתוך "דבורים" – למטה
+    const fish = p => fishQ && (p.d === "בשר עוף ודגים" || (p.k && /פירות|ירקות/.test(p.d || "")) || / טרי( |$)/.test(" " + p._s + " ") || (fishN && FISH_RAW.test(p._s))) ? (/ טרי( |$)/.test(" " + p._s + " ") ? 2 : 1) : 0;   // טרי לפני קפוא
     // "עגבניות", "מלפפון": הירק הטרי (במשקל) לפני רסק וחמוצים
-    const freshP = p => p.k && /פירות|ירקות/.test(p.d || "") && p._s.startsWith(first) ? 1 : 0;
-    out.sort((a, b) => (tier.get(b) - tier.get(a)) || (pet(a) - pet(b)) || (fish(b) - fish(a)) || (freshP(b) - freshP(a)) || (lead.get(b) - lead.get(a)) || (b._s.startsWith(first) - a._s.startsWith(first)) || (isMain(b) - isMain(a)) || (popB(b) - popB(a)) || ((!a.i) - (!b.i)) || (a.n.length - b.n.length));
+    const st0 = stem(first), noEarth = !/אדמה/.test(q);   // "תפוח" → תפוח עץ, לא תפוח אדמה
+    const freshP = p => ((p.k && /פירות|ירקות/.test(p.d || "") && p._s.startsWith(first)) || (isFresh(p) && firstStem(p) === st0)) && !(noEarth && /אדמה/.test(p.n)) ? 1 : 0;
+    out.sort((a, b) => (exact.has(b) - exact.has(a)) || (freshP(b) - freshP(a)) || (tier.get(b) - tier.get(a)) || (pet(a) - pet(b)) || (proc(a) - proc(b)) || (fish(b) - fish(a)) || (lead.get(b) - lead.get(a)) || (b._s.startsWith(first) - a._s.startsWith(first)) || (isMain(b) - isMain(a)) || (popB(b) - popB(a)) || ((!a.i) - (!b.i)) || (a.n.length - b.n.length));
   }
   if (out.some(p => p.o)) out = [...out.filter(p => !p.o), ...out.filter(p => p.o)];   // מחיר מהאתר – אחרי מוצרי הסניף
   return limit ? out.slice(0, limit) : out;
@@ -1486,8 +1526,8 @@ const isOwn = p => { const s = " " + p._s + " "; return (OWN_BRAND[branch.chain]
 function brandFirst(list, q) {
   const toks = norm(q).split(" ").filter(Boolean);
   if (!branch || !toks.length) return list;
-  if (/(^| )(דג|פילה|טרי|טריה|טרייה|טריים|טריות)( |$)/.test(norm(q))) return list;   // "דג סלמון": החיפוש כבר שם דג טרי/מחלקת הדגים קודם – בלי להקפיץ מותג שימורים
-  if (list[0] && list[0].k && /פירות|ירקות/.test(list[0].d || "")) return list;   // "מלפפון": הירק הטרי למעלה – לא להקפיץ מעליו חמוצים של חברה מובילה
+  if (isFishQ(q)) return list;   // "דג סלמון": החיפוש כבר שם דג טרי/מחלקת הדגים קודם – בלי להקפיץ מותג שימורים
+  if (list[0] && list[0].k && (/פירות|ירקות/.test(list[0].d || "") || isFresh(list[0]))) return list;   // "מלפפון": הירק הטרי למעלה – לא להקפיץ מעליו חמוצים של חברה מובילה
   const word = p => { const s = " " + p._s; return toks.every(t => s.includes(" " + t)); };
   const kinds = new Set(list.slice(0, 7).map(p => p.g).filter(Boolean));   // רק מאותו סוג כמו התוצאות הראשונות ("חלב" – לא שוקולד חלב)
   // למוצרים שאין להם קטגוריה (מקובץ המחירים) – רק אם השם מתחיל במילת החיפוש
@@ -2072,7 +2112,7 @@ function voiceOptions(name, limit = 6) {
   // החברות הגדולות קודם (חלב → תנובה, טרה, ואז מוצר הבית של הרשת) – אלא אם הלקוח קונה בדרך כלל משהו אחר
   const lead = new Map(brandFirst(search(n, ""), n).slice(0, 4).map((p, k) => [p.id, [70, 66, 40, 36][k]]));
   for (const id of lead.keys()) if (!pool.has(id)) pool.set(id, byId.get(id));
-  const fishQ = /(^| )(דג|פילה)( |$)/.test(norm(name)), petQ = /חתול|כלב/.test(n);
+  const fishQ = isFishQ(name) && !/עוף|הודו|בקר/.test(n), petQ = /חתול|כלב/.test(n);
   const score = p => {
     const s = norm(p.n); let sc = lead.get(p.id) || 0;
     if (variants.includes(s)) sc += 100;
@@ -2084,7 +2124,7 @@ function voiceOptions(name, limit = 6) {
     if (p.d) sc += 10;
     if (p.i) sc += 5;
     if (PROCESSED.test(p.n)) sc -= 25;
-    if (fishQ && (p.d === "בשר עוף ודגים" || / טרי( |$)/.test(" " + s + " "))) sc += 150;   // "דג סלמון" → דג, לא שימורים
+    if (fishQ && !FISH_PROC.test(s) && (p.d === "בשר עוף ודגים" || / טרי( |$)/.test(" " + s + " ") || FISH_RAW.test(s))) sc += 150;   // "דג סלמון" → דג, לא שימורים
     if (!petQ && PET_RE.test(s)) sc -= 150;   // מזון לחיות – רק כשמבקשים אותו
     if (p.o) sc -= 300;   // מחיר מהאתר, לא מהסניף – רק אם אין שום מוצר אחר
     sc += (fresh ? 100 : p.pop || 0) * 0.4;   // נמכר ברוב הסניפים = מוצר נמכר ומוכר (עד 40). ירקות ופירות במשקל – תמיד נמכרים
@@ -3811,7 +3851,7 @@ function relinkAll() {
     if (pid == null || byId.has(pid)) return pid;
     const k = pidCode(pid);
     if (!k) { const p = typeof pid === "number" && name ? byName(name) : null; return p ? p.id : pid; }
-    const only = k.only || (/^\d{1,4}$/.test(k.code) ? "ramilevy" : null);   // קוד קצר = קוד פנימי של רשת אחת. לא מתאימים בין רשתות
+    const only = k.only || (isShortCode(k.code) ? "ramilevy" : null);   // קוד קצר = קוד פנימי של רשת אחת. לא מתאימים בין רשתות
     if (only && only !== branch.chain) return pid;
     if (!idx) { idx = new Map(); for (const p of catalog.products) if (p.b && !idx.has(p.b)) idx.set(p.b, p); }
     const p = idx.get(k.code);
@@ -3867,6 +3907,8 @@ function pickPromo(chain, br, c) {
 }
 // מחבר את שלושת הקבצים: שמות ותמונות (משותף) + המחיר הנפוץ ברשת + מה ששונה בסניף
 // pop: באיזה אחוז מהסניפים (מכל הרשתות) נמכר כל מוצר – המוצרים המוכרים של החברות המובילות עולים בחיפוש
+// קוד פנימי של רשת (לא ברקוד): עד 4 ספרות, או אותו קוד מרופד באפסים (7290000000107). ברשת אחרת אותו מספר הוא מוצר אחר
+function isShortCode(c) { return /^\d{1,4}$/.test(c) || /^729000000\d{4}$/.test(c); }
 function buildCatalog(base, chain, br, sel, pop = {}) {
   const price = new Map();
   chain.codes.forEach((c, i) => price.set(c, chain.price[i]));
@@ -3891,7 +3933,7 @@ function buildCatalog(base, chain, br, sel, pop = {}) {
   const products = [], seen = new Set();
   for (const b of base.products) {
     const c = b.b || String(b.id);
-    if (sel.chain !== "ramilevy" && /^\d{1,4}$/.test(c)) continue;   // קוד קצר ברשת אחרת – מוצר אחר עם אותו מספר (נוסף למטה עם השם של הרשת, אם יש)
+    if (sel.chain !== "ramilevy" && isShortCode(c)) continue;   // קוד קצר ברשת אחרת – מוצר אחר עם אותו מספר (נוסף למטה עם השם של הרשת, אם יש)
     let p = price.get(c), o = 0;
     // מוצר שלא במחירון הסניף (רק ברמי לוי): נשאר, עם המחיר מהאתר – מסומן בבירור, אחרי מוצרי הסניף בחיפוש, ולא נבחר אוטומטית
     if (p == null) { if (sel.chain !== "ramilevy") continue; p = b.p; o = 1; }
@@ -4255,7 +4297,7 @@ function basketEntries() {
       if (m) { only = m[1]; code = m[2]; } else code = it.pid.slice(1);
     }
     if (p && typeof p.id === "string") { const m = p.id.slice(1).match(/^([a-z]+):(.+)$/); if (m) { only = m[1]; code = m[2]; } }
-    if (!only && code && /^\d{1,4}$/.test(code)) only = "ramilevy";   // קוד קצר (ירקות, פירות) – קוד פנימי של רמי לוי. ברשת אחרת אותו מספר הוא מוצר אחר
+    if (!only && code && isShortCode(code)) only = "ramilevy";   // קוד קצר (ירקות, פירות) – קוד פנימי של רמי לוי. ברשת אחרת אותו מספר הוא מוצר אחר
     if (code) out.push({ code, only, qty: it.qty || 1, k: p ? p.k : 0, name: it.name, p: p ? p.p : 0 });
   }
   return out;
@@ -4293,7 +4335,7 @@ function subIndex(chain, br) {
   const miss = new Set(br.miss.map(i => chain.codes[i])), idx = new Map();
   const add = c => {
     // קוד קצר ברשת שאינה רמי לוי: רק השם של הרשת עצמה (אותו מספר ברמי לוי הוא מוצר אחר)
-    const nm = chain.key !== "ramilevy" && /^\d{1,4}$/.test(c) ? chain.names[c] : baseInfo.get(c) || chain.names[c]; if (!nm || !nm[0]) return;
+    const nm = chain.key !== "ramilevy" && isShortCode(c) ? chain.names[c] : baseInfo.get(c) || chain.names[c]; if (!nm || !nm[0]) return;
     const t = subToks(nm[0]); if (!t.length) return;
     const x = { c, n: nm[0], k: nm[1] ? 1 : 0, t, s: sizeOf(nm[0]) };
     if (!idx.has(t[0])) idx.set(t[0], []); idx.get(t[0]).push(x);
@@ -4666,7 +4708,7 @@ function codeAndOnly(p) {
   const m = typeof p.id === "string" ? p.id.slice(1).match(/^([a-z]+):(.+)$/) : null;
   if (m) return { code: m[2], only: m[1] };
   const code = codeOf(p);
-  return { code, only: /^\d{1,4}$/.test(code) ? "ramilevy" : null };   // קוד קצר = קוד פנימי של רמי לוי
+  return { code, only: isShortCode(code) ? "ramilevy" : null };   // קוד קצר = קוד פנימי של רמי לוי
 }
 // מחיר ליחידה בפועל: מבצע בלי תנאי של סכום (2 ב-10 = 5 ₪ ליחידה)
 const branchEff = (p, pr) => pr && !pr.m ? Math.min(p, pr.x / pr.q) : p;

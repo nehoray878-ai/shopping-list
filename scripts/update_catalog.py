@@ -614,11 +614,15 @@ POP_CHAINS = [0]
 def build_chain(key, stores, online, rev, today, images=None, longer=None, site=None, own=()):
     """קובץ רשת + קובץ לכל סניף. מחזיר את הסניפים שנבנו."""
     def code_of(c):
+        if key != "ramilevy" and c.startswith("729000000"):   # קוד פנימי מרופד של הרשת (ראו למטה) – גם אם זה הברקוד של מוצר ברמי לוי
+            return c
         if c in online:
             return c
         if c[:1] == "0" and c.lstrip("0") in online:
             return c.lstrip("0")
-        if key == "ramilevy" or len(c) >= 8:   # קודים קצרים של רשת אחרת הם קודים פנימיים שלה
+        # קודים קצרים של רשת אחרת הם קודים פנימיים שלה – גם כשהם מרופדים באפסים (7290000000107 = קוד 107 של הרשת,
+        # שברמי לוי הוא מוצר אחר: פלפל ירוק בשופרסל ≠ קישוא ברמי לוי)
+        if key == "ramilevy" or (len(c) >= 8 and not c.startswith("729000000")):
             return rev.get(c, c)
         return c
 
@@ -645,7 +649,7 @@ def build_chain(key, stores, online, rev, today, images=None, longer=None, site=
             count[c] += 1
             prices[c][p] += 1
             # קוד קצר (עד 4 ספרות) הוא קוד פנימי של הרשת: ברשת שאינה רמי לוי אותו מספר הוא מוצר אחר – שומרים את השם של הרשת
-            short_other = key != "ramilevy" and len(c) <= 4 and c.isdigit()
+            short_other = key != "ramilevy" and c.isdigit() and (len(c) <= 4 or c.startswith("729000000"))   # גם מרופד באפסים
             if (c not in online or short_other) and c not in names and name:
                 full = restore_brand(complete_name(name, c, longer, site), key)
                 if key == "shufersal" and c in own and "שופרסל" not in full:
@@ -728,11 +732,11 @@ def build_chain(key, stores, online, rev, today, images=None, longer=None, site=
     # בשופרסל עצמה – תמונה של שופרסל לכל מוצר שיש לו (גם אם יש תמונה ברמי לוי); ברשתות אחרות רק למוצרים בלי תמונה
     for c in (count if key == "shufersal" else names):
         hit = (images or {}).get(c)
-        if hit and (len(c) >= 8 or key == "shufersal"):
+        if hit and ((len(c) >= 8 and not c.startswith("729000000")) or key == "shufersal"):
             im[c] = hit[0] if hit[1] == c or "729000" + hit[1] == c else f"{hit[0]}:{hit[1]}"
     # עדיין בלי תמונה: מויקטורי אונליין או מ-Open Food Facts (כתובת מלאה), רק לפי ברקוד אמיתי – לא קוד פנימי
     for c in names:
-        if c not in im and len(c) >= 8 and c.isdigit():
+        if c not in im and len(c) >= 8 and c.isdigit() and not c.startswith("729000000"):   # קוד פנימי מרופד – לא ברקוד
             if c in EXTRA_IMAGES:
                 im[c] = EXTRA_IMAGES[c]
             else:

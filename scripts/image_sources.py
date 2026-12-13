@@ -62,7 +62,8 @@ def get(url, ua, timeout=20):
 
 
 def is_barcode(s):
-    return s.isdigit() and 8 <= len(s) <= 14   # קוד קצר = קוד פנימי של הרשת, לא ברקוד – לא מתאימים לפיו
+    # קוד קצר = קוד פנימי של הרשת, לא ברקוד – לא מתאימים לפיו. גם מרופד באפסים (7290000000022 = קוד 22 של הרשת)
+    return s.isdigit() and 8 <= len(s) <= 14 and not s.startswith("729000000")
 
 
 def victory(deadline):
