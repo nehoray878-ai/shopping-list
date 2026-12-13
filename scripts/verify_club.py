@@ -13,6 +13,15 @@ for k, v in rev.items():
     inv[v].append(k)
 z = lambda c: c.lstrip("0")
 report = {}
+
+def fetch(src, name):
+    """הורדה עם 3 ניסיונות (נפילת רשת רגעית לא עוצרת את כל הבדיקה)."""
+    import time
+    for t in range(3):
+        try: return uc.sources.io.BytesIO(uc.sources.unpack(src.download(name)))
+        except Exception as ex:
+            if t == 2: raise
+            time.sleep(20)
 for key, name, color, mk in uc.sources.CHAINS:
     if key not in keys: continue
     state = {}
@@ -21,7 +30,7 @@ for key, name, color, mk in uc.sources.CHAINS:
     print(key, "stores:", len(stores), flush=True)
     built = uc.build_chain(key, stores, online, rev, today)
     chain = json.load(open(uc.OUT / "chains" / f"{key}.json"))
-    stats = collections.Counter(); bad = []; differ = 0
+    stats = collections.Counter(); bad = []; skipped = []; differ = 0
     for sid in built:
         br = json.load(open(uc.OUT / "branches" / key / f"{sid}.json"))
         # המבצעים שהאפליקציה תציג בסניף (אותו מיזוג כמו באפליקציה)
@@ -38,16 +47,22 @@ for key, name, color, mk in uc.sources.CHAINS:
         pos = {c: i for i, c in enumerate(chain["codes"])}
         price = lambda c: br["p"].get(c, chain["price"][pos[c]] if c in pos else None)
         # הקובץ הרשמי – הורדה מחדש ופענוח עצמאי
-        pf, prf = state[f"{key}/{sid}"]
+        pf, prf = state.get(f"{key}/{sid}") or (None, None)
+        if not pf or not prf:                            # לסניף אין כרגע קובץ מחירים/מבצעים
+            stats["skip"] += 1; skipped.append((sid, "אין קובץ")); continue
+        try:
+            price_xml, promo_xml = fetch(src, pf), fetch(src, prf)
+        except Exception as ex:                          # הורדה נכשלה גם אחרי 3 ניסיונות
+            stats["skip"] += 1; skipped.append((sid, f"הורדה נכשלה: {ex}"[:120])); continue
         raw_price = {}
-        for _, el in ET.iterparse(uc.sources.io.BytesIO(uc.sources.unpack(src.download(pf)))):
+        for _, el in ET.iterparse(price_xml):
             if el.tag.split("}")[-1].lower() == "item":
                 f = {x.tag.split("}")[-1].lower(): (x.text or "").strip() for x in el}
                 try: raw_price[z(f.get("itemcode", ""))] = float(f.get("itemprice") or 0)
                 except ValueError: pass
                 el.clear()
         raw_club = collections.defaultdict(list)
-        for _, el in ET.iterparse(uc.sources.io.BytesIO(uc.sources.unpack(src.download(prf)))):
+        for _, el in ET.iterparse(promo_xml):
             if el.tag.split("}")[-1] != "Promotion": continue
             cid = el.findtext("ClubID") or "0"
             s, e = (el.findtext("PromotionStartDateTime") or "")[:10], (el.findtext("PromotionEndDateTime") or "")[:10]
@@ -75,6 +90,6 @@ for key, name, color, mk in uc.sources.CHAINS:
                 if len(bad) < 10: bad.append((sid, c, pr["t"], problems))
             else:
                 stats["ok"] += 1
-    report[key] = dict(branches=len(built), branches_with_own_club=differ, checked=stats["club"], ok=stats["ok"], bad=stats["bad"], examples=bad)
+    report[key] = dict(branches=len(built), branches_with_own_club=differ, checked=stats["club"], ok=stats["ok"], bad=stats["bad"], skipped=stats["skip"], skipped_branches=skipped, examples=bad)
     print(key, json.dumps(report[key], ensure_ascii=False), flush=True)
 json.dump(report, open(SP / f"verify-{'-'.join(keys)}.json", "w"), ensure_ascii=False, indent=1)
