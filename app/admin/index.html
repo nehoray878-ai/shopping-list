@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#173F2C">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ניהול">
+<title>SmartSal ניהול</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
+<style>
+:root {
+  --bg: #FBF7EE; --surface: #FFFFFF; --sunk: #F1ECDF; --line: #E6E0D2;
+  --fg: #1B1F1A; --muted: #6B675C;
+  --brand: #1E5A3C; --on-brand: #FFFFFF; --head: #173F2C; --gold: #E3B23C; --gold-soft: #F7EBC6; --on-gold-soft: #5A4300;
+  --new: #D93A40; --danger: #B42318; --ok: #1E7A4C;
+  --shadow: 0 1px 2px rgb(23 63 44 / .04), 0 6px 18px rgb(23 63 44 / .06);
+  --font: "Rubik", "Arial Hebrew", system-ui, sans-serif;
+  --r-md: 16px; --r-sm: 12px; --tabbar: 64px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11130F; --surface: #1B1E19; --sunk: #23271F; --line: #2E3229;
+    --fg: #F3EFE6; --muted: #B3AD9F; --brand: #7FD9A4; --on-brand: #11130F; --head: #1B1E19;
+    --gold-soft: #3A3216; --on-gold-soft: #FFE58A; --new: #FF7A7F; --danger: #FF8A7A; --ok: #7FD9A4;
+    --shadow: 0 0 0 1px #2E3229; color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font); line-height: 1.45;
+  padding-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom, 0px) + 16px); }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+[hidden] { display: none !important; }
+
+/* כותרת */
+header { position: sticky; top: 0; z-index: 10; background: var(--head); color: #fff;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 12px; display: flex; align-items: center; gap: 10px; }
+header h1 { margin: 0; font-size: 1.15rem; font-weight: 600; flex: 1; }
+header h1 small { display: block; font-size: .75rem; font-weight: 400; opacity: .75; }
+.live { display: inline-flex; align-items: center; gap: 6px; font-size: .75rem; opacity: .9; }
+.live i { width: 8px; height: 8px; border-radius: 50%; background: #F0B429; }
+.live.on i { background: #4ADE80; box-shadow: 0 0 0 3px rgb(74 222 128 / .25); }
+.hbtn { border: 0; background: rgb(255 255 255 / .12); color: #fff; border-radius: 12px; width: 40px; height: 40px;
+  display: grid; place-items: center; position: relative; }
+.hbtn:active { transform: scale(.96); }
+.hbtn svg { width: 22px; height: 22px; }
+.hbtn .dot { position: absolute; top: 6px; inset-inline-end: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); }
+
+main { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; max-width: 760px; margin: 0 auto; }
+
+/* כרטיסים */
+.card { background: var(--surface); border-radius: var(--r-md); padding: 12px 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 6px; }
+.card h3 { margin: 0 0 2px; font-size: .95rem; font-weight: 600; display: flex; align-items: baseline; gap: 6px; }
+.card h3 small { font-weight: 400; color: var(--muted); font-size: .78rem; }
+.empty { margin: 0; color: var(--muted); font-size: .88rem; }
+
+.banner { background: var(--new); color: #fff; border-radius: var(--r-md); padding: 12px 14px; display: flex; align-items: center; gap: 10px; }
+.banner b { flex: 1; font-weight: 600; }
+.banner button { border: 0; background: rgb(255 255 255 / .2); color: #fff; border-radius: 10px; padding: 7px 12px; font-weight: 500; }
+.nbox { background: var(--gold-soft); color: var(--on-gold-soft); border-radius: var(--r-md); padding: 12px 14px; display: flex; gap: 10px; align-items: center; font-size: .9rem; }
+.nbox span { flex: 1; }
+.nbox button { border: 0; background: var(--brand); color: var(--on-brand); border-radius: 10px; padding: 8px 12px; font-weight: 600; white-space: nowrap; }
+
+.seg { display: flex; background: var(--sunk); border-radius: var(--r-sm); padding: 3px; }
+.seg button { flex: 1; border: 0; background: transparent; padding: 7px 4px; border-radius: 9px; font-size: .88rem; }
+.seg button.on { background: var(--surface); font-weight: 600; box-shadow: var(--shadow); }
+
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tile { background: var(--surface); border-radius: var(--r-md); padding: 10px 12px; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+.tile span { font-size: .76rem; color: var(--muted); }
+.tile b { font-size: 1.55rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.tile small { font-size: .72rem; color: var(--ok); font-weight: 600; }
+.tile.hot b { color: var(--new); }
+
+.bar { display: flex; align-items: center; gap: 8px; font-size: .85rem; }
+.bar .lbl { width: 38%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar .track { flex: 1; height: 10px; background: var(--sunk); border-radius: 5px; overflow: hidden; }
+.bar .track i { display: block; height: 100%; background: var(--brand); border-radius: 5px; }
+.bar .num { min-width: 30px; text-align: end; font-variant-numeric: tabular-nums; }
+.cols { display: flex; align-items: flex-end; gap: 3px; text-align: center; font-size: .7rem; padding-top: 4px; }
+.cols div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.cols i { width: 70%; min-height: 2px; background: var(--brand); border-radius: 3px 3px 0 0; }
+.cols div.today i { background: var(--gold); }
+.cols small { color: var(--muted); font-size: .62rem; }
+
+/* שורת משתמש */
+.u { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
+.u:first-of-type { border-top: 0; }
+.av { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--sunk); display: grid; place-items: center; font-weight: 600; font-size: .9rem; }
+.u.isnew .av { background: var(--new); color: #fff; }
+.u .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: .8rem; color: var(--muted); }
+.u .t b { color: var(--fg); font-size: .92rem; font-weight: 500; direction: ltr; text-align: end; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u .t .msg { color: var(--fg); font-size: .9rem; white-space: pre-wrap; direction: rtl; text-align: start; }
+.u .t .code { color: var(--fg); font-size: .82rem; direction: ltr; text-align: end; word-break: break-word; }
+.tag { display: inline-block; font-size: .68rem; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--new); color: #fff; margin: 0 6px; vertical-align: 1px; direction: rtl; }
+.tag.g { background: var(--sunk); color: var(--fg); }
+.u.blocked .t b { text-decoration: line-through; }
+.sbtn { flex: none; border: 1px solid var(--line); background: transparent; border-radius: 10px; padding: 6px 10px; font-size: .82rem; }
+.sbtn.on { background: var(--danger); color: #fff; border-color: var(--danger); }
+.sbtn:disabled { opacity: .5; }
+
+.field { width: 100%; font: inherit; font-size: 16px; padding: 10px 12px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.chips button { flex: none; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; font-size: .84rem; }
+.chips button.on { background: var(--brand); color: var(--on-brand); border-color: var(--brand); font-weight: 600; }
+
+/* לשוניות למטה */
+nav { position: fixed; bottom: 0; inset-inline: 0; z-index: 10; background: var(--surface); border-top: 1px solid var(--line);
+  display: flex; padding-bottom: env(safe-area-inset-bottom, 0px); }
+nav button { flex: 1; border: 0; background: none; height: var(--tabbar); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: .74rem; color: var(--muted); position: relative; }
+nav button svg { width: 24px; height: 24px; }
+nav button.on { color: var(--brand); font-weight: 600; }
+nav .cnt { position: absolute; top: 8px; inset-inline-start: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--new); color: #fff; font-size: .68rem; font-weight: 600; display: grid; place-items: center; }
+
+/* מסך כניסה */
+.gate { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 24px; }
+.gate img { width: 88px; height: 88px; border-radius: 22px; }
+.gate p { margin: 0; color: var(--muted); max-width: 300px; }
+.btn { border: 0; background: var(--brand); color: var(--on-brand); border-radius: var(--r-sm); padding: 12px 20px; font-weight: 600; font-size: 1rem; }
+.btn:active { transform: scale(.97); }
+.btn.ghost { background: var(--sunk); color: var(--fg); }
+
+.toast { position: fixed; bottom: calc(var(--tabbar) + env(safe-area-inset-bottom, 0px) + 12px); inset-inline: 14px; margin: 0 auto; max-width: 460px; z-index: 30;
+  background: var(--fg); color: var(--bg); border-radius: var(--r-md); padding: 12px 14px; font-size: .92rem; box-shadow: 0 8px 30px rgb(0 0 0 / .25);
+  transition: transform .25s cubic-bezier(.23, 1, .32, 1), opacity .25s; }
+.toast.out { opacity: 0; transform: translateY(12px); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .toast { transition: opacity .2s; } .toast.out { transform: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>SmartSal ניהול<small id="sub">מתחבר…</small></h1>
+  <span class="live" id="live"><i></i><span id="liveTxt">לא מחובר</span></span>
+  <button class="hbtn" id="bell" type="button" aria-label="התראות" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+    <span class="dot" id="bellDot" hidden></span>
+  </button>
+</header>
+<main id="main"></main>
+<nav id="nav" hidden></nav>
+<div class="toast out" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ===== הגדרות ===== */
+// אותו פרויקט Firebase כמו האפליקציה. ההרשאות נקבעות ב-firestore.rules: רק המנהל קורא את המשתמשים
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyA8eFptbxMeVIY9tcNdyLePxkmAM_jRIx0",
+  authDomain: "shopping-list-ab2ed.firebaseapp.com",
+  projectId: "shopping-list-ab2ed",
+  storageBucket: "shopping-list-ab2ed.firebasestorage.app",
+  messagingSenderId: "928716240097",
+  appId: "1:928716240097:web:81af94c5c95729ad22b3a0",
+};
+const FB_VER = "10.12.2";
+const ADMIN_UIDS = ["4EJ0sat6LNforqh8IFux6UAr23r1"];
+// בתצוגה המקדימה במחשב: ?demo מראה נתוני דוגמה (בלי Firebase), כדי לבדוק את המסכים
+const DEMO = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).has("demo");
+
+const $ = id => document.getElementById(id);
+const read = (k, d = null) => { try { const v = localStorage.getItem("adm-" + k); return v == null ? d : JSON.parse(v); } catch { return d; } };
+const store = (k, v) => { try { localStorage.setItem("adm-" + k, JSON.stringify(v)); } catch {} };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const MIN = 6e4, HOUR = 36e5, DAY = 864e5;
+const midnight = () => new Date().setHours(0, 0, 0, 0);
+function ago(t) {
+  if (!t) return "";
+  const d = Date.now() - t;
+  if (d < MIN) return "עכשיו";
+  if (d < HOUR) return `לפני ${Math.floor(d / MIN)} דק'`;
+  if (t >= midnight()) return `היום ${new Date(t).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}`;
+  if (t >= midnight() - DAY) return `אתמול ${new Date(t).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}`;
+  const days = Math.ceil((midnight() - t) / DAY);
+  return days < 7 ? `לפני ${days} ימים` : new Date(t).toLocaleDateString("he-IL");
+}
+let toastTimer;
+function toast(msg, ms = 3500) {
+  const t = $("toast"); t.textContent = msg; t.classList.remove("out");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add("out"), ms);
+}
+
+/* ===== מצב ===== */
+let me = null, myMail = "";
+let docs = [], errors = [], feedback = [], products = [];
+let tab = read("tab", "home"), range = read("range", "week");
+let userFilter = "all", userSort = "last", userQuery = "", openUser = null;
+// "חדשים" = מי שהצטרף אחרי הפעם האחרונה שלחצת "ראיתי". בפתיחה הראשונה בכלל – מתחילים מעכשיו
+let seenAt = read("seen-at");
+if (seenAt == null) { seenAt = Date.now(); store("seen-at", seenAt); }
+const sessionStart = Date.now();
+let firstUsersSnap = true;
+let swReg = null;
+
+/* ===== מקור הנתונים: Firebase אמיתי, או נתוני דוגמה בתצוגה המקדימה ===== */
+let db = null;
+function loadScript(src) {
+  return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.append(s); });
+}
+let fbApp = null;
+async function ensureFirebase() {
+  if (fbApp) return fbApp;
+  for (const m of ["app", "firestore", "auth"]) await loadScript(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${m}-compat.js`);
+  // אפליקציה בשם נפרד: הכניסה כאן לא נוגעת בכניסה של אפליקציית הקניות באותו דפדפן
+  fbApp = firebase.initializeApp(FIREBASE_CONFIG, "admin");
+  db = fbApp.firestore();
+  return fbApp;
+}
+
+const src = {
+  watch() {
+    db.collection("users").onSnapshot(snap => {
+      const added = firstUsersSnap ? [] : snap.docChanges().filter(c => c.type === "added").map(c => ({ uid: c.doc.id, ...c.doc.data() }));
+      docs = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+      setLive(true);
+      onUsers(added);
+    }, e => { setLive(false); if (e.code === "permission-denied") noAccess(); });
+    db.collection("errors").orderBy("t", "desc").limit(100).onSnapshot(s => { errors = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {});
+    db.collection("feedback").orderBy("t", "desc").limit(100).onSnapshot(s => { feedback = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {});
+    db.collection("productStats").orderBy("c", "desc").limit(15).get().then(s => { products = s.docs.map(d => d.data()); render(); }).catch(() => {});
+  },
+  async setBlocked(g, next) {
+    for (const id of g.uids) await db.collection("users").doc(id).set({ blocked: next }, { merge: true });
+    if (g.email) { const be = db.collection("blockedEmails").doc(g.email); await (next ? be.set({ at: Date.now() }) : be.delete()); }
+  },
+  delFeedback: id => db.collection("feedback").doc(id).delete(),
+  delError: id => db.collection("errors").doc(id).delete(),
+};
+
+/* ===== חיבור ===== */
+function setLive(on) {
+  $("live").classList.toggle("on", on);
+  $("liveTxt").textContent = on ? "חי" : "לא מחובר";
+}
+function showGate(msg, withBtn = true) {
+  $("nav").hidden = true; $("bell").hidden = true;
+  const m = $("main"); m.textContent = "";
+  const g = el("div", "gate");
+  const img = el("img"); img.src = "icon-192.png"; img.alt = "";
+  g.append(img, el("h2", "", "לוח הבקרה של SmartSal"), el("p", "", msg));
+  if (withBtn) {
+    const b = el("button", "btn", "כניסה עם Google"); b.type = "button"; b.onclick = signIn; g.append(b);
+  }
+  m.append(g);
+}
+async function signIn() {
+  try {
+    await ensureFirebase();
+    const prov = new firebase.auth.GoogleAuthProvider();
+    prov.setCustomParameters({ prompt: "select_account" });
+    try { await fbApp.auth().signInWithPopup(prov); }
+    catch (e) {
+      if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment"].includes(e.code)) await fbApp.auth().signInWithRedirect(prov);
+      else throw e;
+    }
+  } catch (e) { if (e && e.code !== "auth/popup-closed-by-user") toast("הכניסה לא הצליחה. נסו שוב."); }
+}
+function noAccess() {
+  showGate("החשבון הזה אינו מנהל.", false);
+  const b = el("button", "btn ghost", "יציאה"); b.type = "button"; b.onclick = () => fbApp.auth().signOut();
+  $("main").querySelector(".gate").append(b);
+}
+async function start() {
+  if ("serviceWorker" in navigator && !DEMO) navigator.serviceWorker.register("sw.js", { scope: "./" }).then(r => { swReg = r; }).catch(() => {});
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.type === "open-new") { tab = "users"; userFilter = "new"; render(); } });
+  if (new URLSearchParams(location.search).has("new")) { tab = "users"; userFilter = "new"; }
+  if (DEMO) return startDemo();
+  showGate("מתחבר…", false);
+  try { await ensureFirebase(); }
+  catch { showGate("צריך חיבור לאינטרנט. נסו שוב בעוד רגע.", false); return; }
+  fbApp.auth().getRedirectResult().catch(() => {});
+  fbApp.auth().onAuthStateChanged(u => {
+    me = u;
+    if (!u || u.isAnonymous) return showGate("רק בעל האפליקציה יכול להיכנס לכאן.");
+    if (!ADMIN_UIDS.includes(u.uid)) return noAccess();
+    myMail = (u.email || "").toLowerCase();
+    $("sub").textContent = myMail;
+    $("nav").hidden = false; $("bell").hidden = false;
+    renderBell();
+    src.watch();
+  });
+}
+
+/* ===== משתמש חדש: התראה ===== */
+const notifOn = () => "Notification" in window && Notification.permission === "granted" && read("notify", true);
+function renderBell() {
+  const can = "Notification" in window;
+  $("bellDot").hidden = notifOn() || !can;
+  $("bell").setAttribute("aria-label", notifOn() ? "התראות פועלות" : "הפעלת התראות");
+}
+$("bell").onclick = async () => {
+  if (!("Notification" in window)) {
+    toast(/iphone|ipad/i.test(navigator.userAgent) ? "באייפון: קודם מוסיפים את הלוח למסך הבית (שיתוף ← הוספה למסך הבית), ופותחים משם." : "הדפדפן הזה לא תומך בהתראות.", 6000);
+    return;
+  }
+  if (Notification.permission === "denied") { toast("ההתראות חסומות בהגדרות הטלפון. אפשר להפעיל אותן שם.", 5000); return; }
+  if (Notification.permission !== "granted") {
+    const p = await Notification.requestPermission();
+    if (p !== "granted") { renderBell(); return; }
+    store("notify", true);
+  } else store("notify", !read("notify", true));
+  renderBell(); render();
+  toast(notifOn() ? "התראות פועלות: תקבל הודעה על כל משתמש חדש" : "ההתראות כבויות");
+};
+function notifyNew(list) {
+  if (!list.length) return;
+  const one = list[0];
+  const title = list.length === 1 ? "משתמש חדש הצטרף" : `${list.length} משתמשים חדשים הצטרפו`;
+  const body = list.length === 1 ? [one.email, one.device, one.browser].filter(Boolean).join(" · ") : list.map(u => u.email).join(", ");
+  toast(`🎉 ${title}: ${body}`, 6000);
+  if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
+  if (notifOn()) {
+    const opts = { body, icon: "icon-192.png", badge: "icon-192.png", tag: "new-" + one.uid, data: { uid: one.uid } };
+    if (swReg) swReg.showNotification(title, opts).catch(() => {});
+    else try { new Notification(title, opts); } catch {}
+  }
+}
+
+/* ===== עיבוד הנתונים ===== */
+// שורה אחת לכל מייל (טלפון ומחשב של אותו אדם)
+function groups() {
+  const by = new Map();
+  for (const u of docs) {
+    const k = (u.email || u.uid).toLowerCase(), g = by.get(k);
+    const kind = u.device ? u.device + (u.browser ? " · " + u.browser : "") : "";
+    if (!g) by.set(k, { ...u, uids: [u.uid], devices: 1, kinds: kind ? [kind] : [], visits: u.visits || 0, days: u.days || 0, added: u.added || 0, trips: u.trips || 0,
+      installed: !!(u.installed || u.standalone), tripDates: u.tripDates || [], me: k === myMail });
+    else {
+      g.uids.push(u.uid); g.devices++;
+      g.first = Math.min(g.first || Infinity, u.first || Infinity); if (g.first === Infinity) g.first = null;
+      g.last = Math.max(g.last || 0, u.last || 0);
+      g.blocked = g.blocked || u.blocked; g.installed = g.installed || !!(u.installed || u.standalone);
+      g.visits += u.visits || 0; g.days = Math.max(g.days, u.days || 0); g.added += u.added || 0; g.trips += u.trips || 0;
+      if (kind && !g.kinds.includes(kind)) g.kinds.push(kind);
+      if (!g.chain && u.chain) { g.chain = u.chain; g.city = u.city; }
+      if (u.version && (!g.version || (u.last || 0) >= (g.lastV || 0))) { g.version = u.version; g.lastV = u.last; }
+      g.tripDates = [...new Set([...g.tripDates, ...(u.tripDates || [])])];
+    }
+  }
+  return [...by.values()];
+}
+const isNew = g => !g.me && g.first && g.first > seenAt;
+
+function onUsers(added) {
+  if (firstUsersSnap) { firstUsersSnap = false; render(); badge(); return; }
+  // משתמש חדש = מסמך חדש עם מייל שעוד לא היה (לא מכשיר נוסף של מישהו קיים) ושהצטרף עכשיו
+  const known = new Set(docs.filter(d => !added.some(a => a.uid === d.uid)).map(d => (d.email || "").toLowerCase()));
+  const fresh = added.filter(a => a.email && !known.has(a.email.toLowerCase()) && a.email.toLowerCase() !== myMail && (a.first || 0) > sessionStart - 5 * MIN);
+  notifyNew(fresh);
+  render(); badge();
+}
+function badge() {
+  const n = groups().filter(isNew).length;
+  document.title = n ? `(${n}) SmartSal ניהול` : "SmartSal ניהול";
+  if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
+}
+function markSeen() { seenAt = Date.now(); store("seen-at", seenAt); render(); badge(); }
+
+/* ===== ציור ===== */
+const ICONS = {
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/></svg>',
+  feedback: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+  errors: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg>',
+};
+function renderNav(gs) {
+  const nav = $("nav"); nav.textContent = "";
+  const newN = gs.filter(isNew).length, errN = errors.filter(e => e.t >= Date.now() - DAY).length;
+  for (const [k, label, n] of [["home", "סקירה", 0], ["users", "משתמשים", newN], ["feedback", "משוב", feedback.length], ["errors", "תקלות", errN]]) {
+    const b = el("button", k === tab ? "on" : ""); b.type = "button";
+    b.innerHTML = ICONS[k]; b.append(el("span", "", label));
+    if (n) b.append(el("span", "cnt", n > 99 ? "99+" : n));
+    b.onclick = () => { tab = k; store("tab", k); render(); scrollTo(0, 0); };
+    nav.append(b);
+  }
+}
+function render() {
+  if (!me && !DEMO) return;
+  const gs = groups();
+  renderNav(gs);
+  const m = $("main"); m.textContent = "";
+  ({ home: drawHome, users: drawUsers, feedback: drawFeedback, errors: drawErrors }[tab] || drawHome)(m, gs);
+}
+
+function newBanner(m, gs) {
+  const n = gs.filter(isNew).length;
+  if (!n) return;
+  const b = el("div", "banner");
+  b.append(el("b", "", n === 1 ? "משתמש חדש מאז הביקור הקודם" : `${n} משתמשים חדשים מאז הביקור הקודם`));
+  const show = el("button", "", "הצגה"); show.type = "button"; show.onclick = () => { tab = "users"; userFilter = "new"; render(); };
+  const ok = el("button", "", "ראיתי"); ok.type = "button"; ok.onclick = markSeen;
+  b.append(show, ok); m.append(b);
+}
+function notifyBox(m) {
+  if (notifOn() || read("hide-nbox")) return;
+  const box = el("div", "nbox");
+  const ios = /iphone|ipad/i.test(navigator.userAgent), standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  box.append(el("span", "", ios && !standalone
+    ? "כדי לקבל התראות באייפון: שיתוף ← \"הוספה למסך הבית\", ואז לפתוח את הלוח מהאייקון."
+    : "רוצה התראה בכל פעם שמשתמש חדש מצטרף?"));
+  if (!(ios && !standalone)) { const b = el("button", "", "הפעלת התראות"); b.type = "button"; b.onclick = () => $("bell").click(); box.append(b); }
+  else { const x = el("button", "", "הבנתי"); x.type = "button"; x.onclick = () => { store("hide-nbox", true); render(); }; box.append(x); }
+  m.append(box);
+}
+
+function drawHome(m, gs) {
+  newBanner(m, gs); notifyBox(m);
+  const now = Date.now(), today = midnight();
+  const since = { today, week: now - 7 * DAY, month: now - 30 * DAY, all: 0 }[range];
+  const seg = el("div", "seg");
+  for (const [k, label] of [["today", "היום"], ["week", "7 ימים"], ["month", "30 יום"], ["all", "הכול"]]) {
+    const b = el("button", k === range ? "on" : "", label); b.type = "button"; b.setAttribute("aria-pressed", k === range);
+    b.onclick = () => { range = k; store("range", k); render(); }; seg.append(b);
+  }
+  m.append(seg);
+
+  const others = gs.filter(g => !g.me), active = others.filter(g => (g.last || 0) >= since);
+  const otherDocs = docs.filter(d => (d.email || "").toLowerCase() !== myMail && (d.last || 0) >= since);
+  const tiles = el("div", "tiles");
+  const tile = (n, label, sub, hot) => { const t = el("div", "tile" + (hot ? " hot" : "")); t.append(el("span", "", label), el("b", "", n)); if (sub) t.append(el("small", "", sub)); tiles.append(t); };
+  const joinedRange = others.filter(g => (g.first || 0) >= (range === "all" ? 0 : since)).length;
+  const joinedToday = others.filter(g => (g.first || 0) >= today).length;
+  tile(gs.length, "משתמשים", "כולל אותך");
+  tile(joinedToday, "הצטרפו היום", "", joinedToday > 0);
+  tile(range === "all" ? others.length : joinedRange, range === "today" ? "הצטרפו היום" : range === "all" ? "הצטרפו (הכול)" : "הצטרפו בתקופה");
+  tile(others.filter(g => (g.last || 0) >= today).length, "פעילים היום");
+  tile(gs.filter(g => g.installed).length, "התקינו", `${Math.round(gs.filter(g => g.installed).length / Math.max(1, gs.length) * 100)}% מהמשתמשים`);
+  const sum = (list, k) => list.reduce((s, d) => s + (d[k] || 0), 0);
+  tile(sum(otherDocs, "trips"), "קניות שהושלמו");
+  m.append(tiles);
+
+  // הצטרפו לאחרונה
+  const recent = others.filter(g => g.first).sort((a, b) => b.first - a.first).slice(0, 6);
+  const rc = card(m, "הצטרפו לאחרונה");
+  if (!recent.length) rc.append(el("p", "empty", "עוד אין משתמשים"));
+  for (const g of recent) rc.append(userRow(g, false));
+  if (others.length > 6) { const b = el("button", "sbtn", "לכל המשתמשים"); b.type = "button"; b.style.alignSelf = "flex-start"; b.onclick = () => { tab = "users"; render(); scrollTo(0, 0); }; rc.append(b); }
+
+  // מצטרפים לפי יום – 14 יום
+  const days = [...Array(14)].map((_, i) => { const d = new Date(today); d.setDate(d.getDate() - (13 - i)); return d; });
+  const joined = days.map(d => others.filter(g => g.first && new Date(g.first).toDateString() === d.toDateString()).length);
+  const cols = el("div", "cols"), top = Math.max(1, ...joined);
+  days.forEach((d, i) => {
+    const col = el("div", i === 13 ? "today" : ""), bar = el("i"); bar.style.height = Math.round(joined[i] / top * 70) + "px";
+    col.append(el("span", "", joined[i] || ""), bar, el("small", "", `${d.getDate()}.${d.getMonth() + 1}`)); cols.append(col);
+  });
+  card(m, "מצטרפים לפי יום", "14 ימים, בלעדיך").append(cols);
+
+  bars(m, "הדרך של משתמש", [["נכנסו", active.length], ["בחרו סניף", active.filter(u => u.chain).length], ["הוסיפו מוצר", active.filter(u => u.added).length],
+    ["סיימו קנייה", active.filter(u => u.trips).length], ["התקינו", active.filter(u => u.installed).length]], "פעילים בתקופה, בלעדיך");
+  const old = others.filter(u => u.first && u.first < now - 7 * DAY);
+  card(m, "חוזרים").append(el("p", "empty", old.length
+    ? `${old.filter(u => u.last - u.first >= 7 * DAY).length} מתוך ${old.length} שהצטרפו לפני יותר משבוע חזרו אחרי שבוע ומעלה. ${others.filter(u => (u.days || 0) >= 3).length} השתמשו ב-3 ימים שונים או יותר.`
+    : "עוד אין משתמשים ותיקים מספיק"));
+
+  const count = (list, pick) => { const mm = new Map(); for (const d of list) { const v = pick(d); if (v) mm.set(v, (mm.get(v) || 0) + 1); } return [...mm].sort((a, b) => b[1] - a[1]); };
+  const total = (list, f) => { const o = {}; for (const d of list) for (const [k, n] of Object.entries(d[f] || {})) o[k] = (o[k] || 0) + n; return o; };
+  bars(m, "מוצרים שנוספו הכי הרבה", products.slice(0, 10).map(p => [p.n, p.c]), "אנונימי, כל הזמן");
+  const NAMES = { search: "חיפוש", catalog: "מסך מוצרים", voice: "הוספה בקול", paste: "הדבקת רשימה", basket: "סל קבוע", deals: "הוספה ממבצעים", dealsView: "צפייה במבצעים",
+    history: "הוספה מהיסטוריה", historyView: "צפייה בהיסטוריה", compare: "השוואת סל", whatsapp: "שליחה בוואטסאפ", share: "רשימה משפחתית",
+    barcode: "סריקת ברקוד", productCard: "כרטיס מוצר", productCompare: "השוואת מוצר", nearMe: "הסופרים הקרובים", quick: "\"קונים הרבה\"", start_scan: "קיצור: סריקה",
+    start_deals: "קיצור: מבצעים", start_search: "קיצור: חיפוש", start_share: "שיתוף לאפליקציה", barcodeHit: "ברקוד שנמצא", barcodeMiss: "ברקוד שלא נמצא" };
+  bars(m, "שימוש בתכונות", Object.entries(total(otherDocs, "use")).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, n]) => [NAMES[k] || k, n]), "בלעדיך");
+  bars(m, "רשת שנבחרה", count(otherDocs, d => d.chain), "בלעדיך");
+  bars(m, "ערים", count(otherDocs, d => d.city).slice(0, 10), "בלעדיך");
+  bars(m, "מכשירים", count(otherDocs, d => d.device), "בלעדיך");
+  bars(m, "נכנסו דרך", count(otherDocs, d => d.browser), "בלעדיך");
+  bars(m, "גרסה אצל המשתמשים", count(otherDocs, d => d.version).slice(0, 6), "בלעדיך");
+}
+function card(m, title, note) {
+  const c = el("div", "card"), h = el("h3", "", title);
+  if (note) h.append(el("small", "", note));
+  c.append(h); m.append(c); return c;
+}
+function bars(m, title, rows, note) {
+  const c = card(m, title, note);
+  if (!rows.some(r => r[1] > 0)) return c.append(el("p", "empty", "עוד אין נתונים"));
+  const max = Math.max(...rows.map(r => r[1]));
+  for (const [label, n] of rows) {
+    const r = el("div", "bar"), track = el("span", "track"), fill = el("i");
+    fill.style.width = Math.round(n / max * 100) + "%"; track.append(fill);
+    r.append(el("span", "lbl", label), track, el("span", "num", n)); c.append(r);
+  }
+}
+
+function userRow(g, full) {
+  const r = el("div", "u" + (isNew(g) ? " isnew" : "") + (g.blocked ? " blocked" : ""));
+  r.append(el("span", "av", (g.email || "?")[0].toUpperCase()));
+  const t = el("span", "t"), name = el("b", "", g.email || g.uid);
+  if (isNew(g)) name.append(el("span", "tag", "חדש"));
+  if (g.me) name.append(el("span", "tag g", "אתה"));
+  t.append(name);
+  t.append(el("span", "", [`הצטרף ${ago(g.first)}`, `נכנס ${ago(g.last)}`].join(" · ")));
+  t.append(el("span", "", [g.kinds.join(" | "), g.chain ? `${g.chain}${g.city ? " " + g.city : ""}` : "", g.installed ? "מותקן ✓" : ""].filter(Boolean).join(" · ")));
+  if (full && openUser === (g.email || g.uid)) {
+    t.append(el("span", "", [g.visits ? (g.visits === 1 ? "כניסה אחת" : `${g.visits} כניסות ב-${g.days} ${g.days === 1 ? "יום" : "ימים"}`) : "",
+      `${g.added} מוצרים נוספו`, `${g.trips} קניות`, g.devices > 1 ? `${g.devices} מכשירים` : "", g.version ? `גרסה ${g.version}` : ""].filter(Boolean).join(" · ")));
+    if (g.tripDates.length) t.append(el("span", "", "קניות: " + g.tripDates.slice(-6).join(", ")));
+  }
+  r.append(t);
+  if (full) {
+    t.style.cursor = "pointer";
+    t.onclick = () => { const k = g.email || g.uid; openUser = openUser === k ? null : k; render(); };
+    if (!g.me) {
+      const b = el("button", "sbtn" + (g.blocked ? " on" : ""), g.blocked ? "חסום" : "חסימה"); b.type = "button";
+      let sure = false;
+      b.onclick = async () => {
+        if (!g.blocked && !sure) { sure = true; b.textContent = "לחסום?"; setTimeout(() => { sure = false; b.textContent = "חסימה"; }, 3000); return; }
+        b.disabled = true;
+        try { await src.setBlocked(g, !g.blocked); toast(g.blocked ? "החסימה בוטלה" : `${g.email} נחסם/ה`); if (DEMO) { for (const d of docs) if (g.uids.includes(d.uid)) d.blocked = !g.blocked; render(); } }
+        catch { toast("השינוי לא נשמר"); b.disabled = false; }
+      };
+      r.append(b);
+    }
+  }
+  return r;
+}
+function drawUsers(m, gs) {
+  newBanner(m, gs);
+  const q = el("input", "field"); q.type = "search"; q.placeholder = "חיפוש לפי מייל, עיר או רשת"; q.autocomplete = "off"; q.value = userQuery;
+  const chips = el("div", "chips");
+  const today = midnight();
+  const F = { all: ["הכול", () => true], new: ["חדשים", isNew], today: ["הצטרפו היום", g => (g.first || 0) >= today], active: ["פעילים היום", g => (g.last || 0) >= today],
+    installed: ["מותקנים", g => g.installed], gone: ["לא חזרו 7 ימים", g => (g.last || 0) < Date.now() - 7 * DAY], blocked: ["חסומים", g => g.blocked] };
+  for (const [k, [label, f]] of Object.entries(F)) {
+    const b = el("button", k === userFilter ? "on" : "", `${label} ${gs.filter(f).length}`); b.type = "button";
+    b.onclick = () => { userFilter = k; render(); }; chips.append(b);
+  }
+  const sort = el("div", "seg");
+  for (const [k, label] of [["last", "נכנסו לאחרונה"], ["first", "הצטרפו לאחרונה"], ["visits", "הכי פעילים"]]) {
+    const b = el("button", k === userSort ? "on" : "", label); b.type = "button"; b.onclick = () => { userSort = k; render(); }; sort.append(b);
+  }
+  const c = el("div", "card"), list = el("div");
+  const draw = () => {
+    const t = userQuery.trim().toLowerCase(), f = (F[userFilter] || F.all)[1];
+    const rows = gs.filter(f).filter(g => !t || [g.email, g.city, g.chain].some(x => (x || "").toLowerCase().includes(t)))
+      .sort((a, b) => userSort === "first" ? (b.first || 0) - (a.first || 0) : userSort === "visits" ? (b.visits || 0) - (a.visits || 0) : (b.last || 0) - (a.last || 0));
+    list.textContent = "";
+    if (!rows.length) list.append(el("p", "empty", "אין משתמשים כאלה"));
+    for (const g of rows) list.append(userRow(g, true));
+  };
+  q.addEventListener("input", () => { userQuery = q.value; draw(); });
+  c.append(list); draw();
+  m.append(q, chips, sort, c);
+}
+function drawFeedback(m) {
+  const c = card(m, "משוב ממשתמשים", feedback.length ? `${feedback.length}` : "");
+  if (!feedback.length) return c.append(el("p", "empty", "אין משוב פתוח 👌"));
+  const KL = { idea: "רעיון", bug: "תקלה", price: "מחיר שגוי", a11y: "נגישות", other: "אחר" };
+  for (const f of feedback) {
+    const r = el("div", "u"), t = el("span", "t");
+    t.append(el("span", "msg", f.text), el("span", "", [KL[f.kind] || f.kind, ago(f.t), f.email, f.branch, f.version ? `גרסה ${f.version}` : ""].filter(Boolean).join(" · ")));
+    const b = el("button", "sbtn", "טופל"); b.type = "button";
+    b.onclick = async () => { b.disabled = true; try { await src.delFeedback(f.id); if (DEMO) { feedback = feedback.filter(x => x !== f); render(); } } catch { b.disabled = false; toast("לא נמחק"); } };
+    r.append(t, b); c.append(r);
+  }
+}
+function drawErrors(m) {
+  // תקלות זהות מקובצות: כמה פעמים, אצל כמה אנשים, מתי לאחרונה
+  const by = new Map();
+  for (const e of errors) {
+    const k = (e.msg || "") + "|" + (e.where || ""), g = by.get(k);
+    if (!g) by.set(k, { ...e, n: 1, ids: [e.id], who: new Set([e.email].filter(Boolean)), versions: new Set([e.version].filter(Boolean)) });
+    else { g.n++; g.ids.push(e.id); if (e.email) g.who.add(e.email); if (e.version) g.versions.add(e.version); }
+  }
+  const c = card(m, "תקלות אחרונות", errors.length ? `${errors.length} דיווחים, ${by.size} סוגים` : "");
+  if (!by.size) return c.append(el("p", "empty", "אין תקלות 👌"));
+  for (const g of by.values()) {
+    const r = el("div", "u"), t = el("span", "t");
+    t.append(el("span", "code", g.msg || "(בלי הודעה)"));
+    if (g.where) t.append(el("span", "code", g.where));
+    t.append(el("span", "", [g.n > 1 ? `${g.n} פעמים` : "", g.who.size ? `${g.who.size === 1 ? [...g.who][0] : g.who.size + " אנשים"}` : "", `אחרונה ${ago(g.t)}`, g.versions.size ? `גרסה ${[...g.versions].join(", ")}` : ""].filter(Boolean).join(" · ")));
+    const b = el("button", "sbtn", "טופל"); b.type = "button";
+    b.onclick = async () => { b.disabled = true; try { for (const id of g.ids) await src.delError(id); if (DEMO) { errors = errors.filter(e => !g.ids.includes(e.id)); render(); } } catch { b.disabled = false; toast("לא נמחק"); } };
+    r.append(t, b); c.append(r);
+  }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") render(); });
+setInterval(() => { if (document.visibilityState === "visible" && tab === "home") render(); }, 60000);   // "לפני X דק'" מתעדכן
+
+/* ===== נתוני דוגמה (רק בתצוגה המקדימה במחשב, ?demo) ===== */
+function startDemo() {
+  me = { uid: ADMIN_UIDS[0], email: "owner@example.com" }; myMail = me.email;
+  $("sub").textContent = "נתוני דוגמה"; $("nav").hidden = false; $("bell").hidden = false; renderBell(); setLive(true);
+  const now = Date.now(), names = ["dana", "yossi", "michal", "avi", "noa", "ronit", "eli", "tamar", "omer", "shira", "gil", "maya", "ido", "lior", "hila", "ben"];
+  const dev = ["אייפון", "אייפון", "אנדרואיד", "אנדרואיד", "מחשב Windows"], br = ["ספארי", "מסך הבית", "כרום", "וואטסאפ", "פייסבוק"];
+  const ch = [["רמי לוי", "אשדוד"], ["שופרסל", "תל אביב"], ["ויקטורי", "באר שבע"], ["יוחננוף", "רחובות"], ["קרפור", "אשקלון"]];
+  let r = 7; const rnd = n => (r = (r * 9301 + 49297) % 233280, Math.floor(r / 233280 * n));
+  docs = names.map((n, i) => {
+    const first = now - rnd(14) * DAY - rnd(20) * HOUR - (i < 2 ? 0 : HOUR), c = ch[rnd(5)];
+    return { uid: "u" + i, email: `${n}@example.com`, first, last: Math.min(now, first + rnd(6) * DAY), device: dev[rnd(5)], browser: br[rnd(5)], chain: c[0], city: c[1],
+      visits: 1 + rnd(9), days: 1 + rnd(5), added: rnd(30), trips: rnd(4), installed: rnd(3) === 0, version: ["4.46", "4.45", "4.44"][rnd(3)], use: { search: rnd(20), deals: rnd(8), compare: rnd(4) } };
+  });
+  docs.push({ uid: ADMIN_UIDS[0], email: myMail, first: now - 20 * DAY, last: now, device: "אייפון", browser: "מסך הבית", installed: true, visits: 90, days: 18 });
+  seenAt = now - 3 * HOUR;
+  feedback = [{ id: "f1", text: "הייתי שמח לראות גם את מחיר ליחידה", kind: "idea", t: now - 2 * HOUR, email: "noa@example.com", version: "4.46" }];
+  errors = [{ id: "e1", msg: "Script error.", where: ":0:0", t: now - 5 * HOUR, email: "eli@example.com", version: "4.45" }, { id: "e2", msg: "Script error.", where: ":0:0", t: now - 9 * HOUR, email: "gil@example.com", version: "4.45" }];
+  products = [{ n: "חלב 3%", c: 41 }, { n: "לחם אחיד", c: 33 }, { n: "ביצים L", c: 29 }, { n: "עגבניות", c: 22 }, { n: "קוטג' 5%", c: 18 }];
+  src.setBlocked = async () => {}; src.delFeedback = async () => {}; src.delError = async () => {};
+  firstUsersSnap = false; render(); badge();
+  // משתמש חדש "מצטרף" אחרי 4 שניות – כדי לראות את ההתראה
+  setTimeout(() => {
+    const u = { uid: "u-new", email: "new.user@example.com", first: Date.now(), last: Date.now(), device: "אייפון", browser: "וואטסאפ", visits: 1, days: 1, added: 0, trips: 0 };
+    docs.push(u); onUsers([u]);
+  }, 4000);
+}
+
+start();
+</script>
+</body>
+</html>
