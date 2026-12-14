@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.47">
+<meta name="app-version" content="4.48">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -3875,7 +3875,19 @@ let branch = loadJSON("branch", null);
 // לקוח חדש: בלי סניף – אחרי הכניסה עם המייל נפתחת בחירת עיר וסופר. רק מי שהשתמש לפני שהיו רשתות נשאר ברמי לוי עפולה
 if (!branch && WAS_VETERAN) { branch = LEGACY_BRANCH; saveJSON("branch", branch); }
 let storesIdx = null, loadSeq = 0, baseCodes = new Map(), baseInfo = new Map();   // baseInfo: ברקוד -> [שם, במשקל] (להתאמה לפי שם בהשוואת סל)   // baseCodes: מזהה מוצר -> ברקוד (גם למוצר שלא נמכר בסניף הנוכחי)
-const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(url + " " + r.status); return r.json(); });
+// GitHub שולח לפעמים קובץ ריק: מנסים שוב (עד 3 פעמים) לפני שמוותרים
+async function getJSON(url, tries = 3) {
+  for (let i = 0; ; i++) {
+    try {
+      const r = await fetch(i ? url + (url.includes("?") ? "&" : "?") + "r=" + Date.now() : url);
+      if (!r.ok) { if (r.status === 404) tries = 0; throw new Error(url + " " + r.status); }
+      return await r.json();
+    } catch (e) {
+      if (i >= tries - 1) throw e;
+      await new Promise(z => setTimeout(z, 800 * (i + 1)));
+    }
+  }
+}
 let placeSynced = false;
 // כתובות מהרשתות מגיעות לפעמים עם שאריות קוד ("משה פלימן 4&#x0D;") – מנקים לפני שמציגים
 const cleanAddr = t => String(t || "").replace(/&#x?[0-9a-f]+;?/gi, " ").replace(/&[a-z]+;/gi, " ").replace(/\s+/g, " ").trim();

@@ -1,6 +1,6 @@
 // שומר את האפליקציה במכשיר כדי שתיפתח מהר וגם בלי אינטרנט בסופר.
 // כשמעלים גרסה חדשה: מעלים את VERSION, והטלפונים יתעדכנו בפתיחה הבאה.
-const VERSION = "v74";
+const VERSION = "v75";
 const SHELL = "shell-" + VERSION;
 const DATA = "data-v1";       // הקטלוג: לא נמחק בין גרסאות, כדי שתמיד יהיו מחירים
 const IMG = "img-v1";
@@ -12,8 +12,31 @@ const MAX_IMAGES = 300;       // תקרה לתמונות שמורות, כדי ש
 const MAX_DATA = 10;          // קבצי מחירים שמורים (סניפים שכבר לא בשימוש נמחקים)
 const PAGE_TIMEOUT = 3500;    // אחרי כמה זמן בלי רשת פותחים את הדף מהזיכרון
 
+// GitHub שולח לפעמים קובץ ריק (200 בלי תוכן). קובץ כזה לא שומרים ולא מציגים: מנסים שוב, ואם לא הצליח – מהזיכרון
+async function full(res) {
+  if (!res || !res.ok) return false;
+  const n = res.headers.get("content-length");
+  if (n === "0") return false;
+  if (n) return true;
+  return (await res.clone().arrayBuffer()).byteLength > 0;
+}
+async function fetchFull(url, opts, tries = 3) {
+  for (let i = 0; i < tries; i++) {
+    if (i) await new Promise(r => setTimeout(r, 800 * i));
+    const res = await fetch(i ? url + (url.includes("?") ? "&" : "?") + "r=" + Date.now() : url, opts);
+    if (!res.ok || await full(res)) return res;
+  }
+  throw new Error("empty " + url);
+}
+
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(SHELL).then(c => c.addAll(SHELL_FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(SHELL).then(async c => {
+    for (const f of SHELL_FILES) {
+      const res = await fetchFull(new URL(f, self.registration.scope).href, { cache: "no-cache" });
+      if (!res.ok) throw new Error(f + " " + res.status);
+      await c.put(f, res);
+    }
+  }).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", e => {
@@ -48,14 +71,14 @@ self.addEventListener("fetch", e => {
 // no-cache: תמיד שואלים את השרת אם יש גרסה חדשה (בדיקה קטנה), במקום לחכות 10 דקות של GitHub
 async function networkFirst(req) {
   const cache = await caches.open(SHELL);
-  const net = fetch(req.url, { cache: "no-cache", credentials: "same-origin" }).then(res => { if (res.ok) cache.put(req, res.clone()); return res; });
+  const net = fetchFull(req.url, { cache: "no-cache", credentials: "same-origin" }).then(res => { if (res.ok) cache.put(req, res.clone()); return res; });
   net.catch(() => {});
   const timeout = new Promise(r => setTimeout(r, PAGE_TIMEOUT));
   try {
     const res = await Promise.race([net, timeout]);
     if (res) return res;
     const hit = await cache.match(req, { ignoreSearch: true });
-    return hit || await net;
+    return (await full(hit)) ? hit : await net;
   } catch {
     return (await cache.match(req, { ignoreSearch: true })) || (await cache.match("index.html")) || Response.error();
   }
@@ -66,8 +89,9 @@ async function catalog(req, e) {
   const cache = await caches.open(DATA);
   const u = new URL(req.url); u.search = "";
   const key = new Request(u.href);
-  const hit = await cache.match(key);
-  const refresh = fetch(req, { cache: "no-cache" }).then(async res => {
+  let hit = await cache.match(key);
+  if (hit && !(await full(hit))) hit = undefined;   // עותק ריק שנשמר בעבר – לא מציגים
+  const refresh = fetchFull(req.url, { cache: "no-cache" }).then(async res => {
     if (!res.ok) return res;
     const changed = !hit || hit.headers.get("etag") !== res.headers.get("etag") || hit.headers.get("last-modified") !== res.headers.get("last-modified");
     await cache.put(key, res.clone());
