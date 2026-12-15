@@ -25,4 +25,4 @@
 - המחשב של הבעלים מעלה מחירים פעמיים ביום (`~/.shopping-list-updater/run.sh`, מושך את `scripts/` מ-main). לא להשאיר שינויים לא שמורים ב-main לאורך זמן.
 
 ## מה לא להעלות ל-git
-`screenshots/`, `promo/`, `app/ad-demo.html`, `leading-brands.md` – קבצי עבודה מקומיים. ב-commit להוסיף רק את הקבצים ששונו בפועל (`git add <קובץ>`), לא `git add -A`.
+`screenshots/`, `promo/`, `work/` – קבצי עבודה מקומיים (מוגדרים ב-.gitignore). טיוטות HTML ישנות ב-`work/drafts/`, דוח האבטחה וטיוטת החוקים ב-`work/security/`. ב-commit להוסיף רק את הקבצים ששונו בפועל (`git add <קובץ>`), לא `git add -A`.

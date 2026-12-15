@@ -3,3 +3,7 @@
 .claude/*
 !.claude/skills/
 app/data/
+screenshots/
+promo/
+work/
+__pycache__/
