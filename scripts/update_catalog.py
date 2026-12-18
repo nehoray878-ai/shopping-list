@@ -314,6 +314,7 @@ def refresh_chain(key, make, state, today, max_stores=None):
             if i % 25 == 0:
                 log(f"  {key}: {i}/{len(stores)}")
     old = sum(s["id"] not in files for s in stores)
+    RUN[key] = {"n": len(stores), "ok": done, "fail": failed, "old": old}
     log(f"{key}: {len(stores)} סניפים, {done} עודכנו, {failed} נכשלו" + (f", {old} בלי קובץ חדש (נשארים המחירים הקודמים)" if old else ""))
     return stores
 
@@ -601,6 +602,7 @@ def store_places(keep):
 # בכמה רשתות ובכמה מהסניפים שלהן נמכר כל מוצר – כך יודעים מה המוצרים המוכרים של החברות המובילות.
 # כל רשת שווה אותו משקל (לשופרסל יש פי כמה סניפים מלאחרות)
 POP = collections.Counter()
+RUN = {}                           # סיכום העדכון לכל רשת -> data/status.json (מעקב באפליקציית הניהול)
 EXTRA_IMAGES = {}                  # ברקוד -> כתובת תמונה מלאה (ויקטורי / Open Food Facts), מ-image_sources.py
 MISSING_IMAGES = set()             # ברקודים שעדיין אין להם תמונה – image_sources.py מחפש להם
 OWN_MISSING = set()                # מתוכם: מוצרי הבית של הרשתות – נבדקים קודם (אין להם מקור תמונות אחר)
@@ -853,6 +855,7 @@ def main():
                 return c[0], refresh_chain(c[0], c[3], state, today, args.max_stores)
             except Exception as e:
                 log(f"{c[0]}: האתר לא זמין – {e}")
+                RUN[c[0]] = {"down": 1}
                 traceback.print_exc()
                 return c[0], None
         with cf.ThreadPoolExecutor(len(chains)) as ex:
@@ -937,8 +940,30 @@ def main():
         "stores": keep,
     })
     legacy_catalog(online, rev, today)
+    write_status(keep, t0, args)
     total = sum(f.stat().st_size for f in OUT.rglob("*.json"))
     log(f"סיום: {sum(len(v) for v in keep.values())} סניפים, {total / 1e6:.1f}MB, {time.time() - t0:.0f} שניות")
+
+
+def write_status(keep, t0, args):
+    """data/status.json: מתי העדכון האחרון הסתיים, כמה סניפים עודכנו ונכשלו בכל רשת, ו-30 העדכונים האחרונים"""
+    if args.skip_download or args.only or args.max_stores:
+        return   # הרצת בדיקה – לא נוגעים בסטטוס
+    end = time.time()
+    chains = []
+    for key, name, _, _ in sources.CHAINS:
+        r = RUN.get(key, {"down": 1})
+        chains.append({"key": key, "name": name, "branches": len(keep.get(key) or []), **r})
+    ok = sum(c.get("ok", 0) for c in chains)
+    fail = sum(c.get("fail", 0) for c in chains)
+    run = {"start": round(t0), "end": round(end), "ok": ok, "fail": fail,
+           "down": [c["key"] for c in chains if c.get("down")]}
+    prev = load(OUT / "status.json", {}) or {}
+    runs = [r for r in prev.get("runs", []) if r.get("end") != run["end"]][-29:] + [run]
+    dump(OUT / "status.json", {
+        **run, "branches": sum(len(v) for v in keep.values()), "images": len(EXTRA_IMAGES),
+        "schedule": [7, 10, 13, 16, 20], "chains": chains, "runs": runs,
+    })
 
 
 if __name__ == "__main__":

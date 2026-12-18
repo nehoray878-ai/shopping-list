@@ -92,6 +92,26 @@ main { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; max
 .cols div.today i { background: var(--gold); }
 .cols small { color: var(--muted); font-size: .62rem; }
 
+/* עדכון מחירים */
+.pstat { display: flex; gap: 12px; align-items: flex-start; }
+.pstat .big { flex: none; width: 14px; height: 14px; border-radius: 50%; margin-top: 5px; background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 20%, transparent); }
+.pstat.warn .big { background: var(--gold); box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 25%, transparent); }
+.pstat.bad .big { background: var(--danger); box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger) 20%, transparent); }
+.pstat div { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.pstat b { font-size: 1.05rem; font-weight: 600; }
+.pstat span { color: var(--muted); font-size: .86rem; }
+.pline { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; text-align: start; font: inherit; color: inherit; }
+.pline .big { margin-top: 0; }
+.pline span { flex: 1; font-size: .88rem; }
+.pline em { font-style: normal; color: var(--muted); font-size: .8rem; }
+.prow { display: flex; align-items: baseline; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); font-size: .86rem; }
+.prow:first-of-type { border-top: 0; }
+.prow b { font-weight: 500; flex: 1; min-width: 0; }
+.prow span { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.prow .x { color: var(--danger); font-weight: 600; }
+.prow .w { color: var(--on-gold-soft); background: var(--gold-soft); border-radius: 6px; padding: 0 6px; }
+.tile.bad b { color: var(--danger); }
+
 /* שורת משתמש */
 .u { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
 .u:first-of-type { border-top: 0; }
@@ -190,6 +210,7 @@ function toast(msg, ms = 3500) {
 /* ===== מצב ===== */
 let me = null, myMail = "";
 let docs = [], errors = [], feedback = [], products = [];
+let prices = null, pricesErr = false;   // data/status.json – נכתב בסוף כל עדכון מחירים
 let tab = read("tab", "home"), range = read("range", "week");
 let userFilter = "all", userSort = "last", userQuery = "", openUser = null;
 // "חדשים" = מי שהצטרף אחרי הפעם האחרונה שלחצת "ראיתי". בפתיחה הראשונה בכלל – מתחילים מעכשיו
@@ -285,6 +306,7 @@ async function start() {
     $("nav").hidden = false; $("bell").hidden = false;
     renderBell();
     src.watch();
+    loadPrices();
   });
 }
 
@@ -368,12 +390,14 @@ const ICONS = {
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
   users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/></svg>',
   feedback: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+  prices: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>',
   errors: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg>',
 };
 function renderNav(gs) {
   const nav = $("nav"); nav.textContent = "";
   const newN = gs.filter(isNew).length, errN = errors.filter(e => e.t >= Date.now() - DAY).length;
-  for (const [k, label, n] of [["home", "סקירה", 0], ["users", "משתמשים", newN], ["feedback", "משוב", feedback.length], ["errors", "תקלות", errN]]) {
+  const pBad = priceState().level === "bad" ? "!" : 0;
+  for (const [k, label, n] of [["home", "סקירה", 0], ["users", "משתמשים", newN], ["prices", "מחירים", pBad], ["feedback", "משוב", feedback.length], ["errors", "תקלות", errN]]) {
     const b = el("button", k === tab ? "on" : ""); b.type = "button";
     b.innerHTML = ICONS[k]; b.append(el("span", "", label));
     if (n) b.append(el("span", "cnt", n > 99 ? "99+" : n));
@@ -386,7 +410,7 @@ function render() {
   const gs = groups();
   renderNav(gs);
   const m = $("main"); m.textContent = "";
-  ({ home: drawHome, users: drawUsers, feedback: drawFeedback, errors: drawErrors }[tab] || drawHome)(m, gs);
+  ({ home: drawHome, users: drawUsers, prices: drawPrices, feedback: drawFeedback, errors: drawErrors }[tab] || drawHome)(m, gs);
 }
 
 function newBanner(m, gs) {
@@ -412,6 +436,14 @@ function notifyBox(m) {
 
 function drawHome(m, gs) {
   newBanner(m, gs); notifyBox(m);
+  if (prices) {
+    const st = priceState(), c = el("div", "card");
+    const b = el("button", "pline pstat " + st.level); b.type = "button";
+    b.append(el("i", "big"), el("span", "", st.short), el("em", "", "פרטים ›"));
+    b.style.background = "none"; b.style.padding = "0";
+    b.onclick = () => { tab = "prices"; store("tab", tab); render(); scrollTo(0, 0); };
+    c.append(b); m.append(c);
+  }
   const now = Date.now(), today = midnight();
   const since = { today, week: now - 7 * DAY, month: now - 30 * DAY, all: 0 }[range];
   const seg = el("div", "seg");
@@ -562,6 +594,104 @@ function drawFeedback(m) {
     r.append(t, b); c.append(r);
   }
 }
+/* ===== עדכון מחירים ===== */
+async function loadPrices() {
+  if (DEMO) return;
+  try {
+    const r = await fetch("../data/status.json?r=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw 0;
+    prices = await r.json(); pricesErr = false;
+  } catch { pricesErr = true; }
+  render();
+}
+const hhmm = t => new Date(t).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
+function when(t) {
+  if (t >= midnight()) return `היום ${hhmm(t)}`;
+  if (t >= midnight() - DAY) return `אתמול ${hhmm(t)}`;
+  const d = new Date(t); return `${d.getDate()}.${d.getMonth() + 1} ${hhmm(t)}`;
+}
+const dur = s => s < 90 ? "פחות מ-2 דק'" : s < 3600 ? `${Math.round(s / 60)} דק'` : `${Math.floor(s / 3600)} ש' ${Math.round(s % 3600 / 60)} דק'`;
+// שעות העדכון (במחשב הביתי). מחזיר את מועדי ההתחלה בין from ל-to
+function slots(from, to) {
+  const hours = (prices && prices.schedule) || [7, 10, 13, 16, 20], out = [];
+  for (let d = new Date(from).setHours(0, 0, 0, 0); d <= to; d += DAY)
+    for (const h of hours) { const t = new Date(d).setHours(h, 0, 0, 0); if (t > from && t <= to) out.push(t); }
+  return out;
+}
+function priceState() {
+  if (!prices) return { level: pricesErr ? "bad" : "", short: "", title: "", sub: "" };
+  const now = Date.now(), end = prices.end * 1000;
+  const missed = slots(end, now);                       // עדכונים שהיו אמורים להתחיל אחרי שהאחרון הסתיים
+  const next = slots(now, now + 2 * DAY)[0];
+  const base = { end, next };
+  if (!missed.length) {
+    const warn = prices.fail > 100 || (prices.down || []).length;
+    return { ...base, level: warn ? "warn" : "ok", short: `המחירים מעודכנים · ${when(end)}`,
+      title: "המחירים מעודכנים", sub: `העדכון האחרון הסתיים ${when(end)}` + (warn ? ". יש רשתות שלא עודכנו – פרטים למטה" : "") };
+  }
+  const last = missed[missed.length - 1];
+  if (missed.length === 1 && now - last < 2 * HOUR)
+    return { ...base, level: "warn", short: `העדכון של ${hhmm(last)} עוד רץ · המחירים מ${when(end)}`,
+      title: `העדכון של ${hhmm(last)} עוד לא הסתיים`, sub: `בדרך כלל לוקח 5–10 דקות. עד אז באתר המחירים מ${when(end)}.` };
+  const hrs = Math.floor((now - end) / HOUR);
+  return { ...base, level: "bad", short: `המחירים לא התעדכנו ${hrs} שעות`,
+    title: `המחירים לא התעדכנו מאז ${when(end)}`,
+    sub: `${missed.length === 1 ? "העדכון של " + hhmm(last) + " לא הגיע" : missed.length + " עדכונים לא הגיעו (" + missed.slice(-3).map(hhmm).join(", ") + ")"}. כנראה המחשב כבוי, במצב שינה או בלי אינטרנט.` };
+}
+function drawPrices(m) {
+  if (!prices) {
+    card(m, "עדכון מחירים").append(el("p", "empty", pricesErr
+      ? "עדיין אין נתוני מעקב. הם יופיעו אחרי עדכון המחירים הבא."
+      : "טוען…"));
+    return;
+  }
+  const st = priceState();
+  const hero = el("div", "card"), row = el("div", "pstat " + st.level), txt = el("div");
+  txt.append(el("b", "", st.title), el("span", "", st.sub));
+  if (st.next) txt.append(el("span", "", `העדכון הבא: ${when(st.next)}`));
+  row.append(el("i", "big"), txt); hero.append(row); m.append(hero);
+
+  const tiles = el("div", "tiles");
+  const tile = (n, label, sub, bad) => { const t = el("div", "tile" + (bad ? " bad" : "")); t.append(el("span", "", label), el("b", "", n)); if (sub) t.append(el("small", "", sub)); tiles.append(t); };
+  const down = prices.down || [];
+  tile(prices.ok.toLocaleString("he-IL"), "סניפים עודכנו", `מתוך ${prices.branches.toLocaleString("he-IL")}`);
+  tile(prices.fail, "סניפים נכשלו", prices.fail ? "נשארו המחירים הקודמים" : "", prices.fail > 100);
+  tile(down.length, "רשתות לא זמינות", "", down.length > 0);
+  tile(dur(prices.end - prices.start), "משך העדכון");
+  tile((prices.images || 0).toLocaleString("he-IL"), "תמונות נוספות");
+  tile((prices.chains || []).length, "רשתות");
+  m.append(tiles);
+
+  // לפי רשת – בעיות קודם
+  const ch = [...(prices.chains || [])].sort((a, b) => (b.down || 0) - (a.down || 0) || (b.fail || 0) - (a.fail || 0));
+  const bad = ch.filter(c => c.down || c.fail).length;
+  const cc = card(m, "לפי רשת", bad ? `${bad} עם בעיות` : "הכול תקין");
+  for (const c of ch) {
+    const r = el("div", "prow");
+    r.append(el("b", "", c.name));
+    if (c.down) r.append(el("span", "x", "האתר של הרשת לא זמין – נשארו המחירים הקודמים"));
+    else {
+      if (c.fail) r.append(el("span", "x", `${c.fail} נכשלו`));
+      if (c.old) r.append(el("span", "w", `${c.old} בלי קובץ חדש`));
+      r.append(el("span", "", `${c.ok}/${c.n} עודכנו`));
+    }
+    cc.append(r);
+  }
+
+  // עדכונים אחרונים
+  const runs = [...(prices.runs || [])].reverse();
+  const rc = card(m, "עדכונים אחרונים", `${runs.length} אחרונים`);
+  for (const r0 of runs) {
+    const r = el("div", "prow"), long = r0.end - r0.start > 3600;
+    r.append(el("b", "", when(r0.end * 1000)));
+    if ((r0.down || []).length) r.append(el("span", "x", `${r0.down.length} רשתות לא זמינות`));
+    if (r0.fail) r.append(el("span", r0.fail > 100 ? "x" : "", `${r0.fail} נכשלו`));
+    r.append(el("span", long ? "w" : "", dur(r0.end - r0.start)));
+    rc.append(r);
+  }
+  m.append(el("p", "empty", "הנתונים נכתבים בסוף כל עדכון מחירים במחשב הביתי. אם המחשב כבוי או ישן, העדכון לא רץ – והלוח יראה את זה כאן באדום."));
+}
+
 function drawErrors(m) {
   // תקלות זהות מקובצות: כמה פעמים, אצל כמה אנשים, מתי לאחרונה
   const by = new Map();
@@ -582,8 +712,9 @@ function drawErrors(m) {
     r.append(t, b); c.append(r);
   }
 }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") render(); });
-setInterval(() => { if (document.visibilityState === "visible" && tab === "home") render(); }, 60000);   // "לפני X דק'" מתעדכן
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { render(); if (me && !DEMO) loadPrices(); } });
+setInterval(() => { if (document.visibilityState === "visible" && ["home", "prices"].includes(tab)) render(); }, 60000);
+setInterval(() => { if (document.visibilityState === "visible" && (me || DEMO)) loadPrices(); }, 5 * 60000);   // "לפני X דק'" מתעדכן
 
 /* ===== נתוני דוגמה (רק בתצוגה המקדימה במחשב, ?demo) ===== */
 function startDemo() {
@@ -603,6 +734,11 @@ function startDemo() {
   feedback = [{ id: "f1", text: "הייתי שמח לראות גם את מחיר ליחידה", kind: "idea", t: now - 2 * HOUR, email: "noa@example.com", version: "4.46" }];
   errors = [{ id: "e1", msg: "Script error.", where: ":0:0", t: now - 5 * HOUR, email: "eli@example.com", version: "4.45" }, { id: "e2", msg: "Script error.", where: ":0:0", t: now - 9 * HOUR, email: "gil@example.com", version: "4.45" }];
   products = [{ n: "חלב 3%", c: 41 }, { n: "לחם אחיד", c: 33 }, { n: "ביצים L", c: 29 }, { n: "עגבניות", c: 22 }, { n: "קוטג' 5%", c: 18 }];
+  const names2 = [["ramilevy", "רמי לוי", 62], ["shufersal", "שופרסל", 292], ["victory", "ויקטורי", 48], ["yochananof", "יוחננוף", 41], ["osherad", "אושר עד", 26], ["carrefour", "קרפור", 0], ["hazihinam", "חצי חינם", 34], ["superpharm", "סופר-פארם", 278]];
+  const lastEnd = Math.floor((now - 35 * MIN) / 1000);
+  prices = { start: lastEnd - 310, end: lastEnd, ok: 1934, fail: 29, down: ["carrefour"], branches: 1963, images: 26435, schedule: [7, 10, 13, 16, 20],
+    chains: names2.map(([key, name, n], i) => n ? { key, name, n, branches: n, ok: n - (i === 1 ? 21 : i === 7 ? 8 : 0), fail: i === 1 ? 21 : i === 7 ? 8 : 0, old: i === 2 ? 3 : 0 } : { key, name, branches: 85, down: 1 }),
+    runs: [...Array(12)].map((_, i) => { const e = lastEnd - i * 3 * 3600 - (i === 4 ? 13 * 3600 : 0); const len = i === 4 ? 47000 : 300 + i * 40; return { start: e - len, end: e, ok: 1930, fail: i === 4 ? 365 : 28, down: i === 0 ? ["carrefour"] : [] }; }).reverse() };
   src.setBlocked = async () => {}; src.delFeedback = async () => {}; src.delError = async () => {};
   firstUsersSnap = false; render(); badge();
   // משתמש חדש "מצטרף" אחרי 4 שניות – כדי לראות את ההתראה
