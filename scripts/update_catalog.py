@@ -293,11 +293,14 @@ def refresh_chain(key, make, state, today, max_stores=None):
     stores = [s for s in src.stores() if s["id"] in files or recent(s["id"])]
     if max_stores:
         stores = stores[:max_stores]
-    done = failed = 0
+    done = failed = locked = 0
 
     def one(s):
         if s["id"] not in files:
             return False
+        # קובץ שהוצפן אצל הספק (".locked", נראה כמו כופרה באתר המחירים): לא מורידים, נשארים המחירים הקודמים
+        if any(f and f.lower().endswith(".locked") for f in files[s["id"]]):
+            return "locked"
         for attempt in range(2):
             try:
                 return refresh_store(src, key, s["id"], files[s["id"]], state, today)
@@ -309,13 +312,15 @@ def refresh_chain(key, make, state, today, max_stores=None):
 
     with cf.ThreadPoolExecutor(WORKERS_BY_CHAIN.get(key, WORKERS)) as ex:
         for i, r in enumerate(ex.map(one, stores), 1):
-            done += bool(r)
+            done += r is True
             failed += r is None
+            locked += r == "locked"
             if i % 25 == 0:
                 log(f"  {key}: {i}/{len(stores)}")
     old = sum(s["id"] not in files for s in stores)
-    RUN[key] = {"n": len(stores), "ok": done, "fail": failed, "old": old}
-    log(f"{key}: {len(stores)} סניפים, {done} עודכנו, {failed} נכשלו" + (f", {old} בלי קובץ חדש (נשארים המחירים הקודמים)" if old else ""))
+    RUN[key] = {"n": len(stores), "ok": done, "fail": failed, "old": old, **({"locked": locked} if locked else {})}
+    log(f"{key}: {len(stores)} סניפים, {done} עודכנו, {failed} נכשלו" + (f", {old} בלי קובץ חדש (נשארים המחירים הקודמים)" if old else "")
+        + (f", {locked} קבצים נעולים אצל הרשת (נשארים המחירים הקודמים)" if locked else ""))
     return stores
 
 
@@ -956,7 +961,8 @@ def write_status(keep, t0, args):
         chains.append({"key": key, "name": name, "branches": len(keep.get(key) or []), **r})
     ok = sum(c.get("ok", 0) for c in chains)
     fail = sum(c.get("fail", 0) for c in chains)
-    run = {"start": round(t0), "end": round(end), "ok": ok, "fail": fail,
+    locked = sum(c.get("locked", 0) for c in chains)
+    run = {"start": round(t0), "end": round(end), "ok": ok, "fail": fail, **({"locked": locked} if locked else {}),
            "down": [c["key"] for c in chains if c.get("down")]}
     prev = load(OUT / "status.json", {}) or {}
     runs = [r for r in prev.get("runs", []) if r.get("end") != run["end"]][-29:] + [run]

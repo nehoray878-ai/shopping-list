@@ -624,8 +624,13 @@ function priceState() {
   const missed = slots(end, now);                       // עדכונים שהיו אמורים להתחיל אחרי שהאחרון הסתיים
   const next = slots(now, now + 2 * DAY)[0];
   const base = { end, next };
+  const nDown = (prices.down || []).length, nCh = (prices.chains || []).length;
+  if (!missed.length && nCh && nDown > nCh / 2)
+    return { ...base, level: "bad", short: `העדכון של ${when(end)} לא הוריד מחירים`,
+      title: "העדכון האחרון לא הוריד מחירים חדשים",
+      sub: `ב${when(end)} ${nDown === nCh ? "כל הרשתות" : nDown + " מתוך " + nCh + " רשתות"} לא היו זמינות – כנראה לא היה אינטרנט במחשב. באתר נשארו המחירים מהעדכון הקודם.` };
   if (!missed.length) {
-    const warn = prices.fail > 100 || (prices.down || []).length;
+    const warn = prices.fail > 100 || (prices.down || []).length || prices.locked;
     return { ...base, level: warn ? "warn" : "ok", short: `המחירים מעודכנים · ${when(end)}`,
       title: "המחירים מעודכנים", sub: `העדכון האחרון הסתיים ${when(end)}` + (warn ? ". יש רשתות שלא עודכנו – פרטים למטה" : "") };
   }
@@ -659,21 +664,22 @@ function drawPrices(m) {
   tile(down.length, "רשתות לא זמינות", "", down.length > 0);
   tile(dur(prices.end - prices.start), "משך העדכון");
   tile((prices.images || 0).toLocaleString("he-IL"), "תמונות נוספות");
-  tile((prices.chains || []).length, "רשתות");
+  tile((prices.locked || 0).toLocaleString("he-IL"), "קבצים נעולים", prices.locked ? "אצל ספק המחירים – נשארו המחירים הקודמים" : "", prices.locked > 0);
   m.append(tiles);
 
   // לפי רשת – בעיות קודם
-  const ch = [...(prices.chains || [])].sort((a, b) => (b.down || 0) - (a.down || 0) || (b.fail || 0) - (a.fail || 0));
-  const bad = ch.filter(c => c.down || c.fail).length;
+  const ch = [...(prices.chains || [])].sort((a, b) => (b.down || 0) - (a.down || 0) || ((b.fail || 0) + (b.locked || 0)) - ((a.fail || 0) + (a.locked || 0)));
+  const bad = ch.filter(c => c.down || c.fail || c.locked).length;
   const cc = card(m, "לפי רשת", bad ? `${bad} עם בעיות` : "הכול תקין");
   for (const c of ch) {
     const r = el("div", "prow");
     r.append(el("b", "", c.name));
     if (c.down) r.append(el("span", "x", "האתר של הרשת לא זמין – נשארו המחירים הקודמים"));
     else {
+      if (c.locked) r.append(el("span", "x", `${c.locked} נעולים`));
       if (c.fail) r.append(el("span", "x", `${c.fail} נכשלו`));
       if (c.old) r.append(el("span", "w", `${c.old} בלי קובץ חדש`));
-      r.append(el("span", "", c.ok ? `${c.ok} חדשים מתוך ${c.n}` : `${c.n} סניפים, בלי שינוי`));
+      r.append(el("span", "", c.ok ? `${c.ok} חדשים מתוך ${c.n}` : c.locked || c.fail ? `מתוך ${c.n}` : `${c.n} סניפים, בלי שינוי`));
     }
     cc.append(r);
   }
@@ -685,11 +691,12 @@ function drawPrices(m) {
     const r = el("div", "prow"), long = r0.end - r0.start > 3600;
     r.append(el("b", "", when(r0.end * 1000)));
     if ((r0.down || []).length) r.append(el("span", "x", `${r0.down.length} רשתות לא זמינות`));
+    if (r0.locked) r.append(el("span", "x", `${r0.locked} נעולים`));
     if (r0.fail) r.append(el("span", r0.fail > 100 ? "x" : "", `${r0.fail} נכשלו`));
     r.append(el("span", long ? "w" : "", dur(r0.end - r0.start)));
     rc.append(r);
   }
-  m.append(el("p", "empty", "\"מחירון חדש\" = הרשת פרסמה לסניף קובץ מחירים חדש מאז העדכון הקודם. סניף בלי קובץ חדש שומר את המחירים שכבר יש (בשבת ובלילה זה רגיל). הנתונים נכתבים בסוף כל עדכון מחירים במחשב הביתי. אם המחשב כבוי או ישן, העדכון לא רץ – והלוח יראה את זה כאן באדום."));
+  m.append(el("p", "empty", "\"נעולים\" = קובץ המחירים הגיע מוצפן מאתר הספק (מאז 19.12, כנראה מתקפת כופרה אצלו) – מדלגים עליו ונשארים המחירים הקודמים. \"מחירון חדש\" = הרשת פרסמה לסניף קובץ מחירים חדש מאז העדכון הקודם. סניף בלי קובץ חדש שומר את המחירים שכבר יש (בשבת ובלילה זה רגיל). הנתונים נכתבים בסוף כל עדכון מחירים במחשב הביתי. אם המחשב כבוי או ישן, העדכון לא רץ – והלוח יראה את זה כאן באדום."));
 }
 
 function drawErrors(m) {
