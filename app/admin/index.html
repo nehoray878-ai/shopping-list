@@ -109,6 +109,7 @@ main { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; max
 .prow b { font-weight: 500; flex: 1; min-width: 0; }
 .prow span { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .prow .x { color: var(--danger); font-weight: 600; }
+.prow .l { white-space: normal; flex: 2; }
 .prow .w { color: var(--on-gold-soft); background: var(--gold-soft); border-radius: 6px; padding: 0 6px; }
 .tile.bad b { color: var(--danger); }
 
@@ -630,7 +631,7 @@ function priceState() {
       title: "העדכון האחרון לא הוריד מחירים חדשים",
       sub: `ב${when(end)} ${nDown === nCh ? "כל הרשתות" : nDown + " מתוך " + nCh + " רשתות"} לא היו זמינות – כנראה לא היה אינטרנט במחשב. באתר נשארו המחירים מהעדכון הקודם.` };
   if (!missed.length) {
-    const warn = prices.fail > 100 || (prices.down || []).length || prices.locked;
+    const warn = prices.fail > 100 || (prices.down || []).length || prices.locked || (prices.chains || []).some(c => !c.down && !c.n && c.branches > 0);
     return { ...base, level: warn ? "warn" : "ok", short: `המחירים מעודכנים · ${when(end)}`,
       title: "המחירים מעודכנים", sub: `העדכון האחרון הסתיים ${when(end)}` + (warn ? ". יש רשתות שלא עודכנו – פרטים למטה" : "") };
   }
@@ -667,14 +668,16 @@ function drawPrices(m) {
   tile((prices.locked || 0).toLocaleString("he-IL"), "קבצים נעולים", prices.locked ? "אצל ספק המחירים – נשארו המחירים הקודמים" : "", prices.locked > 0);
   m.append(tiles);
 
-  // לפי רשת – בעיות קודם
-  const ch = [...(prices.chains || [])].sort((a, b) => (b.down || 0) - (a.down || 0) || ((b.fail || 0) + (b.locked || 0)) - ((a.fail || 0) + (a.locked || 0)));
-  const bad = ch.filter(c => c.down || c.fail || c.locked).length;
+  // לפי רשת – בעיות קודם. noList = רשימת הסניפים של הרשת לא ירדה (למשל נעולה אצל הספק): נשארו הסניפים והמחירים הקודמים
+  const noList = c => !c.down && !c.n && c.branches > 0;
+  const ch = [...(prices.chains || [])].sort((a, b) => ((b.down || noList(b)) ? 1 : 0) - ((a.down || noList(a)) ? 1 : 0) || ((b.fail || 0) + (b.locked || 0)) - ((a.fail || 0) + (a.locked || 0)));
+  const bad = ch.filter(c => c.down || noList(c) || c.fail || c.locked).length;
   const cc = card(m, "לפי רשת", bad ? `${bad} עם בעיות` : "הכול תקין");
   for (const c of ch) {
     const r = el("div", "prow");
     r.append(el("b", "", c.name));
-    if (c.down) r.append(el("span", "x", "האתר של הרשת לא זמין – נשארו המחירים הקודמים"));
+    if (c.down) r.append(el("span", "x l", "האתר של הרשת לא זמין – נשארו המחירים הקודמים"));
+    else if (noList(c)) r.append(el("span", "x l", `רשימת הסניפים נעולה אצל הספק – ${c.branches} סניפים, המחירים הקודמים`));
     else {
       if (c.locked) r.append(el("span", "x", `${c.locked} נעולים`));
       if (c.fail) r.append(el("span", "x", `${c.fail} נכשלו`));
