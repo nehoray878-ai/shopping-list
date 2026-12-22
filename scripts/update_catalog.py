@@ -283,14 +283,32 @@ def refresh_store(src, chain, store, files, state, today):
     return True
 
 
-def refresh_chain(key, make, state, today, max_stores=None):
+def prev_stores(index, key):
+    """הסניפים של הרשת מהעדכון הקודם (stores.json)"""
+    return [{"id": s[0], "name": s[1], "city": s[2], "address": s[3]} for s in (index.get("stores") or {}).get(key) or []]
+
+
+def refresh_chain(key, make, state, today, max_stores=None, prev=None):
     src = make()
     files = src.files()
     # סניף בלי קובץ כרגע (הרשת עוד לא פרסמה) לא נמחק: משתמשים במה שירד בפעם הקודמת
     def recent(sid):
         path = CACHE / key / f"{sid}.json.gz"
         return path.exists() and time.time() - path.stat().st_mtime < KEEP_DAYS * 86400
-    stores = [s for s in src.stores() if s["id"] in files or recent(s["id"])]
+    # רשימת הסניפים חסרה או ריקה אצל הספק אבל יש קובצי מחירים: משתמשים ברשימה מהפעם הקודמת.
+    # בכל עדכון מנסים קודם את הרשימה של הספק, כך שכשהיא חוזרת – חוזרים אליה לבד
+    prev_list = False
+    try:
+        listed = src.stores()
+        err = None if listed else RuntimeError("רשימת הסניפים ריקה")
+    except Exception as e:
+        listed, err = [], e
+    if err:
+        if not (files and prev):
+            raise err
+        listed, prev_list = prev, True
+        log(f"{key}: אין רשימת סניפים אצל הספק ({err}) – משתמשים ברשימה הקודמת ({len(prev)} סניפים)")
+    stores = [s for s in listed if s["id"] in files or recent(s["id"])]
     if max_stores:
         stores = stores[:max_stores]
     done = failed = locked = 0
@@ -318,7 +336,7 @@ def refresh_chain(key, make, state, today, max_stores=None):
             if i % 25 == 0:
                 log(f"  {key}: {i}/{len(stores)}")
     old = sum(s["id"] not in files for s in stores)
-    RUN[key] = {"n": len(stores), "ok": done, "fail": failed, "old": old, **({"locked": locked} if locked else {})}
+    RUN[key] = {"n": len(stores), "ok": done, "fail": failed, "old": old, **({"locked": locked} if locked else {}), **({"prevList": 1} if prev_list else {})}
     log(f"{key}: {len(stores)} סניפים, {done} עודכנו, {failed} נכשלו" + (f", {old} בלי קובץ חדש (נשארים המחירים הקודמים)" if old else "")
         + (f", {locked} קבצים נעולים אצל הרשת (נשארים המחירים הקודמים)" if locked else ""))
     return stores
@@ -857,7 +875,7 @@ def main():
     if not args.skip_download:
         def run(c):
             try:
-                return c[0], refresh_chain(c[0], c[3], state, today, args.max_stores)
+                return c[0], refresh_chain(c[0], c[3], state, today, args.max_stores, prev_stores(old_index, c[0]))
             except Exception as e:
                 log(f"{c[0]}: האתר לא זמין – {e}")
                 RUN[c[0]] = {"down": 1}
