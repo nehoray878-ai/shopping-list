@@ -19,7 +19,7 @@ description: Publish a new SmartSal version to the live site (bump app-version a
 ```bash
 .claude/skills/release/release.sh <גרסה> "<תיאור באנגלית של מה השתנה>" [קבצים נוספים, למשל scripts/update_catalog.py README.md]
 ```
-הסקריפט: `check.sh` (תחביר – אם נכשל, לא משתנה כלום) → מעלה גרסה ב-`index.html` וב-`sw.js` → commit של הקבצים שצוינו בלבד → `pull --rebase` → push → מחכה עד 5 דקות שהאתר החי יגיש את הגרסה.
+הסקריפט: `check.sh` (תחביר) → `node tests/run.mjs` (בדיקות אוטומטיות, כ-10 שניות; אם משהו נכשל, לא משתנה כלום ולא עולה כלום) → מעלה גרסה ב-`index.html` וב-`sw.js` → commit של הקבצים שצוינו בלבד → `pull --rebase` → push → מחכה עד 5 דקות שהאתר החי יגיש את הגרסה.
 הרצה עם timeout של 6 דקות.
 
 ## אחרי

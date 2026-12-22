@@ -9,6 +9,7 @@ cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 here="$(dirname "$0")"
 
 bash "$here/check.sh"   # קודם בודקים – אם משהו שבור, לא משנים כלום
+node tests/run.mjs      # פותח את האפליקציה ועושה מה שמשתמש עושה; נכשל = לא מעלים
 
 old=$(grep -o 'name="app-version" content="[^"]*"' app/index.html | head -1 | cut -d'"' -f4)
 sw=$(grep -o 'const VERSION = "v[0-9]*"' app/sw.js | grep -o '[0-9]*')
