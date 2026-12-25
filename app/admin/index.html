@@ -74,7 +74,7 @@ main { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; max
 .seg button { flex: 1; border: 0; background: transparent; padding: 7px 4px; border-radius: 9px; font-size: .88rem; }
 .seg button.on { background: var(--surface); font-weight: 600; box-shadow: var(--shadow); }
 
-.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .tile { background: var(--surface); border-radius: var(--r-md); padding: 10px 12px; box-shadow: var(--shadow); display: flex; flex-direction: column; }
 .tile span { font-size: .76rem; color: var(--muted); }
 .tile b { font-size: 1.55rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
@@ -100,7 +100,7 @@ main { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; max
 .pstat div { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .pstat b { font-size: 1.05rem; font-weight: 600; }
 .pstat span { color: var(--muted); font-size: .86rem; }
-.pline { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; text-align: start; font: inherit; color: inherit; }
+.pline { background: none; padding: 7px 4px; display: flex; align-items: center; gap: 12px; width: 100%; border: 0; text-align: start; font: inherit; color: inherit; }
 .pline .big { margin-top: 0; }
 .pline span { flex: 1; font-size: .88rem; }
 .pline em { font-style: normal; color: var(--muted); font-size: .8rem; }
@@ -132,6 +132,27 @@ main { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; max
 .pgrid .y { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
 .pgrid .n { background: color-mix(in srgb, var(--danger) 13%, transparent); color: var(--danger); }
 .pgrid .w { background: var(--gold-soft); color: var(--on-gold-soft); }
+.fold .card { box-shadow: none; background: none; padding: 8px 0; border-top: 1px solid var(--line); border-radius: 0; }
+.tile small.dim { color: var(--muted); font-weight: 400; }
+.srow { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: baseline; width: 100%; border: 0; background: none; padding: 6px 0; text-align: start; font-size: .9rem; }
+.srow .num b { font-weight: 600; } .srow .num small { color: var(--muted); font-size: .8rem; }
+.srow .num { font-variant-numeric: tabular-nums; }
+.srow .track { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--sunk); overflow: hidden; }
+.srow .track i { display: block; height: 100%; border-radius: 3px; background: var(--brand); }
+button.srow .lbl::after { content: " ›"; color: var(--muted); }
+.wk { display: grid; grid-template-columns: 1.3fr .6fr 1.1fr 1fr; gap: 9px 6px; font-size: .84rem; align-items: baseline; font-variant-numeric: tabular-nums; }
+.wk .h { color: var(--muted); font-size: .76rem; } .wk b { font-weight: 500; }
+.item { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 0; border-top: 1px solid var(--line); }
+.card > h3 + .item { border-top: 0; padding-top: 4px; }
+.item .k { font-size: .76rem; font-weight: 600; background: var(--sunk); border-radius: 6px; padding: 1px 8px; }
+.item .msg { margin: 0; font-size: .95rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.item .meta { color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
+.item .st { font-size: .8rem; color: var(--ok); } .item .st.bad { color: var(--danger); font-weight: 500; }
+.item .acts { display: flex; gap: 8px; margin-top: 6px; }
+.item .sbtn { min-height: 40px; padding: 8px 14px; display: inline-flex; align-items: center; color: inherit; text-decoration: none; }
+.item .sbtn.main { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
+.tech { font-size: .8rem; color: var(--muted); max-width: 100%; } .tech summary { cursor: pointer; padding: 4px 0; }
+.tech .code { display: block; direction: ltr; text-align: left; overflow-wrap: anywhere; color: var(--fg); }
 .fold summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; min-height: 28px; font-size: .95rem; font-weight: 600; }
 .fold summary::-webkit-details-marker { display: none; }
 .fold summary small { font-weight: 400; color: var(--muted); font-size: .78rem; }
@@ -277,9 +298,33 @@ const src = {
     for (const id of g.uids) await db.collection("users").doc(id).set({ blocked: next }, { merge: true });
     if (g.email) { const be = db.collection("blockedEmails").doc(g.email); await (next ? be.set({ at: Date.now() }) : be.delete()); }
   },
+  setDone: ids => db.collection("users").doc(me.uid).update({ adminDone: ids }),
   delFeedback: id => db.collection("feedback").doc(id).delete(),
   delError: id => db.collection("errors").doc(id).delete(),
 };
+
+const myDoc = () => docs.find(d => me && d.uid === me.uid);
+const doneIds = () => new Set((myDoc() && myDoc().adminDone) || (myDoc() && !DEMO ? [] : read("done", [])));
+async function setDone(ids, on) {
+  const set = doneIds();
+  for (const id of ids) on ? set.add(id) : set.delete(id);
+  const alive = new Set([...feedback, ...errors].map(x => x.id)), next = [...set].filter(id => alive.has(id));
+  try {
+    if (!DEMO && myDoc()) { await src.setDone(next); myDoc().adminDone = next; } else store("done", next);
+    toast(on ? "עבר ל\"טופלו\"" : "הוחזר לרשימה");
+  } catch { toast("לא נשמר. נסו שוב."); }
+  render();
+}
+// מחיקה לתמיד: רק מתוך "טופלו", ובלחיצה שנייה לאישור
+function delBtn(fn) {
+  const b = el("button", "sbtn", "מחיקה"); b.type = "button"; let sure = false;
+  b.onclick = async () => {
+    if (!sure) { sure = true; b.textContent = "למחוק לתמיד?"; setTimeout(() => { sure = false; b.textContent = "מחיקה"; }, 3000); return; }
+    b.disabled = true; try { await fn(); render(); } catch { b.disabled = false; toast("לא נמחק"); }
+  };
+  return b;
+}
+const btn = (label, fn) => { const b = el("button", "sbtn", label); b.type = "button"; b.onclick = fn; return b; };
 
 /* ===== חיבור ===== */
 function setLive(on) {
@@ -379,7 +424,7 @@ function groups() {
     const k = (u.email || u.uid).toLowerCase(), g = by.get(k);
     const kind = u.device ? u.device + (u.browser ? " · " + u.browser : "") : "";
     if (!g) by.set(k, { ...u, uids: [u.uid], devices: 1, kinds: kind ? [kind] : [], visits: u.visits || 0, days: u.days || 0, added: u.added || 0, trips: u.trips || 0,
-      installed: !!(u.installed || u.standalone), tripDates: u.tripDates || [], me: k === myMail });
+      installed: !!(u.installed || u.standalone), tripDates: u.tripDates || [], use: { ...u.use }, me: k === myMail });
     else {
       g.uids.push(u.uid); g.devices++;
       g.first = Math.min(g.first || Infinity, u.first || Infinity); if (g.first === Infinity) g.first = null;
@@ -390,10 +435,21 @@ function groups() {
       if (!g.chain && u.chain) { g.chain = u.chain; g.city = u.city; }
       if (u.version && (!g.version || (u.last || 0) >= (g.lastV || 0))) { g.version = u.version; g.lastV = u.last; }
       g.tripDates = [...new Set([...g.tripDates, ...(u.tripDates || [])])];
+      for (const [f, n] of Object.entries(u.use || {})) g.use[f] = (g.use[f] || 0) + n;
     }
   }
   return [...by.values()];
 }
+// חזר = השתמש ביותר מיום אחד
+const cameBack = g => (g.days || 0) >= 2 || !!(g.first && g.last && new Date(g.first).toDateString() !== new Date(g.last).toDateString());
+// סינון משתמשים: גם הלשונית "משתמשים" וגם לחיצה על שורה בסקירה
+const FILTERS = {
+  all: ["הכול", () => true], new: ["חדשים", g => isNew(g)], today: ["הצטרפו היום", g => (g.first || 0) >= midnight()], active: ["פעילים היום", g => (g.last || 0) >= midnight()],
+  noadd: ["לא הוסיפו מוצר", g => !g.me && !g.added], added: ["הוסיפו מוצר", g => !g.me && g.added > 0], bought: ["סיימו קנייה", g => !g.me && g.trips > 0],
+  back: ["חזרו", g => !g.me && cameBack(g)], once: ["נכנסו רק ביום אחד", g => !g.me && !cameBack(g)], gone: ["לא נכנסו 7 ימים", g => (g.last || 0) < Date.now() - 7 * DAY],
+  chain: ["בחרו סניף", g => !g.me && !!g.chain], installed: ["התקינו", g => !g.me && g.installed], share: ["רשימה משפחתית", g => !g.me && g.use.share > 0], blocked: ["חסומים", g => g.blocked],
+};
+function goUsers(filter) { tab = "users"; store("tab", tab); userFilter = filter; userQuery = ""; render(); scrollTo(0, 0); }
 const isNew = g => !g.me && g.first && g.first > seenAt;
 
 function onUsers(added) {
@@ -421,9 +477,9 @@ const ICONS = {
 };
 function renderNav(gs) {
   const nav = $("nav"); nav.textContent = "";
-  const newN = gs.filter(isNew).length, errN = errors.filter(e => e.t >= Date.now() - DAY).length;
+  const done = doneIds(), newN = gs.filter(isNew).length, errN = errors.filter(e => e.t >= Date.now() - DAY && !done.has(e.id)).length, fbN = feedback.filter(f => !done.has(f.id)).length;
   const pBad = priceState().level === "bad" ? "!" : 0;
-  for (const [k, label, n] of [["home", "סקירה", 0], ["users", "משתמשים", newN], ["prices", "מחירים", pBad], ["feedback", "משוב", feedback.length], ["errors", "תקלות", errN]]) {
+  for (const [k, label, n] of [["home", "סקירה", 0], ["users", "משתמשים", newN], ["prices", "מחירים", pBad], ["feedback", "משוב", fbN], ["errors", "תקלות", errN]]) {
     const b = el("button", k === tab ? "on" : ""); b.type = "button";
     b.innerHTML = ICONS[k]; b.append(el("span", "", label));
     if (n) b.append(el("span", "cnt", n > 99 ? "99+" : n));
@@ -460,77 +516,134 @@ function notifyBox(m) {
   m.append(box);
 }
 
+const NAMES = { search: "חיפוש", catalog: "מסך מוצרים", voice: "הוספה בקול", paste: "הדבקת רשימה", multi: "הוספת כמה מוצרים יחד", basket: "סל קבוע", deals: "הוספה ממבצעים", dealsView: "צפייה במבצעים",
+  history: "הוספה מהיסטוריה", historyView: "צפייה בהיסטוריה", compare: "השוואת סל", whatsapp: "שליחה בוואטסאפ", share: "רשימה משפחתית",
+  barcode: "סריקת ברקוד", productCard: "כרטיס מוצר", productCompare: "השוואת מוצר", nearMe: "הסופרים הקרובים", quick: "\"קונים הרבה\"", start_scan: "קיצור: סריקה",
+  start_deals: "קיצור: מבצעים", start_search: "קיצור: חיפוש", start_share: "שיתוף לאפליקציה", nav: "ניווט לסופר" };
+const dateStr = t => new Intl.DateTimeFormat("en-CA").format(new Date(t));
+const pct = (n, of) => of ? Math.round(n / of * 100) : 0;
+const median = a => { const x = [...a].sort((p, q) => p - q), h = x.length >> 1; return !x.length ? 0 : x.length % 2 ? x[h] : Math.round((x[h - 1] + x[h]) / 2); };
+
+// שורה עם פס ואחוז. go = סינון שנפתח בלשונית המשתמשים
+function shareRow(c, label, n, of, go) {
+  const r = el(go ? "button" : "div", "srow"); if (go) { r.type = "button"; r.onclick = () => goUsers(go); }
+  const num = el("span", "num"); num.append(el("b", "", n), el("small", "", ` ${pct(n, of)}%`));
+  const track = el("span", "track"), fill = el("i"); fill.style.width = pct(n, of) + "%"; track.append(fill);
+  r.append(el("span", "lbl", label), num, track); c.append(r);
+}
+
 function drawHome(m, gs) {
   newBanner(m, gs); notifyBox(m);
-  if (prices) {
-    const st = priceState(), c = el("div", "card");
-    const b = el("button", "pline pstat " + st.level); b.type = "button";
-    b.append(el("i", "big"), el("span", "", st.short), el("em", "", "פרטים ›"));
-    b.style.background = "none"; b.style.padding = "0";
-    b.onclick = () => { tab = "prices"; store("tab", tab); render(); scrollTo(0, 0); };
-    c.append(b); m.append(c);
-  }
-  const now = Date.now(), today = midnight();
-  const since = { today, week: now - 7 * DAY, month: now - 30 * DAY, all: 0 }[range];
+  const now = Date.now(), today = midnight(), done = doneIds();
+  const others = gs.filter(g => !g.me), N = others.length;
+
+  // 1. מה מחכה לך
+  const todo = el("div", "card"), st = priceState();
+  const line = (level, text, more, to) => {
+    const b = el("button", "pline pstat " + level); b.type = "button"; b.append(el("i", "big"), el("span", "", text), el("em", "", more));
+    b.onclick = () => { tab = to; store("tab", tab); render(); scrollTo(0, 0); }; todo.append(b);
+  };
+  if (prices) line(st.level, st.short, "מחירים ›", "prices");
+  const fb = feedback.filter(f => !done.has(f.id)).length, er = errorGroups().filter(g => !g.done && g.t >= now - 7 * DAY);
+  line(fb ? "warn" : "ok", fb === 0 ? "אין משוב שמחכה" : fb === 1 ? "הודעת משוב אחת מחכה" : `${fb} הודעות משוב מחכות`, "משוב ›", "feedback");
+  line(er.length ? "warn" : "ok", er.length === 0 ? "אין תקלות פתוחות מהשבוע" : er.length === 1 ? "תקלה פתוחה אחת מהשבוע" : `${er.length} תקלות פתוחות מהשבוע`, "תקלות ›", "errors");
+  m.append(todo);
+
+  // 2. המספרים לתקופה, מול התקופה הקודמת באותו אורך
   const seg = el("div", "seg");
   for (const [k, label] of [["today", "היום"], ["week", "7 ימים"], ["month", "30 יום"], ["all", "הכול"]]) {
     const b = el("button", k === range ? "on" : "", label); b.type = "button"; b.setAttribute("aria-pressed", k === range);
     b.onclick = () => { range = k; store("range", k); render(); }; seg.append(b);
   }
-  m.append(seg);
-
-  const others = gs.filter(g => !g.me), active = others.filter(g => (g.last || 0) >= since);
-  const otherDocs = docs.filter(d => (d.email || "").toLowerCase() !== myMail && (d.last || 0) >= since);
+  const L = { today: DAY, week: 7 * DAY, month: 30 * DAY }[range], since = { today, week: now - 7 * DAY, month: now - 30 * DAY, all: 0 }[range];
+  const than = { today: "מאתמול בשעה הזאת", week: "מהשבוע הקודם", month: "מהחודש הקודם" }[range];
+  const cmp = (n, was) => { const d = n - was; return d > 0 ? `${d} יותר ${than}` : d < 0 ? `${-d} פחות ${than}` : `כמו ${{ week: "בשבוע הקודם", month: "בחודש הקודם", today: "אתמול בשעה הזאת" }[range]}`; };
   const tiles = el("div", "tiles");
-  const tile = (n, label, sub, hot) => { const t = el("div", "tile" + (hot ? " hot" : "")); t.append(el("span", "", label), el("b", "", n)); if (sub) t.append(el("small", "", sub)); tiles.append(t); };
-  const joinedRange = others.filter(g => (g.first || 0) >= (range === "all" ? 0 : since)).length;
-  const joinedToday = others.filter(g => (g.first || 0) >= today).length;
-  tile(gs.length, "משתמשים", "כולל אותך");
-  tile(joinedToday, "הצטרפו היום", "", joinedToday > 0);
-  tile(range === "all" ? others.length : joinedRange, range === "today" ? "הצטרפו היום" : range === "all" ? "הצטרפו (הכול)" : "הצטרפו בתקופה");
-  tile(others.filter(g => (g.last || 0) >= today).length, "פעילים היום");
-  tile(gs.filter(g => g.installed).length, "התקינו", `${Math.round(gs.filter(g => g.installed).length / Math.max(1, gs.length) * 100)}% מהמשתמשים`);
-  const sum = (list, k) => list.reduce((s, d) => s + (d[k] || 0), 0);
-  tile(sum(otherDocs, "trips"), "קניות שהושלמו");
-  m.append(tiles);
+  const tile = (n, label, sub, up) => { const t = el("div", "tile"); t.append(el("span", "", label), el("b", "", n)); if (sub) t.append(el("small", up ? "" : "dim", sub)); tiles.append(t); };
+  const joined = (a, b) => others.filter(g => (g.first || 0) >= a && (g.first || 0) < b).length;
+  const boughtIn = (a, b) => others.filter(g => g.tripDates.some(d => d > a && d <= b)).length;
+  const j = range === "all" ? N : joined(since, now + 1);
+  tile(j, range === "all" ? "משתמשים" : "הצטרפו", L ? cmp(j, joined(since - L, now - L)) : "", L && j > joined(since - L, now - L));
+  tile(range === "all" ? others.filter(g => g.last >= now - 30 * DAY).length : others.filter(g => (g.last || 0) >= since).length, "פעילים", range === "all" ? "ב-30 הימים האחרונים" : `מתוך ${N}`);
+  const back = range === "all" ? others.filter(cameBack).length : others.filter(g => (g.last || 0) >= since && (g.first || 0) < since).length;
+  tile(back, "חזרו", range === "all" ? `${pct(back, N)}% מהמשתמשים` : "הצטרפו לפני כן");
+  const day = n => dateStr(now - n * DAY), nd = { today: 1, week: 7, month: 30 }[range];
+  const bought = nd ? boughtIn(day(nd), day(0)) : others.filter(g => g.trips).length;
+  tile(bought, "סיימו קנייה", nd > 1 ? cmp(bought, boughtIn(day(nd * 2), day(nd))) : nd ? "" : `${pct(bought, N)}% מהמשתמשים`, nd > 1 && bought > boughtIn(day(nd * 2), day(nd)));
+  m.append(seg, tiles);
 
-  // הצטרפו לאחרונה
-  const recent = others.filter(g => g.first).sort((a, b) => b.first - a.first).slice(0, 6);
-  const rc = card(m, "הצטרפו לאחרונה");
-  if (!recent.length) rc.append(el("p", "empty", "עוד אין משתמשים"));
-  for (const g of recent) rc.append(userRow(g, false));
-  if (others.length > 6) { const b = el("button", "sbtn", "לכל המשתמשים"); b.type = "button"; b.style.alignSelf = "flex-start"; b.onclick = () => { tab = "users"; render(); scrollTo(0, 0); }; rc.append(b); }
+  // 3. מה עשו
+  const c1 = card(m, "מה עשו המשתמשים", `מתוך ${N} משתמשים`);
+  if (!N) c1.append(el("p", "empty", "עוד אין משתמשים"));
+  else {
+    for (const [f, label] of [["chain", "בחרו סניף"], ["added", "הוסיפו מוצר לרשימה"], ["back", "חזרו ביום אחר"], ["bought", "סיימו קנייה"], ["installed", "התקינו במסך הבית"], ["share", "פתחו רשימה משפחתית"], ["noadd", "נכנסו ולא הוסיפו כלום"]])
+      shareRow(c1, label, others.filter(FILTERS[f][1]).length, N, f);
+    c1.append(el("p", "empty", "לחיצה על שורה מראה מי אלה."));
+  }
 
-  // מצטרפים לפי יום – 14 יום
-  const days = [...Array(14)].map((_, i) => { const d = new Date(today); d.setDate(d.getDate() - (13 - i)); return d; });
-  const joined = days.map(d => others.filter(g => g.first && new Date(g.first).toDateString() === d.toDateString()).length);
-  const cols = el("div", "cols"), top = Math.max(1, ...joined);
-  days.forEach((d, i) => {
-    const col = el("div", i === 13 ? "today" : ""), bar = el("i"); bar.style.height = Math.round(joined[i] / top * 70) + "px";
-    col.append(el("span", "", joined[i] || ""), bar, el("small", "", `${d.getDate()}.${d.getMonth() + 1}`)); cols.append(col);
-  });
-  card(m, "מצטרפים לפי יום", "14 ימים, בלעדיך").append(cols);
+  // 4. חזרה לאפליקציה
+  const c2 = card(m, "כמה ימים השתמשו");
+  const dn = g => cameBack(g) ? Math.max(2, g.days || 0) : 1;
+  for (const [label, a, b] of [["יום אחד בלבד", 1, 1], ["2 עד 3 ימים", 2, 3], ["4 עד 9 ימים", 4, 9], ["10 ימים ויותר", 10, Infinity]])
+    shareRow(c2, label, others.filter(g => dn(g) >= a && dn(g) <= b).length, N);
+  const old = others.filter(g => g.first && g.first < now - 7 * DAY), stay = old.filter(g => g.last >= now - 7 * DAY).length;
+  if (old.length) c2.append(el("p", "empty", `מתוך ${old.length} שהצטרפו לפני יותר משבוע, ${stay} (${pct(stay, old.length)}%) נכנסו גם בשבוע האחרון.`));
 
-  bars(m, "הדרך של משתמש", [["נכנסו", active.length], ["בחרו סניף", active.filter(u => u.chain).length], ["הוסיפו מוצר", active.filter(u => u.added).length],
-    ["סיימו קנייה", active.filter(u => u.trips).length], ["התקינו", active.filter(u => u.installed).length]], "פעילים בתקופה, בלעדיך");
-  const old = others.filter(u => u.first && u.first < now - 7 * DAY);
-  card(m, "חוזרים").append(el("p", "empty", old.length
-    ? `${old.filter(u => u.last - u.first >= 7 * DAY).length} מתוך ${old.length} שהצטרפו לפני יותר משבוע חזרו אחרי שבוע ומעלה. ${others.filter(u => (u.days || 0) >= 3).length} השתמשו ב-3 ימים שונים או יותר.`
-    : "עוד אין משתמשים ותיקים מספיק"));
+  // 5. לפי שבוע הצטרפות: האם המצטרפים החדשים נשארים יותר מהקודמים
+  const c3 = card(m, "לפי שבוע ההצטרפות"), tb = el("div", "wk");
+  for (const h of ["הצטרפו", "כמה", "הוסיפו מוצר", "חזרו"]) tb.append(el("span", "h", h));
+  for (let i = 0; i < 6; i++) {
+    const a = today - (i * 7 + 6) * DAY, b = i ? today - (i * 7 - 1) * DAY : now + 1, w = others.filter(g => g.first >= a && g.first < b);
+    const f = t => { const d = new Date(t); return `${d.getDate()}.${d.getMonth() + 1}`; };
+    tb.append(el("b", "", i ? `${f(a)} עד ${f(b - DAY / 2)}` : "השבוע האחרון"), el("span", "", w.length));
+    for (const t of [g => g.added > 0, cameBack]) { const n = w.filter(t).length; tb.append(el("span", "", w.length ? `${n} (${pct(n, w.length)}%)` : "–")); }
+  }
+  c3.append(tb, el("p", "empty", "מי שהצטרף בימים האחרונים עוד לא הספיק לחזור, לכן בשבוע האחרון המספר נמוך יותר."));
 
-  const count = (list, pick) => { const mm = new Map(); for (const d of list) { const v = pick(d); if (v) mm.set(v, (mm.get(v) || 0) + 1); } return [...mm].sort((a, b) => b[1] - a[1]); };
+  // 6. כמה מוצרים מוסיפים
+  const c4 = card(m, "כמה מוצרים הוסיפו");
+  for (const [label, a, b] of [["אף מוצר", 0, 0], ["1 עד 5", 1, 5], ["6 עד 20", 6, 20], ["21 עד 50", 21, 50], ["יותר מ-50", 51, Infinity]])
+    shareRow(c4, label, others.filter(g => (g.added || 0) >= a && (g.added || 0) <= b).length, N);
+  const adders = others.filter(g => g.added > 0), sumAdded = adders.reduce((s, g) => s + g.added, 0);
+  if (adders.length) c4.append(el("p", "empty", `יחד נוספו ${sumAdded.toLocaleString("he-IL")} מוצרים. משתמש טיפוסי שמוסיף הגיע ל-${median(adders.map(g => g.added))}.`));
+
+  // 7. עוד נתונים – סגור
+  const otherDocs = docs.filter(d => (d.email || "").toLowerCase() !== myMail);
   const total = (list, f) => { const o = {}; for (const d of list) for (const [k, n] of Object.entries(d[f] || {})) o[k] = (o[k] || 0) + n; return o; };
-  bars(m, "מוצרים שנוספו הכי הרבה", products.slice(0, 10).map(p => [p.n, p.c]), "אנונימי, כל הזמן");
-  const NAMES = { search: "חיפוש", catalog: "מסך מוצרים", voice: "הוספה בקול", paste: "הדבקת רשימה", basket: "סל קבוע", deals: "הוספה ממבצעים", dealsView: "צפייה במבצעים",
-    history: "הוספה מהיסטוריה", historyView: "צפייה בהיסטוריה", compare: "השוואת סל", whatsapp: "שליחה בוואטסאפ", share: "רשימה משפחתית",
-    barcode: "סריקת ברקוד", productCard: "כרטיס מוצר", productCompare: "השוואת מוצר", nearMe: "הסופרים הקרובים", quick: "\"קונים הרבה\"", start_scan: "קיצור: סריקה",
-    start_deals: "קיצור: מבצעים", start_search: "קיצור: חיפוש", start_share: "שיתוף לאפליקציה", barcodeHit: "ברקוד שנמצא", barcodeMiss: "ברקוד שלא נמצא" };
-  bars(m, "שימוש בתכונות", Object.entries(total(otherDocs, "use")).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, n]) => [NAMES[k] || k, n]), "בלעדיך");
-  bars(m, "רשת שנבחרה", count(otherDocs, d => d.chain), "בלעדיך");
-  bars(m, "ערים", count(otherDocs, d => d.city).slice(0, 10), "בלעדיך");
-  bars(m, "מכשירים", count(otherDocs, d => d.device), "בלעדיך");
-  bars(m, "נכנסו דרך", count(otherDocs, d => d.browser), "בלעדיך");
-  bars(m, "גרסה אצל המשתמשים", count(otherDocs, d => d.version).slice(0, 6), "בלעדיך");
+  const count = (list, pick) => { const mm = new Map(); for (const d of list) { const v = pick(d); if (v) mm.set(v, (mm.get(v) || 0) + 1); } return [...mm].sort((a, b) => b[1] - a[1]); };
+
+  const f1 = fold(m, "h-use", "באילו תכונות משתמשים");
+  const used = Object.keys(NAMES).map(k => [NAMES[k], others.filter(g => g.use[k] > 0).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
+  if (!used.length) f1.append(el("p", "empty", "עוד אין נתונים"));
+  for (const [label, n] of used.slice(0, 15)) shareRow(f1, label, n, N);
+  f1.append(el("p", "empty", "כמה אנשים השתמשו בכל תכונה לפחות פעם אחת."));
+
+  const f2 = fold(m, "h-buy", "מוצרים וקניות");
+  bars(f2, "המוצרים שנוספו הכי הרבה", products.slice(0, 10).map(p => [p.n, p.c]), "אנונימי");
+  const wd = total(otherDocs, "tripDay"), hr = total(otherDocs, "tripHour"), chName = k => ((prices && prices.chains) || []).find(c => c.key === k)?.name || k;
+  bars(f2, "באיזו רשת קנו", Object.entries(total(otherDocs, "tripChain")).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => [chName(k), n]));
+  bars(f2, "באיזה יום קונים", ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"].map((n, i) => [n, wd["d" + i] || 0]));
+  bars(f2, "באיזו שעה קונים", [["בוקר, 6 עד 12", 6, 12], ["צהריים, 12 עד 17", 12, 17], ["ערב, 17 עד 22", 17, 22], ["לילה, 22 עד 6", 22, 30]]
+    .map(([label, from, to]) => [label, Object.entries(hr).reduce((s, [k, n]) => { const h = +k.slice(1), x = h < 6 ? h + 24 : h; return s + (x >= from && x < to ? n : 0); }, 0)]));
+
+  const f3 = fold(m, "h-where", "רשתות וערים");
+  bars(f3, "הרשת שבחרו", count(others, g => g.chain));
+  bars(f3, "ערים", count(others, g => g.city).slice(0, 10));
+
+  const f4 = fold(m, "h-join", "מצטרפים לפי יום", "14 ימים");
+  const days = [...Array(14)].map((_, i) => { const d = new Date(today); d.setDate(d.getDate() - (13 - i)); return d; });
+  const perDay = days.map(d => others.filter(g => g.first && new Date(g.first).toDateString() === d.toDateString()).length);
+  const cols = el("div", "cols"), top = Math.max(1, ...perDay);
+  days.forEach((d, i) => {
+    const col = el("div", i === 13 ? "today" : ""), bar = el("i"); bar.style.height = Math.round(perDay[i] / top * 70) + "px";
+    col.append(el("span", "", perDay[i] || ""), bar, el("small", "", `${d.getDate()}.${d.getMonth() + 1}`)); cols.append(col);
+  });
+  f4.append(cols);
+
+  const f5 = fold(m, "h-dev", "מכשירים וגרסאות");
+  bars(f5, "מכשירים", count(otherDocs, d => d.device));
+  bars(f5, "נכנסו דרך", count(otherDocs, d => d.browser));
+  bars(f5, "גרסה אצל המשתמשים", count(otherDocs, d => d.version).slice(0, 6));
 }
 function card(m, title, note) {
   const c = el("div", "card"), h = el("h3", "", title);
@@ -584,12 +697,11 @@ function drawUsers(m, gs) {
   newBanner(m, gs);
   const q = el("input", "field"); q.type = "search"; q.placeholder = "חיפוש לפי מייל, עיר או רשת"; q.autocomplete = "off"; q.value = userQuery;
   const chips = el("div", "chips");
-  const today = midnight();
-  const F = { all: ["הכול", () => true], new: ["חדשים", isNew], today: ["הצטרפו היום", g => (g.first || 0) >= today], active: ["פעילים היום", g => (g.last || 0) >= today],
-    installed: ["מותקנים", g => g.installed], gone: ["לא חזרו 7 ימים", g => (g.last || 0) < Date.now() - 7 * DAY], blocked: ["חסומים", g => g.blocked] };
+  const F = FILTERS;
   for (const [k, [label, f]] of Object.entries(F)) {
     const b = el("button", k === userFilter ? "on" : "", `${label} ${gs.filter(f).length}`); b.type = "button";
-    b.onclick = () => { userFilter = k; render(); }; chips.append(b);
+    b.onclick = () => { userFilter = k; const x = chips.scrollLeft; render(); const c2 = document.querySelector(".chips"); if (c2) c2.scrollLeft = x; }; chips.append(b);
+    if (k === userFilter) requestAnimationFrame(() => { const w = chips.getBoundingClientRect(), v = b.getBoundingClientRect(); if (v.left < w.left || v.right > w.right) chips.scrollLeft += v.left + v.width / 2 - w.left - w.width / 2; });
   }
   const sort = el("div", "seg");
   for (const [k, label] of [["last", "נכנסו לאחרונה"], ["first", "הצטרפו לאחרונה"], ["visits", "הכי פעילים"]]) {
@@ -609,16 +721,26 @@ function drawUsers(m, gs) {
   m.append(q, chips, sort, c);
 }
 function drawFeedback(m) {
-  const c = card(m, "משוב ממשתמשים", feedback.length ? `${feedback.length}` : "");
-  if (!feedback.length) return c.append(el("p", "empty", "אין משוב פתוח 👌"));
+  const done = doneIds(), open = feedback.filter(f => !done.has(f.id)), closed = feedback.filter(f => done.has(f.id));
   const KL = { idea: "רעיון", bug: "תקלה", price: "מחיר שגוי", a11y: "נגישות", other: "אחר" };
-  for (const f of feedback) {
-    const r = el("div", "u"), t = el("span", "t");
-    t.append(el("span", "msg", f.text), el("span", "", [KL[f.kind] || f.kind, ago(f.t), f.email, f.branch, f.version ? `גרסה ${f.version}` : ""].filter(Boolean).join(" · ")));
-    const b = el("button", "sbtn", "טופל"); b.type = "button";
-    b.onclick = async () => { b.disabled = true; try { await src.delFeedback(f.id); if (DEMO) { feedback = feedback.filter(x => x !== f); render(); } } catch { b.disabled = false; toast("לא נמחק"); } };
-    r.append(t, b); c.append(r);
-  }
+  const row = (c, f, isDone) => {
+    const r = el("div", "item"), acts = el("div", "acts");
+    r.append(el("span", "k", KL[f.kind] || f.kind || "משוב"), el("p", "msg", f.text), el("span", "meta", [ago(f.t), f.email, f.branch, f.version ? `גרסה ${f.version}` : ""].filter(Boolean).join(" · ")));
+    if (isDone) acts.append(btn("החזרה לרשימה", () => setDone([f.id], false)), delBtn(async () => { await src.delFeedback(f.id); if (DEMO) feedback = feedback.filter(x => x !== f); }));
+    else {
+      if (f.email) {
+        const a = el("a", "sbtn main", "השב במייל");
+        a.href = `mailto:${encodeURIComponent(f.email).replace("%40", "@")}?subject=${encodeURIComponent("המשוב שלך על SmartSal")}&body=${encodeURIComponent(`היי,\nתודה שכתבת לנו:\n"${f.text}"\n\n`)}`;
+        acts.append(a);
+      }
+      acts.append(btn("טופל", () => setDone([f.id], true)));
+    }
+    r.append(acts); c.append(r);
+  };
+  const c = card(m, "משוב שמחכה", open.length ? `${open.length}` : "");
+  if (!open.length) c.append(el("p", "empty", "אין משוב שמחכה לטיפול."));
+  for (const f of open) row(c, f, false);
+  if (closed.length) { const d = fold(m, "f-done", "טופלו", `${closed.length}`); for (const f of closed) row(d, f, true); }
 }
 /* ===== עדכון מחירים ===== */
 async function loadPrices() {
@@ -765,25 +887,47 @@ function drawPrices(m) {
   f.append(el("p", "empty", "מחירון חדש יורד רק כשהרשת פרסמה קובץ חדש לסניף. בלילה ובשבת רגיל לראות כאן מספר נמוך."));
 }
 
-function drawErrors(m) {
-  // תקלות זהות מקובצות: כמה פעמים, אצל כמה אנשים, מתי לאחרונה
-  const by = new Map();
+// תקלות זהות מקובצות: כמה פעמים, אצל כמה אנשים, מתי לאחרונה. "טופלה" = כל הדיווחים שלה סומנו; דיווח חדש מחזיר אותה לרשימה
+function errorGroups() {
+  const by = new Map(), done = doneIds();
   for (const e of errors) {
-    const k = (e.msg || "") + "|" + (e.where || ""), g = by.get(k);
-    if (!g) by.set(k, { ...e, n: 1, ids: [e.id], who: new Set([e.email].filter(Boolean)), versions: new Set([e.version].filter(Boolean)) });
-    else { g.n++; g.ids.push(e.id); if (e.email) g.who.add(e.email); if (e.version) g.versions.add(e.version); }
+    const k = (e.msg || "") + "|" + (e.where || "") + "|" + done.has(e.id), g = by.get(k);
+    if (!g) by.set(k, { ...e, done: done.has(e.id), n: 1, ids: [e.id], who: new Set([e.email].filter(Boolean)), versions: new Set([e.version].filter(Boolean)) });
+    else { g.n++; g.ids.push(e.id); g.t = Math.max(g.t || 0, e.t || 0); if (e.email) g.who.add(e.email); if (e.version) g.versions.add(e.version); }
   }
-  const c = card(m, "תקלות אחרונות", errors.length ? `${errors.length} דיווחים, ${by.size} סוגים` : "");
-  if (!by.size) return c.append(el("p", "empty", "אין תקלות 👌"));
-  for (const g of by.values()) {
-    const r = el("div", "u"), t = el("span", "t");
-    t.append(el("span", "code", g.msg || "(בלי הודעה)"));
-    if (g.where) t.append(el("span", "code", g.where));
-    t.append(el("span", "", [g.n > 1 ? `${g.n} פעמים` : "", g.who.size ? `${g.who.size === 1 ? [...g.who][0] : g.who.size + " אנשים"}` : "", `אחרונה ${ago(g.t)}`, g.versions.size ? `גרסה ${[...g.versions].join(", ")}` : ""].filter(Boolean).join(" · ")));
-    const b = el("button", "sbtn", "טופל"); b.type = "button";
-    b.onclick = async () => { b.disabled = true; try { for (const id of g.ids) await src.delError(id); if (DEMO) { errors = errors.filter(e => !g.ids.includes(e.id)); render(); } } catch { b.disabled = false; toast("לא נמחק"); } };
-    r.append(t, b); c.append(r);
-  }
+  return [...by.values()];
+}
+const verNum = v => String(v || "").split(".").reduce((n, x) => n * 1000 + (+x || 0), 0);
+function errorTitle(msg) {
+  const t = msg || "";
+  if (/failed to fetch|networkerror|load failed|network|timeout|offline/i.test(t)) return "בעיית אינטרנט אצל המשתמש";
+  if (/^script error/i.test(t)) return "תקלה שהדפדפן לא מסר עליה פרטים";
+  if (/quota|storage/i.test(t)) return "אין מקום פנוי בזיכרון של הדפדפן";
+  if (/permission|insufficient/i.test(t)) return "פעולה שלא הורשתה במסד הנתונים";
+  if (/undefined|null|is not|cannot|can't|reference|syntax|unexpected/i.test(t)) return "תקלה בקוד של האפליקציה";
+  return "תקלה באפליקציה";
+}
+function drawErrors(m) {
+  const gs = errorGroups().sort((a, b) => b.t - a.t), open = gs.filter(g => !g.done), closed = gs.filter(g => g.done);
+  const latest = [...docs, ...errors].map(d => d.version).filter(Boolean).sort((a, b) => verNum(b) - verNum(a))[0];
+  const row = (c, g) => {
+    const r = el("div", "item"), acts = el("div", "acts"), still = latest && g.versions.has(latest);
+    r.append(el("p", "msg", errorTitle(g.msg)));
+    r.append(el("span", "meta", [g.who.size ? (g.who.size === 1 ? "משתמש אחד" : `${g.who.size} משתמשים`) : "", g.n > 1 ? `${g.n} פעמים` : "פעם אחת", `לאחרונה ${ago(g.t)}`].filter(Boolean).join(" · ")));
+    if (latest && g.versions.size) r.append(el("span", still ? "st bad" : "st", still ? `דווחה גם בגרסה האחרונה (${latest})` : `לא דווחה בגרסה האחרונה (${latest})`));
+    const d = el("details", "tech"), key = "e|" + g.msg + "|" + g.where + "|" + g.done; d.open = openFolds.has(key); d.ontoggle = () => d.open ? openFolds.add(key) : openFolds.delete(key);
+    d.append(el("summary", "", "פרטים טכניים"), el("span", "code", g.msg || "(בלי הודעה)"));
+    if (g.where) d.append(el("span", "code", g.where));
+    d.append(el("span", "meta", [g.versions.size ? `גרסאות: ${[...g.versions].join(", ")}` : "", [...g.who].join(", ")].filter(Boolean).join(" · ")));
+    r.append(d);
+    if (g.done) acts.append(btn("החזרה לרשימה", () => setDone(g.ids, false)), delBtn(async () => { for (const id of g.ids) await src.delError(id); if (DEMO) errors = errors.filter(e => !g.ids.includes(e.id)); }));
+    else acts.append(btn("טופל", () => setDone(g.ids, true)));
+    r.append(acts); c.append(r);
+  };
+  const c = card(m, "תקלות פתוחות", open.length ? `${open.length}` : "");
+  if (!open.length) c.append(el("p", "empty", "אין תקלות פתוחות."));
+  for (const g of open) row(c, g);
+  if (closed.length) { const d = fold(m, "e-done", "טופלו", `${closed.length}`); for (const g of closed) row(d, g); }
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { render(); if (me && !DEMO) loadPrices(); } });
 setInterval(() => { if (document.visibilityState === "visible" && ["home", "prices"].includes(tab)) render(); }, 60000);
@@ -800,7 +944,8 @@ function startDemo() {
   docs = names.map((n, i) => {
     const first = now - rnd(14) * DAY - rnd(20) * HOUR - (i < 2 ? 0 : HOUR), c = ch[rnd(5)];
     return { uid: "u" + i, email: `${n}@example.com`, first, last: Math.min(now, first + rnd(6) * DAY), device: dev[rnd(5)], browser: br[rnd(5)], chain: c[0], city: c[1],
-      visits: 1 + rnd(9), days: 1 + rnd(5), added: rnd(30), trips: rnd(4), installed: rnd(3) === 0, version: ["4.46", "4.45", "4.44"][rnd(3)], use: { search: rnd(20), deals: rnd(8), compare: rnd(4) } };
+      visits: 1 + rnd(9), days: 1 + rnd(5), added: rnd(30), trips: rnd(4), installed: rnd(3) === 0, version: ["4.46", "4.45", "4.44"][rnd(3)], use: { search: rnd(20), deals: rnd(8), compare: rnd(4), share: rnd(2), barcode: rnd(3) },
+      tripDates: [...Array(rnd(4))].map(() => dateStr(now - rnd(14) * DAY)), tripDay: { ["d" + rnd(7)]: 1 + rnd(3) }, tripHour: { ["h" + (8 + rnd(13))]: 1 + rnd(3) }, tripChain: { [["ramilevy", "shufersal", "victory"][rnd(3)]]: 1 + rnd(2) } };
   });
   docs.push({ uid: ADMIN_UIDS[0], email: myMail, first: now - 20 * DAY, last: now, device: "אייפון", browser: "מסך הבית", installed: true, visits: 90, days: 18 });
   seenAt = now - 3 * HOUR;

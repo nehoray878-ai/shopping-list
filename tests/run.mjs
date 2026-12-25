@@ -158,6 +158,19 @@ test("נפתח בסופר בלי אינטרנט", async ({ phone }) => {
   } finally { await s.stop().catch(() => {}); }
 });
 
+test("אפליקציית הניהול: כל הלשוניות, ומספרים שתואמים לרשימות", async ({ phone }) => {
+  const p = await phone({}, { url: server.url.replace(/\/?$/, "/admin/index.html?demo") });
+  await p.until(`typeof docs!=="undefined" && docs.length && document.querySelector(".srow")`, "הסקירה נפתחה");
+  const bad = await p.js(`(()=>{const bad=[];
+    for(const t of ["home","users","prices","feedback","errors"]){tab=t;render();if(!document.querySelector("main .card"))bad.push("לשונית ריקה: "+t);if(document.documentElement.scrollWidth>innerWidth)bad.push("גולש הצידה: "+t)}
+    tab="home";render();const n=document.querySelectorAll("button.srow").length;if(n<7)bad.push("חסרות שורות בסקירה");
+    for(let i=0;i<n;i++){tab="home";render();const b=document.querySelectorAll("button.srow")[i],want=+b.querySelector(".num b").textContent,name=b.textContent;b.click();const got=document.querySelectorAll("main .u").length;if(got!==want)bad.push(name+": ברשימה "+got)}
+    return bad})()`);
+  ok(!bad.length, bad.join(" | "));
+  await p.js(`setDone([feedback[0].id],true)`); eq(await p.js(`(tab="feedback",render(),document.querySelectorAll("a.sbtn.main").length)`), 0, "משוב שטופל יצא מהרשימה");
+  await p.js(`setDone([feedback[0].id],false)`); eq(await p.js(`(render(),document.querySelectorAll("a.sbtn.main").length)`), 1, "משוב הוחזר לרשימה");
+});
+
 test("התאמת מוצרים: מה נבחר לכל מילה ובכל רשת", async ({ phone }) => {
   const p = await phone(USER); await p.ready();
   const now = await p.js(`(async()=>{
