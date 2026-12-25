@@ -108,10 +108,35 @@ main { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; max
 .prow:first-of-type { border-top: 0; }
 .prow b { font-weight: 500; flex: 1; min-width: 0; }
 .prow span { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.prow .x { color: var(--danger); font-weight: 600; }
-.prow .l { white-space: normal; flex: 2; }
-.prow .w { color: var(--on-gold-soft); background: var(--gold-soft); border-radius: 6px; padding: 0 6px; }
-.tile.bad b { color: var(--danger); }
+.prow span { overflow-wrap: anywhere; }
+.ptodo { margin: 4px 0 0; padding: 10px 12px; border-radius: var(--r-sm); background: var(--gold-soft); color: var(--on-gold-soft); font-size: .9rem; }
+.ptodo b { font-weight: 600; }
+.ptimes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.ptimes div { display: flex; flex-direction: column; }
+.ptimes span { color: var(--muted); font-size: .8rem; }
+.ptimes b { font-weight: 600; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.pch { display: grid; grid-template-columns: 1fr auto; column-gap: 10px; row-gap: 5px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--line); }
+.pch:first-of-type { border-top: 0; }
+.pch b { font-weight: 500; font-size: .93rem; }
+.pch .num { font-weight: 600; font-size: .93rem; font-variant-numeric: tabular-nums; color: var(--ok); }
+.pch .track { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--sunk); overflow: hidden; }
+.pch .track i { display: block; height: 100%; border-radius: 3px; background: var(--ok); }
+.pch small { grid-column: 1 / -1; color: var(--muted); font-size: .8rem; }
+.pch.part .num { color: var(--fg); }
+.pch.bad .num { color: var(--danger); }
+.pch.bad .track i { background: var(--danger); }
+.pgrid { display: grid; gap: 6px; align-items: center; text-align: center; font-size: .84rem; }
+.pgrid b { font-weight: 500; text-align: start; padding-inline-end: 8px; }
+.pgrid .h { color: var(--muted); font-size: .76rem; font-variant-numeric: tabular-nums; }
+.pgrid i { font-style: normal; font-weight: 700; height: 32px; display: grid; place-items: center; border-radius: 9px; background: var(--sunk); color: var(--muted); }
+.pgrid .y { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+.pgrid .n { background: color-mix(in srgb, var(--danger) 13%, transparent); color: var(--danger); }
+.pgrid .w { background: var(--gold-soft); color: var(--on-gold-soft); }
+.fold summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; min-height: 28px; font-size: .95rem; font-weight: 600; }
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary small { font-weight: 400; color: var(--muted); font-size: .78rem; }
+.fold summary::after { content: "‹"; margin-inline-start: auto; color: var(--muted); font-size: 1.2rem; }
+.fold[open] summary::after { transform: rotate(-90deg); }
 
 /* שורת משתמש */
 .u { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
@@ -619,30 +644,49 @@ function slots(from, to) {
     for (const h of hours) { const t = new Date(d).setHours(h, 0, 0, 0); if (t > from && t <= to) out.push(t); }
   return out;
 }
+// האם הרשת התעדכנה בעדכון האחרון. כמה סניפים בודדים שנכשלו (עד 10%) לא הופכים את הרשת לבעייתית
+const missing = c => (c.fail || 0) + (c.locked || 0);
+const noList = c => !c.down && !c.n && c.branches > 0;        // רשימת הסניפים לא ירדה: נשארו הסניפים והמחירים הקודמים
+const chainBad = c => !!(c.down || noList(c) || missing(c) > (c.n || 0) * .1);
+// מתי הרשת התעדכנה לאחרונה, לפי העדכונים השמורים (30 האחרונים)
+function lastGood(key) {
+  const runs = prices.runs || [];
+  for (let i = runs.length - 1; i >= 0; i--) if (!(runs[i].down || []).includes(key)) return ("מ" + when(runs[i].end * 1000)).replace(/^מ(?=\d)/, "מ-");
+  return runs.length ? `מלפני ${when(runs[0].end * 1000)}` : "מהעדכון הקודם";
+}
 function priceState() {
   if (!prices) return { level: pricesErr ? "bad" : "", short: "", title: "", sub: "" };
   const now = Date.now(), end = prices.end * 1000;
   const missed = slots(end, now);                       // עדכונים שהיו אמורים להתחיל אחרי שהאחרון הסתיים
   const next = slots(now, now + 2 * DAY)[0];
   const base = { end, next };
-  const nDown = (prices.down || []).length, nCh = (prices.chains || []).length;
+  const chains = prices.chains || [], nDown = (prices.down || []).length, nCh = chains.length;
+  const lastOk = [...(prices.runs || [])].reverse().find(r => (r.down || []).length <= nCh / 2);
   if (!missed.length && nCh && nDown > nCh / 2)
-    return { ...base, level: "bad", short: `העדכון של ${when(end)} לא הוריד מחירים`,
-      title: "העדכון האחרון לא הוריד מחירים חדשים",
-      sub: `ב${when(end)} ${nDown === nCh ? "כל הרשתות" : nDown + " מתוך " + nCh + " רשתות"} לא היו זמינות – כנראה לא היה אינטרנט במחשב. באתר נשארו המחירים מהעדכון הקודם.` };
+    return { ...base, end: lastOk ? lastOk.end * 1000 : end, level: "bad", short: "העדכון האחרון לא הצליח", title: "העדכון האחרון לא הצליח",
+      sub: "כנראה לא היה אינטרנט במחשב. באתר נשארו המחירים הקודמים.", todo: "לבדוק שהמחשב מחובר לאינטרנט." };
   if (!missed.length) {
-    const warn = prices.fail > 100 || (prices.down || []).length || prices.locked || (prices.chains || []).some(c => !c.down && !c.n && c.branches > 0);
-    return { ...base, level: warn ? "warn" : "ok", short: `המחירים מעודכנים · ${when(end)}`,
-      title: "המחירים מעודכנים", sub: `העדכון האחרון הסתיים ${when(end)}` + (warn ? ". יש רשתות שלא עודכנו – פרטים למטה" : "") };
+    const nBad = chains.filter(chainBad).length;
+    return nBad
+      ? { ...base, level: "warn", short: `${nCh - nBad} מתוך ${nCh} רשתות מעודכנות`, title: `${nCh - nBad} מתוך ${nCh} רשתות מעודכנות`,
+          sub: "בשאר מוצגים המחירים הקודמים. אין מה לעשות, העדכון הבא ינסה אותן שוב." }
+      : { ...base, level: "ok", short: "כל המחירים מעודכנים", title: "כל המחירים מעודכנים", sub: "" };
   }
   const last = missed[missed.length - 1];
   if (missed.length === 1 && now - last < 2 * HOUR)
-    return { ...base, level: "warn", short: `העדכון של ${hhmm(last)} עוד רץ · המחירים מ${when(end)}`,
-      title: `העדכון של ${hhmm(last)} עוד לא הסתיים`, sub: `בדרך כלל לוקח 5–10 דקות. עד אז באתר המחירים מ${when(end)}.` };
-  const hrs = Math.floor((now - end) / HOUR);
-  return { ...base, level: "bad", short: `המחירים לא התעדכנו ${hrs} שעות`,
-    title: `המחירים לא התעדכנו מאז ${when(end)}`,
-    sub: `${missed.length === 1 ? "העדכון של " + hhmm(last) + " לא הגיע" : missed.length + " עדכונים לא הגיעו (" + missed.slice(-3).map(hhmm).join(", ") + ")"}. כנראה המחשב כבוי, במצב שינה או בלי אינטרנט.` };
+    return { ...base, level: "warn", short: `ממתין לעדכון של ${hhmm(last)}`, title: `ממתין לעדכון של ${hhmm(last)}`,
+      sub: "הוא עוד לא הגיע לאתר. בדרך כלל זה לוקח עד 20 דקות, כשהמחשב פתוח." };
+  return { ...base, level: "bad", short: "המחירים לא מתעדכנים", title: "המחירים לא מתעדכנים",
+    sub: `${missed.length === 1 ? "עדכון אחד לא הגיע" : missed.length + " עדכונים לא הגיעו"}. כנראה המחשב סגור, ישן או בלי אינטרנט.`,
+    todo: "לפתוח את המחשב ולחבר אותו לחשמל ולאינטרנט." };
+}
+const openFolds = new Set();   // המסך מצויר מחדש כל דקה – מה שנפתח נשאר פתוח
+function fold(m, key, title, note) {
+  const d = el("details", "card fold"), s = el("summary", "", title);
+  if (note) s.append(el("small", "", note));
+  d.append(s); d.open = openFolds.has(key);
+  d.ontoggle = () => d.open ? openFolds.add(key) : openFolds.delete(key);
+  m.append(d); return d;
 }
 function drawPrices(m) {
   if (!prices) {
@@ -651,56 +695,74 @@ function drawPrices(m) {
       : "טוען…"));
     return;
   }
+  // 1. מה המצב
   const st = priceState();
   const hero = el("div", "card"), row = el("div", "pstat " + st.level), txt = el("div");
-  txt.append(el("b", "", st.title), el("span", "", st.sub));
-  if (st.next) txt.append(el("span", "", `העדכון הבא: ${when(st.next)}`));
-  row.append(el("i", "big"), txt); hero.append(row); m.append(hero);
+  txt.append(el("b", "", st.title)); if (st.sub) txt.append(el("span", "", st.sub));
+  row.append(el("i", "big"), txt); hero.append(row);
+  if (st.todo) { const t = el("p", "ptodo"); t.append(el("b", "", "מה לעשות: "), st.todo); hero.append(t); }
+  const times = el("div", "ptimes");
+  const time = (label, v) => { const d = el("div"); d.append(el("span", "", label), el("b", "", v)); times.append(d); };
+  time("המחירים באתר מ:", when(st.end)); if (st.next) time("העדכון הבא", st.next >= midnight() + DAY ? `מחר ${hhmm(st.next)}` : when(st.next));
+  hero.append(times); m.append(hero);
 
-  const tiles = el("div", "tiles");
-  const tile = (n, label, sub, bad) => { const t = el("div", "tile" + (bad ? " bad" : "")); t.append(el("span", "", label), el("b", "", n)); if (sub) t.append(el("small", "", sub)); tiles.append(t); };
-  const down = prices.down || [];
-  tile(prices.ok.toLocaleString("he-IL"), "מחירונים חדשים", `השאר בלי שינוי (מתוך ${prices.branches.toLocaleString("he-IL")})`);
-  tile(prices.fail, "סניפים נכשלו", prices.fail ? "נשארו המחירים הקודמים" : "", prices.fail > 100);
-  tile(down.length, "רשתות לא זמינות", "", down.length > 0);
-  tile(dur(prices.end - prices.start), "משך העדכון");
-  tile((prices.images || 0).toLocaleString("he-IL"), "תמונות נוספות");
-  tile((prices.locked || 0).toLocaleString("he-IL"), "קבצים נעולים", prices.locked ? "אצל ספק המחירים – נשארו המחירים הקודמים" : "", prices.locked > 0);
-  m.append(tiles);
+  const chains = prices.chains || [];
+  // 2. האם כל עדכון הגיע: שורה לכל יום, עמודה לכל שעה
+  const hours = prices.schedule || [7, 10, 13, 16, 20], now = Date.now(), runs = prices.runs || [];
+  const gc = card(m, "העדכונים בימים האחרונים"), g = el("div", "pgrid");
+  g.style.gridTemplateColumns = `auto repeat(${hours.length}, 1fr)`;
+  g.append(el("span")); for (const h of hours) g.append(el("span", "h", `${h}:00`));
+  const first = runs.length ? runs[0].end * 1000 : now;
+  for (let i = 0; i < 4; i++) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    g.append(el("b", "", i === 0 ? "היום" : i === 1 ? "אתמול" : `${d.getDate()}.${d.getMonth() + 1}`));
+    hours.forEach((h, k) => {
+      const from = new Date(d).setHours(h, 0, 0, 0);
+      const to = k + 1 < hours.length ? new Date(d).setHours(hours[k + 1], 0, 0, 0) : new Date(from + DAY).setHours(hours[0], 0, 0, 0);
+      const got = runs.some(r => r.end * 1000 >= from && r.end * 1000 < to && (r.down || []).length <= chains.length / 2);
+      const s = got ? ["y", "✓", "הגיע"] : from > now ? ["", "·", "עוד לא הגיע הזמן"] : to > now ? ["w", "…", "ממתין"] : to <= first ? ["", "·", "אין נתונים"] : ["n", "✕", "לא הגיע"];
+      const e = el("i", s[0], s[1]); e.setAttribute("role", "img"); e.setAttribute("aria-label", `${h}:00 ${s[2]}`); g.append(e);
+    });
+  }
+  gc.append(g, el("p", "empty", "✓ הגיע לאתר · ✕ לא הגיע · … ממתין"), el("p", "empty", "✕ קורה בדרך כלל כשהמחשב סגור או ישן בשעת העדכון."));
 
-  // לפי רשת – בעיות קודם. noList = רשימת הסניפים של הרשת לא ירדה (למשל נעולה אצל הספק): נשארו הסניפים והמחירים הקודמים
-  const noList = c => !c.down && !c.n && c.branches > 0;
-  const ch = [...(prices.chains || [])].sort((a, b) => ((b.down || noList(b)) ? 1 : 0) - ((a.down || noList(a)) ? 1 : 0) || ((b.fail || 0) + (b.locked || 0)) - ((a.fail || 0) + (a.locked || 0)));
-  const bad = ch.filter(c => c.down || noList(c) || c.fail || c.locked).length;
-  const cc = card(m, "לפי רשת", bad ? `${bad} עם בעיות` : "הכול תקין");
-  for (const c of ch) {
-    const r = el("div", "prow");
-    r.append(el("b", "", c.name));
-    if (c.down) r.append(el("span", "x l", "האתר של הרשת לא זמין – נשארו המחירים הקודמים"));
-    else if (noList(c)) r.append(el("span", "x l", `רשימת הסניפים נעולה אצל הספק – ${c.branches} סניפים, המחירים הקודמים`));
-    else {
-      if (c.prevList) r.append(el("span", "w", "רשימת סניפים קודמת"));
-      if (c.locked) r.append(el("span", "x", `${c.locked} נעולים`));
-      if (c.fail) r.append(el("span", "x", `${c.fail} נכשלו`));
-      if (c.old) r.append(el("span", "w", `${c.old} בלי קובץ חדש`));
-      r.append(el("span", "", c.ok ? `${c.ok} חדשים מתוך ${c.n}` : c.locked || c.fail ? `מתוך ${c.n}` : `${c.n} סניפים, בלי שינוי`));
+  // 3. כל רשת: כמה סניפים התעדכנו מתוך כמה בעדכון האחרון. בעיות קודם.
+  // "התעדכן" = המחירון של הסניף נבדק והוא האחרון שהרשת פרסמה (גם אם לא השתנה)
+  const total = c => c.down || noList(c) ? c.branches : c.n;
+  const good = c => c.down || noList(c) ? 0 : Math.max(0, c.n - missing(c) - (c.old || 0));
+  if (chains.length) {
+    const list = [...chains].sort((a, b) => chainBad(b) - chainBad(a) || good(a) / (total(a) || 1) - good(b) / (total(b) || 1));
+    const c0 = card(m, "סניפים שהתעדכנו", `בעדכון האחרון, ${when(prices.end * 1000)}`);
+    for (const c of list) {
+      const n = total(c), g = good(c), r = el("div", "pch" + (chainBad(c) ? " bad" : g < n ? " part" : ""));
+      const num = el("span", "num"); num.append(el("bdi", "", `${g}/${n}`));
+      r.append(el("b", "", c.name), num);
+      const bar = el("div", "track"), fill = el("i"); fill.style.width = (n ? g / n * 100 : 0) + "%"; bar.append(fill); r.append(bar);
+      const why = [];
+      if (c.down) why.push(`לא התקבלו מחירים מהרשת. המחירים ${lastGood(c.key)}`);
+      else if (noList(c)) why.push("לא התקבלה רשימת הסניפים. המחירים מהעדכון הקודם");
+      else {
+        if (missing(c)) why.push(missing(c) === 1 ? "סניף אחד נכשל" : `${missing(c)} סניפים נכשלו`);
+        if (c.old) why.push(c.old === 1 ? "לסניף אחד אין מחירון חדש מהרשת" : `ל-${c.old} סניפים אין מחירון חדש מהרשת`);
+      }
+      if (why.length && (prices.down || []).length <= chains.length / 2) r.append(el("small", "", why.join(" · ")));
+      c0.append(r);
     }
-    cc.append(r);
   }
 
-  // עדכונים אחרונים
-  const runs = [...(prices.runs || [])].reverse();
-  const rc = card(m, "עדכונים אחרונים", `${runs.length} אחרונים`);
-  for (const r0 of runs) {
-    const r = el("div", "prow"), long = r0.end - r0.start > 3600;
-    r.append(el("b", "", when(r0.end * 1000)));
-    if ((r0.down || []).length) r.append(el("span", "x", `${r0.down.length} רשתות לא זמינות`));
-    if (r0.locked) r.append(el("span", "x", `${r0.locked} נעולים`));
-    if (r0.fail) r.append(el("span", r0.fail > 100 ? "x" : "", `${r0.fail} נכשלו`));
-    r.append(el("span", long ? "w" : "", dur(r0.end - r0.start)));
-    rc.append(r);
-  }
-  m.append(el("p", "empty", "\"רשימת סניפים קודמת\" = הספק לא פרסם את רשימת הסניפים, אז המחירים ירדו לפי הרשימה מהפעם הקודמת. כשהרשימה חוזרת, העדכון חוזר אליה לבד. \"נעולים\" = קובץ המחירים הגיע מוצפן מאתר הספק (מאז 19.12, כנראה מתקפת כופרה אצלו) – מדלגים עליו ונשארים המחירים הקודמים. \"מחירון חדש\" = הרשת פרסמה לסניף קובץ מחירים חדש מאז העדכון הקודם. סניף בלי קובץ חדש שומר את המחירים שכבר יש (בשבת ובלילה זה רגיל). הנתונים נכתבים בסוף כל עדכון מחירים במחשב הביתי. אם המחשב כבוי או ישן, העדכון לא רץ – והלוח יראה את זה כאן באדום."));
+  // 4. סגור כברירת מחדל: פרטים טכניים
+  const f = fold(m, "more", "פרטים טכניים", "על העדכון האחרון"), num = n => (n || 0).toLocaleString("he-IL");
+  const line = (label, v) => { const r = el("div", "prow"); r.append(el("b", "", label), el("span", "", v)); f.append(r); };
+  line("סניפים באפליקציה", num(prices.branches));
+  line("סניפים שקיבלו מחירון חדש", num(prices.ok));
+  line("סניפים שההורדה שלהם נכשלה", num(prices.fail));
+  if (prices.locked) line("קבצים נעולים אצל הספק", num(prices.locked));
+  const old = chains.reduce((n, c) => n + (c.old || 0), 0), pl = chains.filter(c => c.prevList).map(c => c.name);
+  if (old) line("סניפים שהרשת לא פרסמה להם קובץ", num(old));
+  if (pl.length) line("לפי רשימת הסניפים הקודמת", pl.join(", "));
+  line("משך העדכון", dur(prices.end - prices.start));
+  line("תמונות נוספות", num(prices.images));
+  f.append(el("p", "empty", "מחירון חדש יורד רק כשהרשת פרסמה קובץ חדש לסניף. בלילה ובשבת רגיל לראות כאן מספר נמוך."));
 }
 
 function drawErrors(m) {
