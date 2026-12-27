@@ -19,7 +19,17 @@ if git -C app/data fetch -q --depth=1 origin data 2>/dev/null && [ ! -f app/data
   git -C app/data checkout -q FETCH_HEAD -- .
 fi
 
-/usr/bin/python3 scripts/update_catalog.py "$@" | { grep -v "^ *[a-z]*: [0-9]*/[0-9]*$"; true; }
+# קוד 75 = המחשב נרדם באמצע ההורדות: מתחילים מחדש כשהוא ער (עד 10 פעמים, ואז מסיימים עם מה שיש)
+for n in 1 2 3 4 5 6 7 8 9 10 11; do
+  [ "$n" = 11 ] && export UPDATE_NO_RESTART=1
+  set +e
+  /usr/bin/python3 scripts/update_catalog.py "$@" | { grep -v "^ *[a-z]*: [0-9]*/[0-9]*$"; true; }
+  code=${PIPESTATUS[0]}
+  set -e
+  [ "$code" = 75 ] || break
+  export UPDATE_RESTARTED=1
+done
+[ "$code" = 0 ] || exit "$code"
 
 cd app/data
 mkdir -p .github/workflows

@@ -87,6 +87,44 @@ def load(path, default=None):
         return default
 
 
+# ---------- 0. המחשב נרדם באמצע ----------
+# אחרי שינה הכניסה לאתרי הרשתות והקישורים לקבצים כבר פגו, והעדכון היה ממשיך איתם שעות ונכשל.
+# לכן: אם המחשב ישן באמצע ההורדות – שומרים מה שירד, יוצאים בקוד RESTART, ו-update_and_publish.sh מתחיל מחדש עם קישורים טריים
+RESTART = 75
+SLEPT_MAX = 300           # כמה שניות שינה (במצטבר) עד שמתחילים מחדש
+
+
+def slept_since(wall0, mono0):
+    """כמה שניות המחשב ישן מאז. השעון הרגיל ממשיך בשינה, והשעון המונוטוני עוצר"""
+    return (time.time() - wall0) - (time.monotonic() - mono0)
+
+
+def wait_awake(need=60, step=5):
+    """מחכים שהמחשב יהיה ער דקה ברצף (בלילה הוא מתעורר לשתי שניות בכל רבע שעה, וזה לא מספיק להורדה)"""
+    awake, w, m = 0, time.time(), time.monotonic()
+    while awake < need:
+        time.sleep(step)
+        awake = awake + step if slept_since(w, m) < step else 0
+        w, m = time.time(), time.monotonic()
+
+
+def watch_sleep(state, state_path, stop, step=5):
+    """רץ ברקע בזמן ההורדות"""
+    w, m = time.time(), time.monotonic()
+    while not stop.wait(step):
+        slept = slept_since(w, m)
+        if slept < SLEPT_MAX:
+            continue
+        log(f"המחשב ישן {slept / 60:.0f} דקות באמצע העדכון – מתחילים מחדש עם קישורים טריים (מה שכבר ירד נשמר)")
+        for _ in range(5):
+            try:
+                dump(state_path, dict(state))
+                break
+            except RuntimeError:           # ההורדות עוד כותבות לאותו מילון
+                time.sleep(0.2)
+        os._exit(RESTART)
+
+
 # ---------- 1. רמי לוי אונליין: שמות, מחלקות ותמונות ----------
 def fetch_online():
     products, offset, total = {}, 0, None
@@ -276,9 +314,11 @@ def refresh_store(src, chain, store, files, state, today):
         if abs(changes[c][0] - items[c][1]) < 0.01:
             del changes[c]                     # חזר למחיר הקודם
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(gzip.compress(json.dumps(
+    tmp = path.with_suffix(".tmp")         # כתיבה בשלמותה: עצירה באמצע לא משאירה קובץ פגום
+    tmp.write_bytes(gzip.compress(json.dumps(
         {"at": stamp_of(files[0]), "items": items, "promos": promos, "changes": changes},
         ensure_ascii=False, separators=(",", ":")).encode(), 6))
+    tmp.replace(path)
     state[key] = list(files)
     return True
 
@@ -851,8 +891,15 @@ def main():
     ap.add_argument("--skip-download", action="store_true", help="רק לבנות מחדש מהקבצים השמורים")
     args = ap.parse_args()
     only = set(filter(None, args.only.split(",")))
+    if os.environ.get("UPDATE_RESTARTED"):
+        wait_awake()
     today = datetime.date.today().isoformat()
     t0 = time.time()
+    state_path = STATE / "state.json"
+    state = load(state_path, {})
+    downloaded = threading.Event()
+    if not args.skip_download and not os.environ.get("UPDATE_NO_RESTART"):
+        threading.Thread(target=watch_sleep, args=(state, state_path, downloaded), daemon=True).start()
 
     online_path = STATE / "online.json.gz"
     online = None
@@ -867,8 +914,6 @@ def main():
     if not online:
         raise SystemExit("אין שמות ותמונות של מוצרים (רמי לוי אונליין)")
 
-    state_path = STATE / "state.json"
-    state = load(state_path, {})
     old_index = load(OUT / "stores.json", {}) or {}
     chains = [c for c in sources.CHAINS if not only or c[0] in only]
     found = {}
@@ -885,6 +930,7 @@ def main():
             for key, stores in ex.map(run, chains):
                 if stores is not None:
                     found[key] = stores
+        downloaded.set()                   # מכאן אין הורדות מהרשתות, ושינה כבר לא מפריעה
         dump(state_path, state)
 
     rev = norm_index(online)
