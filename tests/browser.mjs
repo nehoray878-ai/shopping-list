@@ -68,7 +68,10 @@ export async function openChrome() {
 }
 
 const FAKE = fs.readFileSync(path.join(ROOT, "tests/fake-firebase.js"), "utf8");
-async function newPhone(send, handlers, url, { storage = {}, sw = false } = {}) {
+// השעון של הטלפון: יום המחירים שב-tests/fixtures, כדי שהמבצעים שם יישארו בתוקף גם בעוד שנה. now = שעה אחרת
+const FIXTURE_NOW = "2026-12-09T15:00:00";
+const clock = now => `{const D=Date,shift=new D(${JSON.stringify(now)}).getTime()-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+shift)}static now(){return D.now()+shift}};}`;
+async function newPhone(send, handlers, url, { storage = {}, sw = false, now = FIXTURE_NOW } = {}) {
   const { browserContextId } = await send("Target.createBrowserContext");
   const { targetId } = await send("Target.createTarget", { url: "about:blank", browserContextId });
   const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
@@ -87,7 +90,7 @@ async function newPhone(send, handlers, url, { storage = {}, sw = false } = {}) 
     S("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }),
     S("Emulation.setFocusEmulationEnabled", { enabled: true }),
     ...(sw ? [] : [S("Network.setBypassServiceWorker", { bypass: true })]),
-    S("Page.addScriptToEvaluateOnNewDocument", { source: `if(location.hostname==="localhost"&&!localStorage.getItem("__t")){localStorage.setItem("__t","1");for(const[k,v]of Object.entries(${JSON.stringify(storage)}))localStorage.setItem(k,typeof v==="string"?v:JSON.stringify(v));}` })]);
+    S("Page.addScriptToEvaluateOnNewDocument", { source: clock(now) + `if(location.hostname==="localhost"&&!localStorage.getItem("__t")){localStorage.setItem("__t","1");for(const[k,v]of Object.entries(${JSON.stringify(storage)}))localStorage.setItem(k,typeof v==="string"?v:JSON.stringify(v));}` })]);
   const js = async expr => {
     const r = await S("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true });
     if (r.exceptionDetails) throw new Error((r.exceptionDetails.exception?.description || r.exceptionDetails.text).split("\n")[0] + `  [${expr.slice(0, 80)}]`);

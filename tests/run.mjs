@@ -92,6 +92,23 @@ test("השוואת סל בין סופרים", async ({ phone }) => {
   ok(await p.js(`items.length===5`), "הרשימה השתנתה במעבר סניף");
 });
 
+test("מבצע שהתאריך שלו עבר לא מוצג ולא נכנס לסכום", async ({ phone }) => {
+  // המחירים בבדיקות הם מ-09/12. פותחים את אותם מחירים בכמה תאריכים, כאילו לא היה עדכון מאז
+  const at = async now => { const p = await phone(USER, { now }); await p.ready();
+    return p.js(`(async()=>{const ends=a=>[...new Set(a.filter(Boolean).map(x=>x.e))].sort(),P=catalog.products,ch=await getJSON("data/chains/ramilevy.json"),br=await getJSON("data/branches/ramilevy/11.json");
+      const raw=c=>c in br.pr?br.pl[br.pr[c]]:c in ch.pr?ch.pl[ch.pr[c]]:null,own=P.filter(x=>!x.o&&raw(codeAndOnly(x).code));
+      const e12=own.find(x=>raw(codeAndOnly(x).code).e==="12/12");
+      return{ends:ends(P.flatMap(x=>[x.pr,x.alt])),n:P.filter(x=>x.pr).length,e12:e12&&{pr:!!e12.pr,cost:lineCost(e12,raw(codeAndOnly(e12).code).q),full:e12.p*raw(codeAndOnly(e12).code).q}}})()`); };
+  const [day0, last, after, year] = await Promise.all(["2026-12-09T15:00:00", "2026-12-12T23:50:00", "2026-12-13T00:10:00", "2027-01-02T10:00:00"].map(at));
+  ok(day0.ends.includes("12/12") && day0.ends.includes("02/01"), "אין מבצעים מתאימים במאגר הבדיקות: " + day0.ends);
+  ok(last.ends.includes("12/12") && last.e12.pr, "מבצע נעלם לפני סוף היום האחרון שלו");
+  ok(!after.ends.includes("12/12") && !after.e12.pr, "מבצע שנגמר ב-12/12 מוצג ב-13/12");
+  ok(last.e12.cost < last.e12.full - 0.005, "ביום האחרון המבצע לא נכנס לסכום");
+  ok(Math.abs(after.e12.cost - after.e12.full) < 0.01, `המבצע שנגמר עדיין נכנס לסכום: ${after.e12.cost} במקום ${after.e12.full}`);
+  ok(after.ends.includes("02/01") && year.ends.includes("02/01"), "מבצע שנגמר בשנה הבאה נעלם מוקדם מדי");
+  ok(!year.ends.includes("31/12") && after.n < day0.n, "מבצעים מהשנה שעברה עדיין מוצגים");
+});
+
 test("קוד קצר הוא מוצר אחר בכל רשת", async ({ phone }) => {
   // קרפור 108 הוא לא הבצל של רמי לוי: אותו מספר ברשת אחרת לא מקבל שם או מחיר של המוצר מרמי לוי
   const p = await phone({ ...USER, branch: { chain: "carrefour", id: "126", name: "עפולה", chainName: "קרפור" } }); await p.ready();
@@ -195,7 +212,7 @@ ok(total, "אין בדיקה בשם הזה");
 async function worker() {
   while (idx < queue.length) {
     const no = idx, [name, fn] = queue[idx++], phones = [], warns = [], t = Date.now();
-    const phone = async (storage, { url = server.url, sw } = {}) => { const p = await chrome.phone(url, { storage, sw }); phones.push(p); return p; };
+    const phone = async (storage, { url = server.url, sw, now } = {}) => { const p = await chrome.phone(url, { storage, sw, now }); phones.push(p); return p; };
     try {
       await fn({ phone, warn: m => warns.includes(m) || warns.push(m) });
       const errs = phones.flatMap(p => p.errors); ok(!errs.length, "שגיאות קוד בזמן הבדיקה: " + [...new Set(errs)].join(" | "));

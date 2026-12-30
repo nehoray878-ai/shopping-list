@@ -7,7 +7,7 @@
 <title>SmartSal – רשימת קניות חכמה</title>
 <meta name="description" content="רשימת קניות עם המחירים והמבצעים של הסניף שלך: רמי לוי, שופרסל, ויקטורי, יוחננוף, אושר עד וקרפור">
 <meta name="theme-color" content="#1E5A3C">
-<meta name="app-version" content="4.48">
+<meta name="app-version" content="4.49">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartSal">
@@ -3771,6 +3771,17 @@ function loadError(box) {
   const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = "לנסות שוב"; b.onclick = loadCatalog;
   e.append(b); box.append(e);
 }
+// מבצע שתאריך הסיום שלו עבר לא מוצג ולא נכנס לסכום, גם אם עוד לא היה עדכון מחירים מאז.
+// בקובץ אין שנה ("02/01"). בזמן העדכון המבצע היה בתוקף, ולכן הוא נגמר בפעם הראשונה שהתאריך הזה מגיע מיום העדכון והלאה
+function dealOver(e, at) {
+  const m = /^(\d{1,2})\/(\d{1,2})$/.exec(e || ""), b = /^(\d{1,2})\/(\d{1,2})/.exec(at || ""); if (!m || !b) return false;
+  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let built = new Date(now.getFullYear(), +b[2] - 1, +b[1]);
+  if (built - now > 864e5 * 30) built = new Date(now.getFullYear() - 1, +b[2] - 1, +b[1]);
+  let end = new Date(built.getFullYear(), +m[2] - 1, +m[1]);
+  if (end < built) end = new Date(built.getFullYear() + 1, +m[2] - 1, +m[1]);
+  return end < today;
+}
 // "27/11 12:00" (בלי שנה) -> כמה ימים עברו
 function priceAgeDays(at) {
   const m = /^(\d{1,2})\/(\d{1,2})/.exec(at || ""); if (!m) return 0;
@@ -3912,8 +3923,9 @@ let clubs = new Set(loadJSON("clubs", []));
 // מבצע המועדון – מהקובץ של הסניף עצמו (או המבצע הנפוץ ברשת, אם הסניף לא שונה ממנו). מי שסימן שיש לו את
 // כרטיס הרשת מקבל את מבצע המועדון; מי שלא – רואה אותו כמידע ליד המבצע הרגיל
 function pickPromo(chain, br, c) {
-  const reg = c in br.pr ? (br.pl[br.pr[c]] || null) : (c in chain.pr ? chain.pl[chain.pr[c]] : null);
-  const club = br.kpr && c in br.kpr ? (br.kpl[br.kpr[c]] || null) : (chain.kpr && c in chain.kpr ? chain.kpl[chain.kpr[c]] : null);
+  const live = pr => pr && !dealOver(pr.e, chain.at) ? pr : null;
+  const reg = live(c in br.pr ? br.pl[br.pr[c]] : c in chain.pr ? chain.pl[chain.pr[c]] : null);
+  const club = live(br.kpr && c in br.kpr ? br.kpl[br.kpr[c]] : chain.kpr && c in chain.kpr ? chain.kpl[chain.kpr[c]] : null);
   if (!club || !CLUB_CHAINS.some(r => r[0] === chain.key) || reg && !reg.m && reg.x / reg.q <= club.x / club.q) return { pr: reg, alt: null };
   return clubs.has(chain.key) ? { pr: club, alt: reg } : { pr: reg, alt: club };
 }
@@ -3966,16 +3978,20 @@ function buildCatalog(base, chain, br, sel, pop = {}) {
     branch: { ...sel, at: br.at, chainName: sel.chainName } };
 }
 
+// האפליקציה נשארה פתוחה ברקע מאתמול: בחזרה אליה בונים מחדש, כדי שמבצע שנגמר בחצות לא יישאר על המסך
+let catalogDay = "";
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && branch && loaded && catalogDay !== new Date().toDateString()) loadCatalog(); });
 function loadCatalog() {
   if (!branch) { renderAll(); openStorePicker(true); return Promise.resolve(); }
   const sel = branch, seq = ++loadSeq;
+  catalogDay = new Date().toDateString();
   loadFailed = false; renderAll();
   return Promise.all([getJSON("data/base.json"), getJSON(`data/chains/${sel.chain}.json`), getJSON(`data/branches/${sel.chain}/${sel.id}.json`), getJSON("data/pop.json").catch(() => ({}))])
     .then(([base, chain, br, pop]) => { goneCodes = base.gone || {}; baseCodes = new Map(base.products.map(p => [p.id, p.b || String(p.id)])); baseInfo = new Map(base.products.map(p => [p.b || String(p.id), [p.n, p.k ? 1 : 0]])); return buildCatalog(base, chain, br, sel, pop); })
     .catch(err => {
       // גיבוי: הקובץ הישן של רמי לוי עפולה
       if (sel.chain !== LEGACY_BRANCH.chain || sel.id !== LEGACY_BRANCH.id) throw err;
-      return getJSON("catalog.json").then(d => ({ ...d, branch: { ...sel, at: d.branch ? d.branch.at : d.updated } }));
+      return getJSON("catalog.json").then(d => ({ ...d, products: d.products.map(p => p.pr && dealOver(p.pr.e, d.updated) ? { ...p, pr: undefined } : p), branch: { ...sel, at: d.branch ? d.branch.at : d.updated } }));
     })
     .then(d => { if (seq === loadSeq) applyCatalog(d); })
     .catch(err => {

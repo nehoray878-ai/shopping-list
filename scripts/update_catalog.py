@@ -303,7 +303,10 @@ def refresh_store(src, chain, store, files, state, today):
     items = parse_prices(sources.unpack(src.download(files[0])))
     if len(items) < MIN_ITEMS:
         raise RuntimeError(f"מחירון חלקי ({len(items)} מוצרים)")
-    promos = parse_promos(sources.unpack(src.download(files[1]))) if files[1] else {}
+    if files[1]:
+        promos = parse_promos(sources.unpack(src.download(files[1])))
+    else:   # הרשת עוד לא פרסמה קובץ מבצעים לסניף: נשארים המבצעים הקודמים שעוד בתוקף, עד שיגיע קובץ חדש
+        promos = {c: ok for c, v in (old.get("promos") or {}).items() if (ok := [pr for pr in v if pr["e"] >= today])}
     # שינויי מחיר מהמחירון הקודם של אותו סניף
     limit = (datetime.date.fromisoformat(today) - datetime.timedelta(days=CHANGE_DAYS)).isoformat()
     changes = {c: v for c, v in (old.get("changes") or {}).items() if v[1] > limit and c in items}
